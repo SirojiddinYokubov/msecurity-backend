@@ -23,6 +23,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
+          cd source
           pip install poetry
           POETRY_PREVIEW=1 poetry install --no-root
 
