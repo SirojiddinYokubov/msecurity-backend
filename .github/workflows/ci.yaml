@@ -30,6 +30,7 @@ jobs:
       - name: Test with pytest
         run: |
           export ENVIRONMENT=test
+          cd source
           poetry run pytest --cov=. --cov-fail-under=90 --cov-branch --cov-report term-missing
 
       - name: Lint with pre-commit
