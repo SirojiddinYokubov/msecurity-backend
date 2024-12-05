@@ -12,6 +12,10 @@ python-decouple = "^3.8"
 pre-commit = "^4.0.1"
 pylint = "^3.3.2"
 pylint-django = "^2.6.1"
+black = "^24.10.0"
+pytest-django = "^4.9.0"
+pytest-env = "^1.1.5"
+pytest-cov = "^6.0.0"
 
 
 [build-system]

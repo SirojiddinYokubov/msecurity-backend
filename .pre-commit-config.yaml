@@ -14,6 +14,13 @@ repos:
         name: End of File Fixer
         verbose: true
 
+  - repo: https://github.com/PyCQA/autoflake
+    rev: v2.3.1
+    hooks:
+      - id: autoflake
+        args: [ "--remove-all-unused-imports", "--remove-duplicate-keys", "--remove-unused-variables", "--in-place" ]
+        files: "\\.py$"
+
   - repo: local
     hooks:
       # Pylint-Django Check
@@ -44,3 +51,13 @@ repos:
         verbose: true
         types: [ python ]
         pass_filenames: false
+
+      # Black: The uncompromising Python code formatter
+      - id: black
+        name: Black
+        description: "Black: The uncompromising Python code formatter"
+        entry: black
+        language: python
+        minimum_pre_commit_version: 2.9.2
+        require_serial: true
+        types_or: [ python, pyi ]

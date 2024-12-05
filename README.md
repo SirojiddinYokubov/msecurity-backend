@@ -17,7 +17,7 @@ git clone https://github.com/MSecDevOps/msecurity-backend.git
 #### 1) Create env file .env.local (Ready template: .env.example)
 
 ```
-cp .env.example .env.local
+cp source/.env.example source/.env.local
 ```
 
 #### 2) Create venv and install packages via poetry
@@ -25,7 +25,7 @@ cp .env.example .env.local
 python -m venv venv
 source ./venv/bin/activate
 pip install poetry
-poetry install --no-root
+cd source && poetry install --no-root
 ```
 
 #### 3) Run server
