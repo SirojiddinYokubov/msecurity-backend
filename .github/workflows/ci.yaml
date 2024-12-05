@@ -1,4 +1,4 @@
-name: Test
+name: CI Pipeline
 
 on:
   push:
@@ -8,14 +8,14 @@ env:
 
 jobs:
   test:
-    name: Run tests
+    name: Run tests and linters
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: source
     strategy:
       matrix:
-        python-version: [ "${{ inputs.python-version }}" ]
+        python-version: [ "3.10" ]
 
     steps:
       - name: Check out the repo
@@ -32,7 +32,7 @@ jobs:
           pip install poetry
           POETRY_PREVIEW=1 poetry install --no-root
 
-      - name: Create .env file
+      - name: Create .env.test file
         run: |
           cp .env.example .env.test
 

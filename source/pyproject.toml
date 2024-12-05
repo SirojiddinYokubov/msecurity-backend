@@ -26,4 +26,7 @@ build-backend = "poetry.core.masonry.api"
 [tool.coverage.run]
 omit = [
     "manage.py",
+    "**/migrations/*",
+    "**/tests.py",
+    "core",
 ]
