@@ -1,0 +1,19 @@
+[tool.poetry]
+name = "msecurity-backend"
+version = "1.0"
+description = "This repository for msecurity backend part"
+authors = ["Sirojiddin Yokubov"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.10"
+django = "^5.1.4"
+python-decouple = "^3.8"
+pre-commit = "^4.0.1"
+pylint = "^3.3.2"
+pylint-django = "^2.6.1"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
