@@ -3,6 +3,9 @@ name: Test
 on:
   push:
 
+env:
+  ENVIRONMENT: test
+
 jobs:
   test:
     name: Run tests
@@ -35,7 +38,6 @@ jobs:
 
       - name: Test with pytest
         run: |
-          export ENVIRONMENT=test
           poetry run pytest --cov=. --cov-fail-under=90 --cov-branch --cov-report term-missing
 
       - name: Lint with pre-commit
