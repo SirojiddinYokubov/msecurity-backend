@@ -13,15 +13,15 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 import logging
 import os
 from pathlib import Path
+
 from decouple import Config, RepositoryEnv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+LOG_LEVEL = os.getenv("DJANGO_LOG_LEVEL", logging.DEBUG)
+logging.basicConfig(level=LOG_LEVEL)
 logger = logging.getLogger(__name__)
-LOG_LEVEL = os.getenv("LOG_LEVEL", "DEBUG")
-print(LOG_LEVEL)
-logger.setLevel(LOG_LEVEL)
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
@@ -136,13 +136,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {
-        "console": {
-            "class": "logging.StreamHandler",
-        },
-    },
-    "": {
-        "handlers": ["console"],
-        "level": LOG_LEVEL,
-    },
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"": {"level": "WARNING", "handlers": ["console"], "propagate": True}},
 }
