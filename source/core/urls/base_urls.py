@@ -18,6 +18,11 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
-urlpatterns = [
+from .admin_urls import admin_urlpatterns
+from .site_urls import site_urlpatterns
+
+base_urlpatterns = [
     path("admin/", admin.site.urls),
 ]
+
+urlpatterns = base_urlpatterns + site_urlpatterns + admin_urlpatterns
