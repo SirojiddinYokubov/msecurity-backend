@@ -14,6 +14,6 @@ env:
 	. ./venv/bin/activate
 install:
 	pip install poetry
-	cd source && poetry install
+	cd source && poetry install --no-root
 test:
-	cd source && pytest
+	cd source && pytest --cov=. --cov-fail-under=90 --cov-branch --cov-report term-missing

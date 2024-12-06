@@ -28,5 +28,6 @@ omit = [
     "manage.py",
     "**/migrations/*",
     "**/tests.py",
-    "core",
+    "core/**",
+    "**/apps.py",
 ]
