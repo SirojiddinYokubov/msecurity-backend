@@ -5,7 +5,7 @@ on:
     types: [opened, synchronize, reopened, edited]
 
 jobs:
-  check-branch-name:
+  pull-request-title-checker:
     runs-on: ubuntu-latest
     steps:
       - id: step1

@@ -27,7 +27,7 @@ build-backend = "poetry.core.masonry.api"
 omit = [
     "manage.py",
     "**/migrations/*",
-    "**/tests.py",
+    "**/tests/*.py",
     "core/**",
     "**/apps.py",
 ]
