@@ -1,0 +1,63 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+        name: Check Yaml
+        verbose: true
+
+      - id: trailing-whitespace
+        name: Trailing Whitespace Fixer
+        verbose: true
+
+      - id: end-of-file-fixer
+        name: End of File Fixer
+        verbose: true
+
+  - repo: https://github.com/PyCQA/autoflake
+    rev: v2.3.1
+    hooks:
+      - id: autoflake
+        args: [ "--remove-all-unused-imports", "--remove-duplicate-keys", "--remove-unused-variables", "--in-place" ]
+        files: "\\.py$"
+
+  - repo: local
+    hooks:
+      # Pylint-Django Check
+      - id: pylint-django-check
+        name: Pylint-Django Check
+        entry: pylint source/**/*.py --fail-under=9
+        language: system
+        verbose: true
+        types: [ python ]
+        args: [ '--rcfile=.pylintrc' ]
+        pass_filenames: false
+        always_run: true
+
+      # Check for unmigrated Django migrations
+      - id: django-check-migrations
+        name: Django Check Migrations
+        entry: python source/manage.py makemigrations --check --dry-run
+        language: system
+        verbose: true
+        types: [ python ]
+        pass_filenames: false
+
+      # Check Django runserver validation
+      - id: django-runserver-check
+        name: Django Runserver Validation
+        entry: python source/manage.py check
+        language: system
+        verbose: true
+        types: [ python ]
+        pass_filenames: false
+
+      # Black: The uncompromising Python code formatter
+      - id: black
+        name: Black
+        description: "Black: The uncompromising Python code formatter"
+        entry: black
+        language: python
+        minimum_pre_commit_version: 2.9.2
+        require_serial: true
+        types_or: [ python, pyi ]
