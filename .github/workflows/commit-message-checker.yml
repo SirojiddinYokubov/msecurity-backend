@@ -1,0 +1,30 @@
+name: 'Check commit message'
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+jobs:
+  check-commit-message:
+    runs-on: ubuntu-latest
+    steps:
+      - name: get repo
+        uses: actions/checkout@v3
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Print commit message
+        id: get_head_commit_message
+        run: echo "::set-output name=headCommitMsg::$(git show -s --format=%s)"
+
+      - name: check commit message
+        run: |
+          if [[ "${{ steps.get_head_commit_message.outputs.headCommitMsg }}" =~ ^.*:' '+(FEATURE|FIX|ENH|REFACTOR):' '+[a-zA-z0-9\.\ ]+$ ]];
+          then
+            echo "Commit message is ok"
+          else
+            echo "Commit message doesn't follow naming convention !"
+            echo "<jira_ticket_id>: FEATURE|FIX|ENH|REFACTOR: Description of the changes."
+            echo "Example commit message: MBA-3: FIX: Short description of the changes"
+            exit 1
+          fi

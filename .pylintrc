@@ -1,6 +1,50 @@
-[MAIN]
-generated-members=objects
+[MASTER]
+# Specify a configuration file.
+ignore=venv, migrations
+
+# Python extensions to check
+extension-pkg-whitelist=pydantic
+
+# Modules to check
 load-plugins=pylint_django,pylint_django.checkers.migrations
+
+[MESSAGES CONTROL]
+# Disable specific pylint warnings that are irrelevant for Django/DRF
+disable=
+;    C0114,  # Missing module docstring
+;    C0115,  # Missing class docstring
+;    C0116,  # Missing function or method docstring
+    R0903,  # Too few public methods (common in Django forms, serializers, etc.)
+    R0904,  # Too many public methods (common in Django views or serializers)
+    W0511,  # TODO found
+    W0613,  # Unused argument (common in DRF `get`/`post` methods)
+    W0212,  # Access to a protected member
+;    W0401,  # Wildcard import (common in Django `admin.py` and `settings.py`)
+    E1101,  # Instance has no member (Django ORM attributes like `objects`)
+    W0231,  # __init__ method from the parent class is not called
+
+[TYPECHECK]
+# Treat Django models and QuerySets as dynamic
+ignored-classes=ForeignKey,ManyToManyField,QuerySet,Manager,JSONField
+ignored-modules=django.db.models
+
+[DESIGN]
+# Allow up to 20 attributes per class
+max-attributes=20
+
+[FORMAT]
+# Maximum line length for PEP8 compliance
+max-line-length=88
+
+# Expected indent style ('space' or 'tab')
+indent-string='    '
+
+[LOGGING]
+# Allow debug and info level logs
+logging-modules=logging
+
+[DJANGO]
+# Enable Django-specific linting
 django-settings-module=core.settings
 
 disable=fixme

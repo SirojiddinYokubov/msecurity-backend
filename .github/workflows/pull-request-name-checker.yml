@@ -1,0 +1,21 @@
+name: 'Check PR Title'
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+jobs:
+  check-branch-name:
+    runs-on: ubuntu-latest
+    steps:
+      - id: step1
+        run: |
+          if [[ "${{ github.event.pull_request.title }}" =~ ^(WIP:)?(.*|NOTICKET):' '+(FEATURE|FIX|ENH|REFACTOR):' '+[a-zA-z0-9\.\ ]+$ ]];
+          then
+            echo "PR Title is ok"
+          else
+            echo "PR Title doesn't follow naming convention !"
+            echo "(WIP:)?(MBA-3|NOTICKET): (FEATURE|FIX|ENH|REFACTOR): Short description."
+            echo "MBA-3: FIX: Short description"
+            exit 1
+          fi
