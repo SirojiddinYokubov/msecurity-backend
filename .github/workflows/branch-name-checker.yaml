@@ -1,0 +1,21 @@
+name: 'Check branch name'
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+jobs:
+  check-branch-name:
+    runs-on: ubuntu-latest
+    steps:
+      - id: step1
+        run: |
+          if [[ "$GITHUB_HEAD_REF" =~ ^(feature|fix|enh|refactor)/.*$ ]];
+          then
+            echo "Branch name is ok"
+          else
+            echo "Branch name doesn't follow naming convention !"
+            echo "feature|fix|enh|refactor/<jira_ticket_id>"
+            echo "Example: feature/MBA-3"
+            exit 1
+          fi
