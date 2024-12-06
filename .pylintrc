@@ -8,9 +8,6 @@ extension-pkg-whitelist=pydantic
 # Modules to check
 load-plugins=pylint_django,pylint_django.checkers.migrations
 
-# A comma-separated list of packages or modules to be used as context managers.
-context-managers=transaction.atomic, cache.lock
-
 [MESSAGES CONTROL]
 # Disable specific pylint warnings that are irrelevant for Django/DRF
 disable=
