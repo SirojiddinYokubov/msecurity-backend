@@ -1,14 +1,20 @@
-## What does this PR do?
+## Overview
 
-Write here what this PR does
+*[Jira work item](https://javohirlegion.atlassian.net/jira/software/projects/MBA/boards/1?selectedIssue=)*
 
-## Implementation result
+----
+## Summary of changes made:
+*
+*
 
-Write here the result of the implementation
+## Additional notes to be aware of:
+*
+*
+----
 
-## Action points
+### Checklist
 
-- [ ] I have correctly named all the variables
-- [ ] I have checked console and there is no error
-- [ ] I add all new migrations
-- [ ] I checked "Files changed" section and everything is related to the ticket
+- [x] I have correctly named all the variables
+- [x] I have checked console and there is no error
+- [x] I add all new migrations
+- [x] I checked "Files changed" section and everything is related to the ticket
