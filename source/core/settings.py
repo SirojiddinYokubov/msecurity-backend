@@ -19,7 +19,7 @@ from decouple import Config, RepositoryEnv
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-LOG_LEVEL = os.getenv("DJANGO_LOG_LEVEL", logging.DEBUG)
+LOG_LEVEL = os.getenv("DJANGO_LOG_LEVEL", "DEBUG")
 logging.basicConfig(level=LOG_LEVEL)
 logger = logging.getLogger(__name__)
 
