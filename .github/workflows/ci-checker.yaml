@@ -17,6 +17,26 @@ jobs:
       matrix:
         python-version: [ "3.10" ]
 
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: msecurity_user
+          POSTGRES_PASSWORD: msecurity_pass
+          POSTGRES_DB: msecurity_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+      redis:
+        image: redis:7.0-alpine
+        ports:
+          - 6379:6379
+
     steps:
       - name: Check out the repo
         uses: actions/checkout@v4
