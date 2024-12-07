@@ -17,3 +17,5 @@ install:
 	cd source && poetry install --no-root
 test:
 	cd source && pytest --cov=. --cov-fail-under=90 --cov-branch --cov-report term-missing
+lint:
+	pylint --rcfile=.pylintrc source/**/*.py --fail-under=9
