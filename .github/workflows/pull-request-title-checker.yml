@@ -10,7 +10,7 @@ jobs:
     steps:
       - id: step1
         run: |
-          if [[ "${{ github.event.pull_request.title }}" =~ ^(WIP:)?(.*|NOTICKET):' '+(FEATURE|FIX|ENH|REFACTOR):' '+[a-zA-z0-9\.\ ]+$ ]];
+          if [[ "${{ github.event.pull_request.title }}" =~ ^(WIP:)?(.*|NOTICKET):' '+(FEATURE|FIX|ENH|REFACTOR):' '+.*$ ]];
           then
             echo "PR Title is ok"
           else
