@@ -18,7 +18,7 @@ jobs:
         python-version: [ "3.10" ]
 
     services:
-      msecurity_host:
+      postgres:
         image: postgres:15
         env:
           POSTGRES_USER: msecurity_user
