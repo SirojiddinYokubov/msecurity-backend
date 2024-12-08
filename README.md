@@ -74,3 +74,23 @@ poetry add <package> --group <group>
 # add package without group
 poetry add <package>
 ```
+
+
+#### Test and build html coverage report
+```
+cd source
+pytest --cov=. --cov-fail-under=90 --cov-branch --cov-report html --cov-report term-missing
+
+# open source/htmlcov/index.html in your browser
+```
+
+#### Run specific test file or function
+```
+cd source
+
+# run specific file
+pytest -v users/tests/admin/test_users_apis.py
+
+# run specific function
+pytest -v users/tests/admin/test_users_apis.py::test_user_me
+```
