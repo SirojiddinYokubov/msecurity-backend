@@ -1,12 +1,13 @@
 [MASTER]
 # Specify a configuration file.
-ignore=venv, migrations
+ignore=venv, settings.py, manage.py, wsgi.py, asgi.py, urls.py, __init__.py
+ignore-paths=.*/tests/.*.py
 
 # Python extensions to check
 extension-pkg-whitelist=pydantic
 
 # Modules to check
-load-plugins=pylint_django,pylint_django.checkers.migrations
+load-plugins=pylint_django
 
 [MESSAGES CONTROL]
 # Disable specific pylint warnings that are irrelevant for Django/DRF

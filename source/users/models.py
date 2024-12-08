@@ -1,3 +1,189 @@
-# from django.db import models
+""" This module contains the models for the users app. """
 
-# Create your models here.
+from django.contrib.auth.base_user import AbstractBaseUser
+from django.contrib.auth.models import GroupManager as RoleManager
+from django.contrib.postgres.indexes import HashIndex
+from django.db import models
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+from shares.enums import GenderEnum, UserRoleEnum, PolicyEnum
+from shares.models import BaseModel
+from users.managers import UserManager
+from users.mixins import CustomPermissionsMixin
+
+
+class Role(BaseModel):
+    """
+    A model to represent roles.
+
+    :arg name: The name of the role.
+    :arg policies: The policies associated with the role.
+    :arg permissions: The permissions associated with the role.
+    """
+
+    name = models.CharField(max_length=150, unique=True)
+    policies = models.ManyToManyField("users.Policy", blank=True)
+    permissions = models.ManyToManyField(
+        "auth.Permission",
+        blank=True,
+        related_name="roles",
+        related_query_name="role",
+    )
+
+    objects = RoleManager()
+
+    class Meta:
+        """Meta class for the Role model."""
+
+        db_table = "roles"
+        verbose_name = "Role"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.name
+
+
+class User(AbstractBaseUser, CustomPermissionsMixin, BaseModel):
+    """
+    A model to represent users.
+
+    :arg first_name: The first name of the user.
+    :arg last_name: The last name of the user.
+    :arg phone_number: The phone number of the user.
+    :arg email: The email of the user.
+    :arg birth_date: The birth date of the user.
+    :arg is_verified: A boolean field to check if the user is verified.
+    :arg is_staff: A boolean field to check if the user is staff.
+    :arg date_joined: The date the user
+    :arg gender: The gender of the user.
+    :arg bio: The bio of the user.
+    :arg headline: The headline of the user.
+    :arg professional_bio: The professional bio of the user.
+    """
+
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    phone_number = models.CharField(blank=True, null=True)
+    email = models.EmailField(unique=True)
+    birth_date = models.DateField(null=True, blank=True)
+    is_verified = models.BooleanField(default=False)
+    is_staff = models.BooleanField(default=False)
+    date_joined = models.DateTimeField(default=timezone.now)
+    gender = models.CharField(
+        max_length=10, null=True, blank=True, choices=GenderEnum.choices()
+    )
+    bio = models.TextField(null=True, blank=True)
+    headline = models.CharField(max_length=255, null=True, blank=True)
+    professional_bio = models.TextField(null=True, blank=True)
+
+    objects = UserManager()
+
+    USERNAME_FIELD = "email"  # This is because the USERNAME_FIELD is required,
+
+    class Meta:
+        """Meta class for the User model."""
+
+        db_table = "users"
+        verbose_name = "User"
+        ordering = ["-created_at"]
+        indexes = [
+            HashIndex(fields=["first_name"], name="%(class)s_first_name_hash_idx"),
+            HashIndex(fields=["last_name"], name="%(class)s_last_name_hash_idx"),
+            models.Index(fields=["email"], name="%(class)s_email_idx"),
+        ]
+        permissions = [
+            ("view_user_me", "Can view users me"),
+            ("change_user_me", "Can change users me"),
+        ]
+
+    def __str__(self):
+        """Returns the user's first name or username."""
+        return str(self.first_name) or str(self.username)
+
+    @property
+    def username(self):
+        """Returns the user's username."""
+        return str(self.email)
+
+    def is_roles_exists(self, *roles: UserRoleEnum) -> bool:
+        """Check if user has any of the given roles."""
+        return self.roles.filter(
+            name__in=[role.value for role in roles], is_active=True
+        ).exists()
+
+    def __repr__(self):
+        return f"[User object [id={self.id} email={self.email}]"
+
+    def get_all_permissions_set(self):
+        """Returns the set of all permissions for the user."""
+        return {
+            f"{perm.content_type.app_label}.{perm.codename}"
+            for perm in self.get_all_permissions()
+        }
+
+    def get_role_permissions_set(self):
+        """Returns the set of permissions for the user's roles."""
+        return {
+            f"{perm.content_type.app_label}.{perm.codename}"
+            for perm in self.get_group_permissions()
+        }
+
+    def get_user_permissions_set(self):
+        """Returns the set of permissions for the user."""
+        return {
+            f"{perm.content_type.app_label}.{perm.codename}"
+            for perm in self.get_user_permissions()
+        }
+
+    # def save(self, *args, **kwargs):
+    #     super().save(*args, **kwargs)
+    #
+    #     role, _ = Role.objects.get_or_create(name=UserRoleEnum.STUDENT.value)
+    #     if not self.roles.exists():
+    #         self.roles.add(role)
+    #         print(145, self.roles.all())
+
+
+class Policy(BaseModel):
+    """
+    A model to represent policies.
+
+    :arg name: The name of the policy.
+    :arg permissions: The permissions associated with the policy.
+    """
+
+    name = models.CharField(max_length=100, choices=PolicyEnum.choices())
+    permissions = models.ManyToManyField(
+        "auth.Permission",
+        blank=True,
+        related_name="policies",
+        related_query_name="policy",
+    )
+
+    class Meta:
+        """Meta class for the Policy model."""
+
+        db_table = "policies"
+        verbose_name = _("Policy")
+        verbose_name_plural = _("Policies")
+        indexes = [HashIndex(fields=["name"], name="%(class)s_name_hash_idx")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name", "is_active"], name="%(class)s_unique_name_is_active"
+            )
+        ]
+
+    def get_permissions_set(self):
+        """Returns the set of permissions for the policy."""
+        return {
+            f"{perm.content_type.app_label}.{perm.codename}"
+            for perm in self.permissions.all()
+        }
+
+    def __str__(self):
+        return self.name
+
+    def __repr__(self):
+        """Returns the string representation of the Policy object."""
+        return f"[Policy object [id={self.id} name={self.name}]"

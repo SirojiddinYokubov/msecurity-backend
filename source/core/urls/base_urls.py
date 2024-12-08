@@ -16,13 +16,41 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
-from .admin_urls import admin_urlpatterns
-from .site_urls import site_urlpatterns
 
-base_urlpatterns = [
+def is_superuser(user):
+    """This function checks the user is superuser or not."""
+    # return user.is_superuser
+    # return user.is_authenticated
+    return True
+
+
+urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/admin/", include("core.urls.admin_urls")),  # Admin APIs
+    path("api/site/", include("core.urls.site_urls")),  # Site APIs
+    # Spectacular schema views
+    path(
+        "schema/admin/",
+        SpectacularAPIView.as_view(urlconf="core.urls.admin_urls"),
+        name="admin-schema",
+    ),
+    path(
+        "schema/site/",
+        SpectacularAPIView.as_view(urlconf="core.urls.site_urls"),
+        name="site-schema",
+    ),
+    # Swagger UI for each API group
+    path(
+        "swagger/admin/",
+        SpectacularSwaggerView.as_view(url_name="admin-schema"),
+        name="admin-swagger",
+    ),
+    path(
+        "swagger/site/",
+        SpectacularSwaggerView.as_view(url_name="site-schema"),
+        name="site-swagger",
+    ),
 ]
-
-urlpatterns = base_urlpatterns + site_urlpatterns + admin_urlpatterns

@@ -26,11 +26,10 @@ repos:
       # Pylint-Django Check
       - id: pylint-django-check
         name: Pylint-Django Check
-        entry: pylint source/**/*.py --fail-under=9
+        entry: pylint --rcfile=.pylintrc source --fail-under=9
         language: system
         verbose: true
         types: [ python ]
-        args: [ '--rcfile=.pylintrc' ]
         pass_filenames: false
         always_run: true
 

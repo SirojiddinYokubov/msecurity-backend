@@ -1,3 +1,53 @@
-# from django.contrib import admin
+"""Admin interface for managing User models."""
 
-# Register your models here.
+from django.contrib import admin
+from django.contrib.auth.models import Permission, Group
+
+from users.models import User, Policy, Role
+
+admin.site.unregister(Group)
+
+
+class UserAdmin(admin.ModelAdmin):
+    """Admin interface for managing User models."""
+
+    list_display = ("get_username", "email", "first_name", "last_name", "is_staff")
+    search_fields = ("email",)
+    list_filter = ("is_staff", "is_superuser", "is_active")
+    ordering = ("email",)
+    filter_horizontal = ["roles", "policies", "permissions"]
+
+    def get_username(self, obj):
+        """Return the username of the user."""
+        return obj.username
+
+    get_username.short_description = "Username"
+
+
+admin.site.register(User, UserAdmin)
+
+
+@admin.register(Policy)
+class PolicyAdmin(admin.ModelAdmin):
+    """Admin interface for managing Policy models."""
+
+    list_display = ("name",)  # Add actual fields of the Policy model.
+    search_fields = ("name",)
+
+    ordering = ("name",)
+
+
+@admin.register(Role)
+class RoleAdmin(admin.ModelAdmin):
+    """Admin interface for managing Role models."""
+
+    list_display = ("name", "is_active")
+    filter_horizontal = ["permissions", "policies"]
+
+
+@admin.register(Permission)
+class PermissionAdmin(admin.ModelAdmin):
+    """Admin interface for managing Permission models."""
+
+    list_display = ("name",)
+    search_fields = ("name",)

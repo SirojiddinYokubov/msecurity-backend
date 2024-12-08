@@ -1,0 +1,25 @@
+admin_policy:
+  - users.view_user_me
+  - users.change_user_me
+  - users.list_user
+  - users.view_user
+  - users.add_user
+  - users.change_user
+  - users.delete_user
+mentor_policy:
+  - users.view_user_me
+  - users.change_user_me
+  - users.list_user
+  - users.view_user
+  - users.add_user
+  - users.change_user
+instructor_policy:
+  - users.view_user_me
+  - users.change_user_me
+  - users.list_user
+  - users.view_user
+  - users.add_user
+  - users.change_user
+student_policy:
+  - users.view_user_me
+  - users.change_user_me

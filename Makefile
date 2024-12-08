@@ -18,4 +18,4 @@ install:
 test:
 	cd source && pytest --cov=. --cov-fail-under=90 --cov-branch --cov-report term-missing
 lint:
-	pylint --rcfile=.pylintrc source/**/*.py --fail-under=9
+	pylint --rcfile=.pylintrc source --fail-under=9
