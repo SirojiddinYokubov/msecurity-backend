@@ -1,6 +1,6 @@
 ## Overview
 
-*[Jira work item](https://javohirlegion.atlassian.net/jira/software/projects/MBA/boards/1?selectedIssue=)*
+*[Jira work item](https://javohirlegion.atlassian.net/browse/<jira_ticket_id>)*
 
 ----
 ## Summary of changes made:
