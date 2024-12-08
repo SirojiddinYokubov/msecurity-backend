@@ -1,3 +1,7 @@
 """ This module contains the site urls. """
 
-site_urlpatterns = []
+from django.urls import path, include
+
+urlpatterns = [
+    path("users/", include("users.urls.site_urls")),
+]

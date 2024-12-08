@@ -1,0 +1,72 @@
+""" Enum classes for the project. """
+
+from enum import Enum
+
+from django.db.models.enums import StrEnum
+
+
+class BaseEnum(Enum):
+    """Base enum class."""
+
+    @classmethod
+    def choices(cls):
+        """Get choices for the enum."""
+        return [(choice.value, choice.name) for choice in cls]
+
+    @classmethod
+    def values(cls):
+        """Get values for the enum."""
+        return [choice.value for choice in cls]
+
+
+class GenderEnum(BaseEnum):
+    """Gender enum."""
+
+    MALE = "Male"
+    FEMALE = "Female"
+
+
+class SocialLinkEnum(BaseEnum):
+    """Enum representing different social links."""
+
+    YOUTUBE = "youtube"
+    TELEGRAM = "telegram"
+    INSTAGRAM = "instagram"
+    LINKEDIN = "linkedin"
+    FACEBOOK = "facebook"
+    TWITTER = "twitter"
+    GITHUB = "github"
+
+
+class UserRoleEnum(BaseEnum):
+    """Don't change the role name here. It will be used in permission system."""
+
+    MENTOR = "mentor"
+    INSTRUCTOR = "instructor"
+    ADMIN = "admin"
+    STUDENT = "student"
+
+
+class PolicyEnum(BaseEnum):
+    """Enum representing different policy names for users with specific roles."""
+
+    INSTRUCTOR_POLICY = "instructor_policy"
+    MENTOR_POLICY = "mentor_policy"
+    ADMIN_POLICY = "admin_policy"
+    STUDENT_POLICY = "student_policy"
+
+
+class ErrorCodeEnum(StrEnum):
+    """
+    Custom error codes for response.
+
+    Example:
+        raise CustomAPIException(
+            status_code=400,
+            detail="Validation error",
+            error_code=ErrorCodeEnum.VALIDATION_ERROR
+        )
+    Add new error codes if needed.
+    """
+
+    VALIDATION_ERROR = "validation_error"

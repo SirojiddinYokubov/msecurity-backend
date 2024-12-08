@@ -1,3 +1,7 @@
 """ This module contains the admin urls. """
 
-admin_urlpatterns = []
+from django.urls import path, include
+
+urlpatterns = [
+    path("users/", include("users.urls.admin_urls")),
+]
