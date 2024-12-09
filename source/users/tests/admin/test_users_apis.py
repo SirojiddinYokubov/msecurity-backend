@@ -1,5 +1,6 @@
 import pytest
 
+from shares.utils import add_permissions
 from users.models import User
 
 
@@ -73,3 +74,100 @@ def test_user_me(user_me_data, api_client):
         assert resp_json["is_active"] == user.is_active
         assert resp_json["is_staff"] == user.is_staff
         assert resp_json["is_superuser"] == user.is_superuser
+
+
+@pytest.fixture
+def user_list_data(request, user_factory, tokens):
+
+    def valid_user():
+        user_factory.create_batch(2)
+        user = user_factory.create()
+        add_permissions(user, ["users.list_user"])
+        access, _ = tokens(user)
+        return 200, access, user.id
+
+    def impermissible_user():
+        user = user_factory.create()
+        access, _ = tokens(user)
+        return 403, access, None
+
+    def unauthorized_user():
+        return 401, "fake_token", None
+
+    def inactive_user():
+        user = user_factory.create(is_active=False)
+        access, _ = tokens(user)
+        return 401, access, None
+
+    def unverified_user():
+        user = user_factory.create(is_verified=False)
+        access, _ = tokens(user)
+        return 403, access, None
+
+    data = {
+        "valid_user": valid_user,
+        "impermissible_user": impermissible_user,
+        "unauthorized_user": unauthorized_user,
+        "inactive_user": inactive_user,
+        "unverified_user": unverified_user,
+    }
+    return data[request.param]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "user_list_data",
+    [
+        "valid_user",
+        "impermissible_user",
+        "unauthorized_user",
+        "inactive_user",
+        "unverified_user",
+    ],
+    indirect=True,
+)
+def test_user_list(user_list_data, api_client):
+    expected_status_code, access, user_id = user_list_data()
+    client = api_client(token=access)
+
+    resp = client.get("/api/admin/users/")
+    assert resp.status_code == expected_status_code
+    if expected_status_code == 200:
+        resp_json = resp.json()
+
+        assert resp_json["count"] == 3
+        assert sorted(resp_json.keys()) == sorted(
+            [
+                "count",
+                "next",
+                "previous",
+                "results",
+            ]
+        )
+        assert len(resp_json["results"]) == 3
+        assert sorted(resp_json["results"][0].keys()) == sorted(
+            [
+                "id",
+                "username",
+                "first_name",
+                "last_name",
+                "email",
+                "phone_number",
+                "is_active",
+                "is_staff",
+                "date_joined",
+                "last_login",
+            ]
+        )
+
+        user = User.objects.get(id=user_id)
+        for result in resp_json["results"]:
+            if result["id"] == user_id:
+                assert result["first_name"] == user.first_name
+                assert result["last_name"] == user.last_name
+                assert result["phone_number"] == user.phone_number
+                assert result["email"] == user.email
+                assert result["is_active"] == user.is_active
+                assert result["is_staff"] == user.is_staff
+                assert user.is_superuser is False
+                break

@@ -38,6 +38,8 @@ poetry install --no-root
 #### 3) Run server
 
 ```
+# before run the server update .env.local file with your local environment variables
+
 make run
 # or
 python source/manage.py runserver
@@ -56,6 +58,12 @@ pre-commit run --all-files
 
 #### Run tests locally
 ```
+# create env file .env.test (Ready template: .env.example)
+cp source/.env.example source/.env.test
+
+# update .env.test file
+
+# run tests
 make test
 ```
 
@@ -93,4 +101,14 @@ pytest -v users/tests/admin/test_users_apis.py
 
 # run specific function
 pytest -v users/tests/admin/test_users_apis.py::test_user_me
+```
+
+#### Create db and grant permissions in postgres
+```
+psql -U postgres
+
+CREATE DATABASE msecurity_db;
+CREATE USER msecurity_user WITH PASSWORD 'msecurity_pass';
+GRANT ALL PRIVILEGES ON DATABASE msecurity_db TO msecurity_user;
+ALTER USER msecurity_user CREATEDB;
 ```

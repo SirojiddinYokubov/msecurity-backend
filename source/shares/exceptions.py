@@ -2,6 +2,8 @@
 
 from rest_framework.exceptions import APIException
 
+from shares.enums import ErrorCodeEnum
+
 
 class CustomAPIException(APIException):
     """
@@ -19,13 +21,13 @@ class CustomAPIException(APIException):
     Frontend will handle the error based on the error_code.
     """
 
-    def __init__(self, status_code, detail, error_code=None):
+    def __init__(
+        self,
+        detail: str,
+        error_code: str = ErrorCodeEnum.INTERNAL_SERVER_ERROR.value,
+        status_code: int = 500,
+    ):
         self.status_code = status_code
         self.detail = detail
         self.error_code = error_code
-
-        # Include the code in the error detail
-        if isinstance(detail, (list, dict)):
-            super().__init__(detail)
-        else:
-            super().__init__({"detail": detail, "error_code": error_code})
+        super().__init__({"detail": detail, "error_code": error_code})

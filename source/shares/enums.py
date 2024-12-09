@@ -69,4 +69,5 @@ class ErrorCodeEnum(StrEnum):
     Add new error codes if needed.
     """
 
+    INTERNAL_SERVER_ERROR = "internal_server_error"
     VALIDATION_ERROR = "validation_error"
