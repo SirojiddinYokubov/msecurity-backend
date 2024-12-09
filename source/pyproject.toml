@@ -44,4 +44,5 @@ omit = [
     "shares/tests/factories/**",
     "conftest.py",
     "**/admin.py",
+    "shares/management/commands/initial_data.py",
 ]

@@ -23,3 +23,22 @@ class AUsersMeSerializer(serializers.ModelSerializer):
             "date_joined",
             "last_login",
         )
+
+
+class AUserListSerializer(serializers.ModelSerializer):
+    """This class will serialize the user data for the admin user list view"""
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "username",
+            "first_name",
+            "last_name",
+            "email",
+            "phone_number",
+            "is_active",
+            "is_staff",
+            "date_joined",
+            "last_login",
+        )

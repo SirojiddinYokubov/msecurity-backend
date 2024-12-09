@@ -33,6 +33,7 @@ class PolicyAdmin(admin.ModelAdmin):
 
     list_display = ("name",)  # Add actual fields of the Policy model.
     search_fields = ("name",)
+    filter_horizontal = ["permissions"]
 
     ordering = ("name",)
 

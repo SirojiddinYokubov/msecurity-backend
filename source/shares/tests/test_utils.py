@@ -1,0 +1,83 @@
+from unittest.mock import MagicMock
+
+import pytest
+
+from shares.utils import add_permissions, get_perm
+from users.models import User, Role, Policy
+
+
+@pytest.fixture
+def add_permissions_data(request):
+    """Fixture for add_permissions_data"""
+
+    def valid_with_user():
+        return User, ["users.add_user", "users.change_user"]
+
+    def valid_with_role():
+        return Role, ["users.add_user", "users.change_user"]
+
+    def valid_with_policy():
+        return Policy, ["users.add_user", "users.change_user"]
+
+    data = {
+        "valid_with_user": valid_with_user,
+        "valid_with_role": valid_with_role,
+        "valid_with_policy": valid_with_policy,
+    }
+    return data[request.param]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "add_permissions_data",
+    [
+        "valid_with_user",
+        "valid_with_role",
+        "valid_with_policy",
+    ],
+    indirect=True,
+)
+def test_add_permissions(add_permissions_data, mocker):
+    """Test add_permissions"""
+    model, permissions = add_permissions_data()
+    # test with user
+    mock_user = MagicMock(spec_set=model)
+    mock_get_perm = MagicMock()
+    mocker.patch("shares.utils.get_perm", mock_get_perm)
+
+    # # mock_role = MagicMock(spec_set=Role)
+    add_permissions(mock_user, permissions)
+    mock_user.permissions.clear.assert_called_once()
+    mock_user.permissions.add.assert_called_once()
+
+    assert mock_get_perm.call_count == 2
+    mock_get_perm.assert_any_call("users.add_user")
+    mock_get_perm.assert_any_call("users.change_user")
+
+
+def test_valid_get_perm(mocker):
+    """Test get_perm"""
+    perm = "users.add_user"
+
+    mock_ctype = MagicMock()
+    mocker.patch("shares.utils.ContentType", mock_ctype)
+    mock_ctype.objects.get.return_value = MagicMock()
+
+    mock_permission = MagicMock()
+    mocker.patch("shares.utils.Permission", mock_permission)
+    mock_permission.objects.get_or_create.return_value = (MagicMock(), True)
+
+    get_perm(perm)
+
+    mock_ctype.objects.get.assert_called_once_with(app_label="users", model="user")
+    mock_permission.objects.get_or_create.assert_called_once_with(
+        codename="add_user", content_type=mock_ctype.objects.get.return_value
+    )
+
+
+def test_invalid_get_perm(mocker):
+    """Test get_perm"""
+    mock_ctype = MagicMock()
+    mocker.patch("shares.utils.ContentType", mock_ctype)
+    with pytest.raises(Exception):
+        get_perm("users.add_user")

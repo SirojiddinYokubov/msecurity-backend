@@ -60,10 +60,9 @@ class UserManager(BaseUserManager):
         This method validates the email, and normalizes it before creating a user.
         It saves the user with the provided password and extra fields.
         """
-        # check email
-        if email:
-            validate_email(email)
-            email = self.normalize_email(email)
+
+        validate_email(email)
+        email = self.normalize_email(email)
 
         user = self.model(email=email, **extra_fields)
         user.set_password(password)

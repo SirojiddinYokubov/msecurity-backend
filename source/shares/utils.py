@@ -1,32 +1,40 @@
 """ Utils for shares app """
 
+import logging
 from typing import Union
 
+from django.conf import settings
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 
 from users.models import User, Role, Policy
 
+logger = logging.getLogger(__name__)
+logger.setLevel(settings.LOG_LEVEL)
+
+
+def get_perm(perm: str) -> list:
+    """Get or create permission"""
+    app_label, codename = perm.split(".")
+
+    try:
+        model = codename.split("_")[1]
+        content_type = ContentType.objects.get(app_label=app_label, model=model)
+        permission, _ = Permission.objects.get_or_create(
+            codename=codename,
+            content_type=content_type,
+        )
+    except Exception as exc:
+        logger.error("Error while getting permission: %s", exc)
+        raise exc
+    return permission
+
 
 def add_permissions(obj: Union[User, Role, Policy], permissions: list[str]):
     """Add permissions to the object"""
-
-    def get_perm(perm: str) -> list:
-        app_label, codename = perm.split(".")
-        try:
-            model = codename.split("_")[1]
-            content_type = ContentType.objects.get(app_label=app_label, model=model)
-            permission, _ = Permission.objects.get_or_create(
-                codename=codename,
-                content_type=content_type,
-            )
-        except (IndexError, ContentType.DoesNotExist):
-            permission, _ = Permission.objects.get_or_create(codename=codename)
-        return permission
-
     if isinstance(obj, User):
         obj.permissions.clear()
         obj.permissions.add(*map(get_perm, permissions))
-    elif isinstance(obj, (Role, Policy)):
+    if isinstance(obj, (Role, Policy)):
         obj.permissions.clear()
         obj.permissions.add(*map(get_perm, permissions))
