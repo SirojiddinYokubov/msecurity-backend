@@ -4,7 +4,10 @@ from rest_framework import generics
 
 from users.models import User
 from users.permissions import check_perm
-from users.serializers.admin_serializers import AUsersMeSerializer, AUserListSerializer
+from users.serializers.admin_serializers import (
+    AUsersMeSerializer,
+    AUserCRUDSerializer,
+)
 
 
 class AUsersMeView(generics.RetrieveAPIView):
@@ -18,9 +21,27 @@ class AUsersMeView(generics.RetrieveAPIView):
         return self.request.user
 
 
-class AUserListView(generics.ListAPIView):
+class AUserListCreateView(generics.ListCreateAPIView):
     """This view will return the list of users for the admin user"""
 
     queryset = User.objects.filter(is_superuser=False)
-    serializer_class = AUserListSerializer
-    permission_classes = [check_perm("users.list_user")]
+    serializer_class = AUserCRUDSerializer
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            self.permission_classes = [check_perm("users.list_user")]
+        elif self.request.method == "POST":
+            self.permission_classes = [check_perm("users.add_user")]
+        return super().get_permissions()
+
+
+class AUserRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
+    """This view will return the list of users for the admin user"""
+
+    queryset = User.objects.filter(is_superuser=False)
+    serializer_class = AUserCRUDSerializer
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            self.permission_classes = [check_perm("users.view_user")]
+        return super().get_permissions()
