@@ -25,7 +25,6 @@ class UserFactory(factory.django.DjangoModelFactory):
         model = User
 
     email = factory.LazyFunction(fake.email)
-    phone_number = factory.LazyFunction(fake_number)
     first_name = fake.first_name()
     last_name = fake.last_name()
     is_verified = True
