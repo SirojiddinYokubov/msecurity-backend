@@ -31,6 +31,7 @@ class UserFactory(factory.django.DjangoModelFactory):
     is_staff = False
 
     password = factory.PostGenerationMethodCall("set_password", fake.password())
+    phone_number = factory.LazyFunction(fake_number)
 
     gender = factory.Faker("random_element", elements=GenderEnum.values())
     bio = factory.Faker("text", max_nb_chars=200)
