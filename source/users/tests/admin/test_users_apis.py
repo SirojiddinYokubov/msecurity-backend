@@ -83,7 +83,7 @@ def user_list_data(request, user_factory, tokens):
         user = user_factory.create()
         add_permissions(
             user,
-            ["users.view_user"],
+            ["users.list_user"],
         )
         access, _ = tokens(user)
         return 200, access, user.id

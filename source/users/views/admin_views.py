@@ -29,7 +29,7 @@ class AUserListCreateView(generics.ListCreateAPIView):
 
     def get_permissions(self):
         if self.request.method == "GET":
-            self.permission_classes = [check_perm("users.view_user")]
+            self.permission_classes = [check_perm("users.list_user")]
         elif self.request.method == "POST":
             self.permission_classes = [check_perm("users.add_user")]
         return super().get_permissions()
