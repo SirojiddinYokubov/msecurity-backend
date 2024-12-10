@@ -6,7 +6,7 @@ from users.models import User
 from users.permissions import check_perm
 from users.serializers.admin_serializers import (
     AUsersMeSerializer,
-    AUserListCreateRetrieveDestroySerializer,
+    AUserCRUDSerializer,
 )
 
 
@@ -25,9 +25,7 @@ class AUserListCreateView(generics.ListCreateAPIView):
     """This view will return the list of users for the admin user"""
 
     queryset = User.objects.filter(is_superuser=False)
-    serializer_class = AUserListCreateRetrieveDestroySerializer
-
-    # permission_classes = [check_perm("users.list_user", "users.add_user")]
+    serializer_class = AUserCRUDSerializer
 
     def get_permissions(self):
         if self.request.method == "GET":
@@ -41,13 +39,9 @@ class AUserRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
     """This view will return the list of users for the admin user"""
 
     queryset = User.objects.filter(is_superuser=False)
-    serializer_class = AUserListCreateRetrieveDestroySerializer
+    serializer_class = AUserCRUDSerializer
 
     def get_permissions(self):
         if self.request.method == "GET":
             self.permission_classes = [check_perm("users.view_user")]
-        # elif self.request.method == "PUT":
-        #     self.permission_classes = [check_perm("users.change_user")]
-        # elif self.request.method == "DELETE":
-        #     self.permission_classes = [check_perm("users.delete_user")]
         return super().get_permissions()

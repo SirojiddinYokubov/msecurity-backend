@@ -299,14 +299,14 @@ def user_view_data(request, user_factory, tokens):
         return 404, access, 9000
 
     def user_by_string_id():
-        return 404, access, "2999"
+        return 404, access, "1"
 
     def user_with_wrong_token():
         return 401, "fake_token", user.id
 
     def user_with_partial_permissions():
         auth_user.permissions.clear()
-        add_permissions(auth_user, ["users.add_user"])  # Faqat boshqa ruxsat berildi
+        add_permissions(auth_user, ["users.add_user"])
         return 403, access, user.id
 
     data = {

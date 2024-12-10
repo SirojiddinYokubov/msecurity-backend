@@ -25,7 +25,7 @@ class AUsersMeSerializer(serializers.ModelSerializer):
         )
 
 
-class AUserListCreateRetrieveDestroySerializer(serializers.ModelSerializer):
+class AUserCRUDSerializer(serializers.ModelSerializer):
     """This class will serialize the user data for the admin user list view"""
 
     class Meta:
