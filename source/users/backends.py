@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth.models import Permission
 
+
 logger = logging.getLogger(__name__)
 logger.setLevel(settings.LOG_LEVEL)
 
@@ -28,16 +29,23 @@ class CustomModelBackend(ModelBackend):
         # get all user's self permissions
         all_user_permissions = user_obj.permissions.all()
         # get all permissions from policies
-        for policy in user_obj.policies.filter(is_active=True):
+        for policy in user_obj.policies.prefetch_related("permissions").filter(
+            is_active=True
+        ):
             all_user_permissions |= policy.permissions.all()
         return all_user_permissions
 
     def _get_group_permissions(self, user_obj):
-        """Get role permissions for the user."""
+        """
+        Get role permissions for the user.
+
+        Why didn't we change the name to get_role_permissions?
+        Because this function will be called by Django's ModelBackend
+        """
         all_role_permissions = Permission.objects.none()
         # get all permissions from roles
-        for role in user_obj.roles.filter(is_active=True):
-            for policy in role.policies.filter(is_active=True):
-                all_role_permissions |= policy.permissions.all()
-            all_role_permissions |= role.permissions.all()
+        for role in user_obj.roles.prefetch_related("permissions").filter(
+            is_active=True
+        ):
+            all_role_permissions |= role.all_permissions
         return all_role_permissions

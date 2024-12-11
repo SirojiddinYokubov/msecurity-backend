@@ -5,8 +5,6 @@ functionality, such as creating users, superusers, and managing
 password resets.
 """
 
-from uuid import UUID
-
 from django.contrib.auth.base_user import BaseUserManager
 from django.core.validators import validate_email
 
@@ -22,36 +20,6 @@ class UserManager(BaseUserManager):
     def get_active_verified_users(self):
         """Retrieve a queryset of active and verified users."""
         return self.filter(is_active=True, is_verified=True)
-
-    def get_active_verified_user(self, user_id: UUID):
-        """Retrieve a single active and verified user by their UUID.
-        This method filters the user database to find a user with a
-        specific UUID who is both active and verified.
-
-        Args:
-            user_id (UUID): The unique identifier of the user.
-
-        Returns:
-            The user object if found, None otherwise.
-        """
-        return self.filter(user_id=user_id, is_active=True, is_verified=True)
-
-    def reset_password(self, email: str, password: str):
-        """Reset a user's password given their email and a new password.
-        This method retrieves the user object associated with the given email,
-        sets the new password, and saves the updated user object.
-
-        Args:
-            email (str): The email of the user whose password is to be reset.
-            password (str): The new password to be set for the user.
-
-        Returns:
-            The updated user object with the new password set.
-        """
-        user = self.get_obj(email=email)
-        user.set_password(password)
-        user.save()
-        return user
 
     def create_user(self, email=None, password=None, **extra_fields):
         """

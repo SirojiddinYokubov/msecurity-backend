@@ -1,6 +1,7 @@
 """Admin interface for managing User models."""
 
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import Permission, Group
 
 from users.models import User, Policy, Role
@@ -8,7 +9,7 @@ from users.models import User, Policy, Role
 admin.site.unregister(Group)
 
 
-class UserAdmin(admin.ModelAdmin):
+class CustomUserAdmin(UserAdmin):
     """Admin interface for managing User models."""
 
     list_display = ("get_username", "email", "first_name", "last_name", "is_staff")
@@ -16,6 +17,7 @@ class UserAdmin(admin.ModelAdmin):
     list_filter = ("is_staff", "is_superuser", "is_active")
     ordering = ("email",)
     filter_horizontal = ["roles", "policies", "permissions"]
+    fieldsets = None
 
     def get_username(self, obj):
         """Return the username of the user."""
@@ -24,7 +26,7 @@ class UserAdmin(admin.ModelAdmin):
     get_username.short_description = "Username"
 
 
-admin.site.register(User, UserAdmin)
+admin.site.register(User, CustomUserAdmin)
 
 
 @admin.register(Policy)

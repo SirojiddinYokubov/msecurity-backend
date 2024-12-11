@@ -14,6 +14,15 @@ def user_me_data(request, user_factory, tokens):
         access, _ = tokens(user)
         return 200, access
 
+    def user_without_role():
+        """Create a user without a role"""
+        user = user_factory.create()
+        user.roles.clear()
+        user.save()
+        add_permissions(user, ["users.view_user_me"])
+        access, _ = tokens(user)
+        return 200, access
+
     def inactive_user():
         """Create an inactive user"""
         user = user_factory.create(is_active=False)
@@ -26,6 +35,7 @@ def user_me_data(request, user_factory, tokens):
 
     data = {
         "valid_user": valid_user,
+        "user_without_role": user_without_role,
         "inactive_user": inactive_user,
         "unauthorized_user": unauthorized_user,
     }
@@ -37,6 +47,7 @@ def user_me_data(request, user_factory, tokens):
     "user_me_data",
     [
         "valid_user",
+        "user_without_role",
         "inactive_user",
         "unauthorized_user",
     ],
@@ -64,6 +75,9 @@ def test_user_me(user_me_data, api_client):
                 "is_superuser",
                 "date_joined",
                 "last_login",
+                "permissions",
+                "roles",
+                "role",
             ]
         )
         user = User.objects.get(id=resp_json["id"])

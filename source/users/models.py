@@ -43,6 +43,16 @@ class Role(BaseModel):
     def __str__(self):
         return self.name
 
+    @property
+    def all_permissions(self):
+        """Returns the set of permissions for the role."""
+        all_permissions = self.permissions.all()
+        for policy in self.policies.prefetch_related("permissions").filter(
+            is_active=True
+        ):
+            all_permissions |= policy.permissions.all()
+        return all_permissions
+
 
 class User(AbstractBaseUser, CustomPermissionsMixin, BaseModel):
     """
@@ -115,34 +125,52 @@ class User(AbstractBaseUser, CustomPermissionsMixin, BaseModel):
     def __repr__(self):
         return f"[User object [id={self.id} email={self.email}]"
 
-    def get_all_permissions_set(self):
-        """Returns the set of all permissions for the user."""
-        return {
-            f"{perm.content_type.app_label}.{perm.codename}"
-            for perm in self.get_all_permissions()
-        }
-
-    def get_role_permissions_set(self):
-        """Returns the set of permissions for the user's roles."""
-        return {
-            f"{perm.content_type.app_label}.{perm.codename}"
-            for perm in self.get_group_permissions()
-        }
-
-    def get_user_permissions_set(self):
+    def get_self_permissions(self):
         """Returns the set of permissions for the user."""
-        return {
-            f"{perm.content_type.app_label}.{perm.codename}"
-            for perm in self.get_user_permissions()
-        }
+        all_permissions = self.permissions.all()
+        for policy in self.policies.prefetch_related("permissions").filter(
+            is_active=True
+        ):
+            all_permissions |= policy.permissions.all()
+        return all_permissions
 
-    # def save(self, *args, **kwargs):
-    #     super().save(*args, **kwargs)
-    #
-    #     role, _ = Role.objects.get_or_create(name=UserRoleEnum.STUDENT.value)
-    #     if not self.roles.exists():
-    #         self.roles.add(role)
-    #         print(145, self.roles.all())
+    def get_role_permissions(self, role_id: int = None):
+        """
+        Retrieve all permissions by role
+        """
+        # get all user's self permissions
+        all_role_permissions = self.permissions.all()
+
+        # get all permissions from policies
+        for policy in self.policies.prefetch_related("permissions").filter(
+            is_active=True
+        ):
+            all_role_permissions |= policy.permissions.all()
+
+        query_params = {"is_active": True}
+        if role_id:
+            query_params["id"] = role_id
+
+        for role in self.roles.filter(**query_params):
+            all_role_permissions |= role.all_permissions
+        return all_role_permissions
+
+    @property
+    def all_permissions(self):
+        """Returns the all permissions for the user."""
+        # get all user's self permissions
+        # get all user's self permissions
+        all_permissions = self.permissions.all()
+
+        # get all permissions from policies
+        for policy in self.policies.prefetch_related("permissions").filter(
+            is_active=True
+        ):
+            all_permissions |= policy.permissions.all()
+
+        # get all permissions from roles
+        all_permissions |= self.get_role_permissions()
+        return all_permissions
 
 
 class Policy(BaseModel):

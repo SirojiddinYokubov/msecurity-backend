@@ -1,13 +1,12 @@
 """ This module contains the serializers for the users app. """
 
-from rest_framework import serializers
-
 from users.models import User
+from users.serializers.general_serializers import UsersMeSerializer
 
 
-class SUsersMeSerializer(serializers.ModelSerializer):
+class SUsersMeSerializer(UsersMeSerializer):
     """This class will serialize the user data for the site user me view"""
 
-    class Meta:
+    class Meta(UsersMeSerializer.Meta):
         model = User
-        fields = ["email", "id", "username", "first_name", "last_name", "phone_number"]
+        fields = UsersMeSerializer.Meta.fields

@@ -45,7 +45,17 @@ def test_user_me(user_me_data, api_client):
     if status_code == 200:
         resp_json = resp.json()
         assert sorted(resp_json.keys()) == sorted(
-            ["email", "id", "username", "first_name", "last_name", "phone_number"]
+            [
+                "email",
+                "id",
+                "username",
+                "first_name",
+                "last_name",
+                "phone_number",
+                "permissions",
+                "roles",
+                "role",
+            ]
         )
         user = User.objects.get(id=resp_json["id"])
         assert resp_json["first_name"] == user.first_name

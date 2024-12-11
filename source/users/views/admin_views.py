@@ -40,8 +40,13 @@ class AUserRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
 
     queryset = User.objects.filter(is_superuser=False)
     serializer_class = AUserCRUDSerializer
+    http_method_names = ["get", "patch", "delete"]
 
     def get_permissions(self):
         if self.request.method == "GET":
             self.permission_classes = [check_perm("users.view_user")]
+        elif self.request.method == "PATCH":
+            self.permission_classes = [check_perm("users.change_user")]
+        elif self.request.method == "DELETE":
+            self.permission_classes = [check_perm("users.delete_user")]
         return super().get_permissions()
