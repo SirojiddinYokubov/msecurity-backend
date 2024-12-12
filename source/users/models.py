@@ -248,6 +248,7 @@ class Policy(BaseModel):
 
 
 class SocialAccount(BaseModel):
+    """Social account model."""
 
     provider = models.CharField(max_length=20, choices=SocialLinkEnum.choices())
     username = models.CharField(max_length=30)
