@@ -6,6 +6,7 @@ from django.contrib.postgres.indexes import HashIndex
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from shares.enums import GenderEnum, UserRoleEnum, PolicyEnum
 from shares.models import BaseModel
@@ -154,6 +155,14 @@ class User(AbstractBaseUser, CustomPermissionsMixin, BaseModel):
         for role in self.roles.filter(**query_params):
             all_role_permissions |= role.all_permissions
         return all_role_permissions
+
+    def get_tokens(self):
+        """Returns the tokens for the user."""
+        refresh = RefreshToken.for_user(self)
+        return {
+            "refresh": str(refresh),
+            "access": str(refresh.access_token),
+        }
 
     @property
     def all_permissions(self):

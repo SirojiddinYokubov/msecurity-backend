@@ -45,7 +45,15 @@ ALLOWED_HOSTS = []
 
 # Application definition
 
-LOCAL_APPS = ["users", "courses", "notifications", "homeworks", "payments", "shares"]
+LOCAL_APPS = [
+    "custom_auth",
+    "users",
+    "courses",
+    "notifications",
+    "homeworks",
+    "payments",
+    "shares",
+]
 
 THIRD_PARTY_APPS = [
     "rest_framework",
