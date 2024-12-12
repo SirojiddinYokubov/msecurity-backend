@@ -369,3 +369,175 @@ def test_user_view(user_view_data, api_client):
                 "last_login",
             ]
         )
+
+
+@pytest.fixture
+def user_delete_data(request, user_factory, tokens):
+    auth_user = user_factory.create()
+    add_permissions(auth_user, ["users.delete_user"])
+    access, _ = tokens(auth_user)
+
+    user = user_factory.create()
+
+    def valid_user():
+        return 204, access, user.id
+
+    def forbidden_user():
+        auth_user.permissions.clear()
+        return 403, access, user.id
+
+    def user_not_found():
+        return 404, access, 9000
+
+    def user_by_string_id():
+        return 404, access, "1"
+
+    def user_with_wrong_token():
+        return 401, "fake_token", user.id
+
+    def user_with_partial_permissions():
+        auth_user.permissions.clear()
+        add_permissions(auth_user, ["users.add_user"])
+        return 403, access, user.id
+
+    data = {
+        "valid_user": valid_user,
+        "forbidden_user": forbidden_user,
+        "user_not_found": user_not_found,
+        "user_by_string_id": user_by_string_id,
+        "user_with_wrong_token": user_with_wrong_token,
+        "user_with_partial_permissions": user_with_partial_permissions,
+    }
+    return data[request.param]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "user_delete_data",
+    [
+        "valid_user",
+        "forbidden_user",
+        "user_not_found",
+        "user_by_string_id",
+        "user_with_wrong_token",
+        "user_with_partial_permissions",
+    ],
+    indirect=True,
+)
+def test_user_delete(user_delete_data, api_client):
+    expected_status_code, access, user_id = user_delete_data()
+
+    client = api_client(token=access)
+    resp = client.delete(f"/api/admin/users/{user_id}/")
+
+    assert resp.status_code == expected_status_code
+
+
+@pytest.fixture
+def user_update_data(request, user_factory, tokens):
+    auth_user = user_factory.create()
+    add_permissions(auth_user, ["users.change_user"])
+    access, _ = tokens(auth_user)
+    user = user_factory.create()
+
+    req_json = {
+        "first_name": "test",
+        "last_name": "user",
+        "email": "example@example.com",
+        "phone_number": "1234567890",
+    }
+
+    def valid_user():
+        return 200, access, req_json, user.id
+
+    def forbidden_user():
+        auth_user.permissions.clear()
+        return 403, access, req_json, user.id
+
+    def user_not_found():
+        return 404, access, req_json, 9000
+
+    def user_by_string_id():
+        return 404, access, req_json, "1"
+
+    def user_with_wrong_token():
+        return 401, "fake_token", req_json, user.id
+
+    def empty_firstname():
+        req_json["first_name"] = ""
+        return 400, access, req_json, user.id
+
+    def empty_lastname():
+        req_json["last_name"] = ""
+        return 400, access, req_json, user.id
+
+    def empty_email():
+        req_json["email"] = ""
+        return 400, access, req_json, user.id
+
+    def user_with_partial_permissions():
+        auth_user.permissions.clear()
+        add_permissions(auth_user, ["users.add_user"])
+        return 403, access, req_json, user.id
+
+    data = {
+        "valid_user": valid_user,
+        "forbidden_user": forbidden_user,
+        "user_not_found": user_not_found,
+        "user_by_string_id": user_by_string_id,
+        "user_with_wrong_token": user_with_wrong_token,
+        "user_with_partial_permissions": user_with_partial_permissions,
+        "empty_firstname": empty_firstname,
+        "empty_lastname": empty_lastname,
+        "empty_email": empty_email,
+    }
+    return data[request.param]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "user_update_data",
+    [
+        "valid_user",
+        "forbidden_user",
+        "user_not_found",
+        "user_by_string_id",
+        "user_with_wrong_token",
+        "user_with_partial_permissions",
+        "empty_firstname",
+        "empty_lastname",
+        "empty_email",
+    ],
+    indirect=True,
+)
+def test_user_update(user_update_data, api_client):
+    expected_status_code, access, data, user_id = user_update_data()
+    client = api_client(token=access)
+    resp = client.patch(f"/api/admin/users/{user_id}/", data=data)
+    print(resp.json())
+    assert resp.status_code == expected_status_code
+    if resp.status_code == 200:
+        resp_json = resp.json()
+        assert sorted(resp_json.keys()) == sorted(
+            [
+                "id",
+                "username",
+                "first_name",
+                "last_name",
+                "email",
+                "phone_number",
+                "is_active",
+                "is_staff",
+                "date_joined",
+                "last_login",
+            ]
+        )
+
+        user = User.objects.get(id=resp_json["id"])
+        assert resp_json["first_name"] == user.first_name
+        assert resp_json["last_name"] == user.last_name
+        assert resp_json["phone_number"] == user.phone_number
+        assert resp_json["email"] == user.email
+        assert resp_json["is_active"] == True
+        assert resp_json["is_staff"] == user.is_staff
+        assert user.is_superuser is False
