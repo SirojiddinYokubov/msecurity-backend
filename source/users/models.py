@@ -10,10 +10,11 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from shares.enums import GenderEnum, UserRoleEnum, PolicyEnum
+from shares.enums import GenderEnum, UserRoleEnum, PolicyEnum, SocialLinkEnum
 from shares.models import BaseModel
 from users.managers import UserManager
 from users.mixins import CustomPermissionsMixin
+from users.utils import upload_path
 
 
 class Role(BaseModel):
@@ -80,6 +81,7 @@ class User(AbstractBaseUser, CustomPermissionsMixin, BaseModel):
     phone_number = models.CharField(blank=True, null=True)
     email = models.EmailField(unique=True)
     birth_date = models.DateField(null=True, blank=True)
+    avatar = models.ImageField(upload_to=upload_path, null=True, blank=True)
     is_verified = models.BooleanField(default=False)
     is_staff = models.BooleanField(default=False)
     date_joined = models.DateTimeField(default=timezone.now)
@@ -243,3 +245,13 @@ class Policy(BaseModel):
     def __repr__(self):
         """Returns the string representation of the Policy object."""
         return f"[Policy object [id={self.id} name={self.name}]"
+
+
+class SocialAccount(BaseModel):
+    provider = models.CharField(max_length=20, choices=SocialLinkEnum.choices())
+    username = models.CharField(max_length=30)
+    user = models.ForeignKey(
+        "users.User",
+        on_delete=models.CASCADE,
+        related_name="social_accounts",
+    )

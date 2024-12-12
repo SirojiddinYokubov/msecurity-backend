@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import Permission, Group
 
-from users.models import User, Policy, Role
+from users.models import User, Policy, Role, SocialAccount
 
 admin.site.unregister(Group)
 
@@ -54,3 +54,6 @@ class PermissionAdmin(admin.ModelAdmin):
 
     list_display = ("name",)
     search_fields = ("name",)
+
+
+admin.site.register(SocialAccount)

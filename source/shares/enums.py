@@ -29,12 +29,9 @@ class GenderEnum(BaseEnum):
 class SocialLinkEnum(BaseEnum):
     """Enum representing different social links."""
 
-    YOUTUBE = "youtube"
     TELEGRAM = "telegram"
     INSTAGRAM = "instagram"
     LINKEDIN = "linkedin"
-    FACEBOOK = "facebook"
-    TWITTER = "twitter"
     GITHUB = "github"
 
 
