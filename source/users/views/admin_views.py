@@ -1,7 +1,9 @@
 """ Views for admin users. """
 
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics
 
+from shares.schemas import COMMON_RESPONSES
 from users.models import User
 from users.permissions import check_perm
 from users.serializers.admin_serializers import (
@@ -10,6 +12,9 @@ from users.serializers.admin_serializers import (
 )
 
 
+@extend_schema_view(
+    get=extend_schema(responses={200: AUsersMeSerializer, **COMMON_RESPONSES}),
+)
 class AUsersMeView(generics.RetrieveAPIView):
     """This view will return the user data for the admin user me view"""
 
@@ -21,6 +26,10 @@ class AUsersMeView(generics.RetrieveAPIView):
         return self.request.user
 
 
+@extend_schema_view(
+    get=extend_schema(responses={200: AUserCRUDSerializer, **COMMON_RESPONSES}),
+    post=extend_schema(responses={201: AUserCRUDSerializer, **COMMON_RESPONSES}),
+)
 class AUserListCreateView(generics.ListCreateAPIView):
     """This view will return the list of users for the admin user"""
 
@@ -35,6 +44,11 @@ class AUserListCreateView(generics.ListCreateAPIView):
         return super().get_permissions()
 
 
+@extend_schema_view(
+    get=extend_schema(responses={200: AUserCRUDSerializer, **COMMON_RESPONSES}),
+    patch=extend_schema(responses={200: AUserCRUDSerializer, **COMMON_RESPONSES}),
+    delete=extend_schema(responses={204: None, **COMMON_RESPONSES}),
+)
 class AUserRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
     """This view will return the list of users for the admin user"""
 

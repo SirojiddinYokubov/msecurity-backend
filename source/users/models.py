@@ -6,6 +6,8 @@ from django.contrib.postgres.indexes import HashIndex
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from shares.enums import GenderEnum, UserRoleEnum, PolicyEnum
@@ -87,6 +89,15 @@ class User(AbstractBaseUser, CustomPermissionsMixin, BaseModel):
     bio = models.TextField(null=True, blank=True)
     headline = models.CharField(max_length=255, null=True, blank=True)
     professional_bio = models.TextField(null=True, blank=True)
+    role = models.ForeignKey(
+        "users.Role",
+        on_delete=models.SET_NULL,
+        help_text="When a user selects a role from the frontend, "
+        "it will be stored here. And when the user logs in next time, "
+        "the permissions will be retrieved based on that role.",
+        null=True,
+        blank=True,
+    )
 
     objects = UserManager()
 
@@ -112,7 +123,15 @@ class User(AbstractBaseUser, CustomPermissionsMixin, BaseModel):
         """Returns the user's first name or username."""
         return str(self.first_name) or str(self.username)
 
+    def save(self, *args, **kwargs):
+        """This function will be called when the user is saved."""
+        super().save(*args, **kwargs)
+        if self.roles.exists() and not self.role:
+            # if user has roles and role is not set, set the first role
+            self.role = self.roles.filter(is_active=True).order_by("id").first()
+
     @property
+    @extend_schema_field(OpenApiTypes.STR)
     def username(self):
         """Returns the user's username."""
         return str(self.email)

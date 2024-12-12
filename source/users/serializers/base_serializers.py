@@ -5,7 +5,18 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from users.models import User
+from users.models import User, Role
+
+
+class RoleShortSerializer(serializers.ModelSerializer):
+    """This class is base serializer for the user me view admin and site"""
+
+    class Meta:
+        model = Role
+        fields = [
+            "id",
+            "name",
+        ]
 
 
 class UsersMeSerializer(serializers.ModelSerializer):
@@ -13,7 +24,7 @@ class UsersMeSerializer(serializers.ModelSerializer):
 
     permissions = serializers.SerializerMethodField()
     roles = serializers.SerializerMethodField()
-    role = serializers.SerializerMethodField()
+    role = RoleShortSerializer(read_only=True)
 
     class Meta:
         model = User
@@ -32,9 +43,8 @@ class UsersMeSerializer(serializers.ModelSerializer):
     @extend_schema_field(build_array_type(build_basic_type(OpenApiTypes.STR)))
     def get_permissions(self, obj):
         """This function will return the user permissions"""
-        role = self.get_first_role(obj)
-        if role:
-            permissions = obj.get_role_permissions(role.id)
+        if obj.role:
+            permissions = obj.get_role_permissions(obj.role.id)
         else:
             permissions = obj.get_self_permissions()
 
@@ -42,24 +52,8 @@ class UsersMeSerializer(serializers.ModelSerializer):
             f"{perm.content_type.app_label}.{perm.codename}" for perm in permissions
         ]
 
-    @extend_schema_field(build_array_type(build_basic_type(OpenApiTypes.STR)))
+    @extend_schema_field(RoleShortSerializer(many=True))
     def get_roles(self, obj):
         """This function will return the user roles"""
-        roles = obj.roles.filter(is_active=True).values_list("name", flat=True)
-        return roles
-
-    def get_role(self, obj):
-        """
-        This function will return the user role
-
-        We are ordering by id to get the first role
-        """
-        role = self.get_first_role(obj)
-        return None if not role else role.name
-
-    def get_first_role(self, obj):
-        """
-        This function will return the user first role
-        """
-        role = obj.roles.filter(is_active=True).order_by("id").first()
-        return role
+        queryset = obj.roles.filter(is_active=True)
+        return RoleShortSerializer(queryset, many=True).data

@@ -166,3 +166,4 @@ cython_debug/
 .env.prod
 .env.test
 .idea
+source/media

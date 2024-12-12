@@ -5,6 +5,7 @@ from drf_spectacular.utils import OpenApiResponse
 DRFValidationErrorSchema = OpenApiResponse(
     response={
         "type": "object",
+        "required": ["field_name"],
         "properties": {
             "field_name": {
                 "type": "array",
@@ -23,6 +24,7 @@ DRFValidationErrorSchema = OpenApiResponse(
 CustomAPIExceptionSchema = OpenApiResponse(
     response={
         "type": "object",
+        "required": ["detail"],
         "properties": {
             "detail": {"type": "string", "example": "Validation error"},
             "error_code": {"type": "string", "example": "validation_error"},
