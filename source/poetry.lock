@@ -369,6 +369,16 @@ offline = ["drf-spectacular-sidecar"]
 sidecar = ["drf-spectacular-sidecar"]
 
 [[package]]
+name = "drf-writable-nested"
+version = "0.7.1"
+description = "Writable nested helpers for django-rest-framework's serializers"
+optional = false
+python-versions = ">=3.8"
+files = [
+    {file = "drf_writable_nested-0.7.1-py3-none-any.whl", hash = "sha256:d8ddc606dc349e56373810842965712a5789e6a5ca7704729d15429b95f8f2ee"},
+]
+
+[[package]]
 name = "exceptiongroup"
 version = "1.2.2"
 description = "Backport of PEP 654 (exception groups)"
@@ -1233,4 +1243,4 @@ test = ["covdefaults (>=2.3)", "coverage (>=7.2.7)", "coverage-enable-subprocess
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.10"
-content-hash = "f3cdb3e6a61fa98fc039dcee35148cac44a95ad9474159e709ac86c075652b6a"
+content-hash = "110b134c2838c5ba32d234c9ab2c3798cc903fa05ade6ea7ef43d491790658d3"
