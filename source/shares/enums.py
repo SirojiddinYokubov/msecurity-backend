@@ -71,3 +71,6 @@ class ErrorCodeEnum(StrEnum):
 
     INTERNAL_SERVER_ERROR = "internal_server_error"
     VALIDATION_ERROR = "validation_error"
+    AUTHENTICATION_FAILED = "authentication_failed"
+    PERMISSION_DENIED = "permission_denied"
+    NOT_FOUND = "not_found"

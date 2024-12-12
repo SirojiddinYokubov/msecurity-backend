@@ -1,5 +1,8 @@
 """ This module contains the general serializers for the users app """
 
+from drf_spectacular.plumbing import build_array_type, build_basic_type
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from users.models import User
@@ -26,6 +29,7 @@ class UsersMeSerializer(serializers.ModelSerializer):
             "role",
         ]
 
+    @extend_schema_field(build_array_type(build_basic_type(OpenApiTypes.STR)))
     def get_permissions(self, obj):
         """This function will return the user permissions"""
         role = self.get_first_role(obj)
@@ -38,6 +42,7 @@ class UsersMeSerializer(serializers.ModelSerializer):
             f"{perm.content_type.app_label}.{perm.codename}" for perm in permissions
         ]
 
+    @extend_schema_field(build_array_type(build_basic_type(OpenApiTypes.STR)))
     def get_roles(self, obj):
         """This function will return the user roles"""
         roles = obj.roles.filter(is_active=True).values_list("name", flat=True)

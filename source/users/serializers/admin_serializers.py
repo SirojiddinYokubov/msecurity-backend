@@ -3,7 +3,7 @@
 from rest_framework import serializers
 
 from users.models import User
-from users.serializers.general_serializers import UsersMeSerializer
+from users.serializers.base_serializers import UsersMeSerializer
 
 
 class AUsersMeSerializer(UsersMeSerializer):

@@ -1,7 +1,7 @@
 """ This module contains the serializers for the users app. """
 
 from users.models import User
-from users.serializers.general_serializers import UsersMeSerializer
+from users.serializers.base_serializers import UsersMeSerializer
 
 
 class SUsersMeSerializer(UsersMeSerializer):

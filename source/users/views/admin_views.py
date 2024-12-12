@@ -30,7 +30,7 @@ class AUserListCreateView(generics.ListCreateAPIView):
     def get_permissions(self):
         if self.request.method == "GET":
             self.permission_classes = [check_perm("users.list_user")]
-        elif self.request.method == "POST":
+        if self.request.method == "POST":
             self.permission_classes = [check_perm("users.add_user")]
         return super().get_permissions()
 
@@ -45,8 +45,8 @@ class AUserRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
     def get_permissions(self):
         if self.request.method == "GET":
             self.permission_classes = [check_perm("users.view_user")]
-        elif self.request.method == "PATCH":
+        if self.request.method == "PATCH":
             self.permission_classes = [check_perm("users.change_user")]
-        elif self.request.method == "DELETE":
+        if self.request.method == "DELETE":
             self.permission_classes = [check_perm("users.delete_user")]
         return super().get_permissions()
