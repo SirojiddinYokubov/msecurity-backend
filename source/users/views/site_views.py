@@ -4,6 +4,7 @@ from drf_spectacular.utils import extend_schema_view, extend_schema
 from rest_framework import generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
+from shares.enums import ErrorCodeEnum
 from shares.exceptions import CustomAPIException
 from shares.schemas import COMMON_RESPONSES
 from users.permissions import check_perm
@@ -15,6 +16,9 @@ from users.serializers.site_serializers import (
 
 @extend_schema_view(
     get=extend_schema(responses={200: SUsersMeSerializer, **COMMON_RESPONSES}),
+    patch=extend_schema(
+        responses={200: SUsersRetrieveUpdateSerializer, **COMMON_RESPONSES}
+    ),
 )
 class SUsersMeView(
     generics.RetrieveUpdateAPIView,
@@ -25,10 +29,8 @@ class SUsersMeView(
 
     def get_serializer_class(self):
         if self.request.method == "GET":
-            print("get")
             return SUsersMeSerializer
         elif self.request.method == "PATCH":
-            print("asas")
             return SUsersRetrieveUpdateSerializer
         else:
             raise CustomAPIException(
@@ -42,6 +44,7 @@ class SUsersMeView(
         return self.request.user
 
 
+@extend_schema(responses={200: SUsersMeSerializer, **COMMON_RESPONSES})
 class SUsersUpdateView(generics.RetrieveUpdateAPIView):
     """This view will return the user data for the site user me view"""
 
@@ -54,6 +57,7 @@ class SUsersUpdateView(generics.RetrieveUpdateAPIView):
         return self.request.user
 
 
+@extend_schema(responses={200: SUsersRetrieveUpdateSerializer, **COMMON_RESPONSES})
 class SUsersRetrieveView(generics.RetrieveAPIView):
     """This view will return the user data for the site user me view"""
 
@@ -70,5 +74,5 @@ class SUsersRetrieveView(generics.RetrieveAPIView):
         raise CustomAPIException(
             status_code=403,
             detail="You do not have permission to access this user.",
-            error_code="FORBIDDEN",
+            error_code=ErrorCodeEnum.PERMISSION_DENIED,
         )
