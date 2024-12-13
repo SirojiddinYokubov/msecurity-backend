@@ -16,6 +16,8 @@ class SUsersMeSerializer(UsersMeSerializer):
 
 
 class SSocialAccountSerializer(serializers.ModelSerializer):
+    """This class will serialize the social accounts for the site user me view"""
+
     class Meta:
         model = SocialAccount
         fields = ["provider", "username"]

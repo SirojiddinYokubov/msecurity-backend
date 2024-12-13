@@ -124,7 +124,6 @@ def test_user_me_patch(user_me_patch_data, api_client):
     status_code, access, test_user, data = user_me_patch_data()
     client = api_client(token=access)
     resp = client.patch("/api/site/users/me/", data=data)
-    print(resp.json())
     if status_code == 200:
         resp_json = resp.json()
         assert sorted(resp_json.keys()) == sorted(

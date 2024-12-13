@@ -30,14 +30,9 @@ class SUsersMeView(
     def get_serializer_class(self):
         if self.request.method == "GET":
             return SUsersMeSerializer
-        elif self.request.method == "PATCH":
+        if self.request.method == "PATCH":
             return SUsersRetrieveUpdateSerializer
-        else:
-            raise CustomAPIException(
-                status_code=405,
-                detail="Method not allowed.",
-                error_code="METHOD_NOT_ALLOWED",
-            )
+        return super().get_serializer_class()
 
     def get_object(self):
         """Get the user object"""
@@ -68,7 +63,7 @@ class SUsersRetrieveView(generics.RetrieveAPIView):
         """Retrieve the user object if the requesting user matches the URL pk."""
         user_pk = self.kwargs.get("pk")
 
-        if str(self.request.user.pk) == str(user_pk):
+        if self.request.user.pk == user_pk:
             return self.request.user
 
         raise CustomAPIException(
