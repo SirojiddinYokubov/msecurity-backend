@@ -46,7 +46,7 @@ def validate_username(value):
     Returns:
         None: If the validation passes, the function does not return anything.
     """
-    if not re.match(r"^[a-zA-Z0-9.]+$", value):
+    if not re.match(r"^[a-zA-Z0-9._]+$", value):
         raise CustomAPIException(
             status_code=400,
             detail="Username must contain only letters, numbers, and dots.",

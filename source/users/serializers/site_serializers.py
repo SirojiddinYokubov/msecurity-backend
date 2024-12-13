@@ -28,6 +28,7 @@ class SUsersRetrieveUpdateSerializer(
 ):
     """This class will serialize the user data for the site user me view"""
 
+    email = serializers.EmailField(read_only=True)
     social_accounts = SSocialAccountSerializer(many=True)
     avatar = serializers.ImageField(
         required=False, allow_empty_file=False, use_url=True
@@ -37,6 +38,7 @@ class SUsersRetrieveUpdateSerializer(
         model = User
         fields = [
             "id",
+            "email",
             "first_name",
             "last_name",
             "phone_number",
