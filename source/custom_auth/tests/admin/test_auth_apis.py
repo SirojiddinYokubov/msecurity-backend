@@ -1,42 +1,61 @@
 import pytest
-from django.urls import reverse
 
 
 @pytest.fixture
-def user_login_data(user_factory):
-    """A fixture to return user login data with different scenarios."""
-
+def user_login_data(request, user_factory):
+    """A fixture to return user login data with different scenarios for admin login."""
     user = user_factory.create(
         email="test@gmail.com",
         password="correct_password",
-        is_staff=True,
         is_verified=True,
+        is_staff=True,
     )
-
-    scenarios = {
-        "valid_credentials": (
-            200,
-            {"email": user.email, "password": "correct_password"},
-        ),
-        "invalid_email": (
-            400,
-            {"email": "wrong_email_format", "password": "correct_password"},
-        ),
-        "invalid_credentials": (
-            401,
-            {"email": user.email, "password": "wrong_password"},
-        ),
-        "inactive_user": (401, {"email": user.email, "password": "correct_password"}),
-        "unverified_user": (401, {"email": user.email, "password": "correct_password"}),
-        "non_staff_user": (401, {"email": user.email, "password": "correct_password"}),
+    credentials = {
+        "email": user.email,
+        "password": "correct_password",
     }
 
-    return user, scenarios
+    def valid_credentials():
+        return 200, credentials
+
+    def invalid_email():
+        credentials["email"] = "wrong_email_format"
+        return 400, credentials
+
+    def invalid_credentials():
+        credentials["password"] = "wrong_password"
+        return 401, credentials
+
+    def inactive_user():
+        user.is_active = False
+        user.save()
+        return 401, credentials
+
+    def unverified_user():
+        user.is_verified = False
+        user.save()
+        return 401, credentials
+
+    def non_staff_user():
+        user.is_staff = False
+        user.save()
+        return 401, credentials
+
+    data = {
+        "valid_credentials": valid_credentials,
+        "invalid_email": invalid_email,
+        "invalid_credentials": invalid_credentials,
+        "inactive_user": inactive_user,
+        "unverified_user": unverified_user,
+        "non_staff_user": non_staff_user,
+    }
+
+    return data[request.param]
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "scenario",
+    "user_login_data",
     [
         "valid_credentials",
         "invalid_email",
@@ -45,20 +64,20 @@ def user_login_data(user_factory):
         "unverified_user",
         "non_staff_user",
     ],
+    indirect=True,
 )
-def test_login(client, user_login_data, scenario):
-    user, scenarios = user_login_data
-
-    if scenario == "inactive_user":
-        user.is_active = False
-        user.save()
-    elif scenario == "unverified_user":
-        user.is_verified = False
-        user.save()
-    elif scenario == "non_staff_user":
-        user.is_staff = False
-        user.save()
-
-    status_code, data = scenarios[scenario]
-    response = client.post(reverse("admin_login"), data)
-    assert response.status_code == status_code
+def test_login(api_client, user_login_data):
+    """Test different scenarios for admin login."""
+    expected_status_code, data = user_login_data()
+    client = api_client()
+    response = client.post("/api/admin/auth/login/", data)
+    assert response.status_code == expected_status_code
+    if response.status_code == 200:
+        assert "access" in response.data
+        assert "refresh" in response.data
+    elif response.status_code == 400:
+        assert "email" in response.data
+        assert response.data["email"] == ["Enter a valid email address."]
+    else:
+        assert "detail" in response.data
+        assert response.data["detail"] == "Authentication failed"
