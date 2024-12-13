@@ -7,6 +7,9 @@ convention based on the instance's primary key and file extension.
 """
 
 import os
+import re
+
+from shares.exceptions import CustomAPIException
 
 
 def upload_path(instance, filename):
@@ -28,3 +31,24 @@ def upload_path(instance, filename):
     """
     extension = os.path.splitext(filename)[-1]  # Fayl kengaytmasini ajratib olish
     return f"users/avatars/{instance.pk}{extension}"
+
+
+def validate_username(value):
+    """
+    Validate a username to ensure it contains only letters, numbers, and dots.
+
+    Args:
+        value (str): The username to validate.
+
+    Raises:
+        CustomAPIException: If the username contains invalid characters.
+
+    Returns:
+        None: If the validation passes, the function does not return anything.
+    """
+    if not re.match(r"^[a-zA-Z0-9.]+$", value):
+        raise CustomAPIException(
+            status_code=400,
+            detail="Username must contain only letters, numbers, and dots.",
+            error_code="INVALID_USERNAME",
+        )

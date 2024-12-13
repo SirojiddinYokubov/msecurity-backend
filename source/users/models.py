@@ -15,6 +15,7 @@ from shares.models import BaseModel
 from users.managers import UserManager
 from users.mixins import CustomPermissionsMixin
 from users.utils import upload_path
+from users.utils import validate_username
 
 
 class Role(BaseModel):
@@ -251,9 +252,28 @@ class SocialAccount(BaseModel):
     """Social account model."""
 
     provider = models.CharField(max_length=20, choices=SocialLinkEnum.choices())
-    username = models.CharField(max_length=30)
+    username = models.CharField(
+        max_length=30,
+        validators=[validate_username],
+        help_text="Username must be only letters, numbers, and underscores.",
+    )
     user = models.ForeignKey(
         "users.User",
         on_delete=models.CASCADE,
         related_name="social_accounts",
     )
+
+    class Meta:
+        """Metaclass for the SocialAccount model."""
+
+        db_table = "social_accounts"
+        verbose_name = "Social account"
+        verbose_name_plural = "Social accounts"
+
+        indexes = [
+            models.Index(fields=["provider"], name="%(class)s_provider_idx"),
+            models.Index(fields=["username"], name="%(class)s_username_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.user.first_name} {self.user.last_name} - {self.provider}"

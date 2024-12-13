@@ -71,3 +71,4 @@ class ErrorCodeEnum(StrEnum):
     AUTHENTICATION_FAILED = "authentication_failed"
     PERMISSION_DENIED = "permission_denied"
     NOT_FOUND = "not_found"
+    INVALID_USERNAME = "invalid_username"

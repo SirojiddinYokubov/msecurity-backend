@@ -229,3 +229,7 @@ SPECTACULAR_SETTINGS = {
         {"url": "/api/site", "description": "Site API"},
     ],
 }
+
+
+MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+MEDIA_URL = "/media/"
