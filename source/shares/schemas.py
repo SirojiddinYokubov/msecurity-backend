@@ -34,8 +34,11 @@ CustomAPIExceptionSchema = OpenApiResponse(
     description="Custom error response",
 )
 
+
 COMMON_RESPONSES = {
     400: DRFValidationErrorSchema,
     401: CustomAPIExceptionSchema,
     422: CustomAPIExceptionSchema,
+    404: CustomAPIExceptionSchema,
+    403: CustomAPIExceptionSchema,
 }
