@@ -1,0 +1,50 @@
+name: Deploy via Self-Hosted Runner
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Deployment environment"
+        required: true
+        default: dev
+      commit_hash:
+        description: "Commit hash"
+        required: true
+        default: main
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    environment: ${{ inputs.environment }}
+    #    if: github.event.pull_request.merged == true && github.event.action == 'closed'
+    defaults:
+      run:
+        working-directory: ${{ inputs.environment }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        path: ${{ inputs.environment }}
+        ref: ${{ inputs.commit_hash }}
+
+    - name: Copy env file
+      run: |
+        touch source/.env.${{ inputs.environment }}
+        echo "${{ vars.ENV_FILE }}"  >> source/.env.${{ inputs.environment }}
+
+    - name: Stop containers
+      run: docker compose -f ./deploy/${{ inputs.environment }}-docker-compose.yaml down
+      continue-on-error: true
+
+    - name: Remove all stopped containers, all unused networks, all dangling images and build caches and unused volumes
+      run: docker system prune -a -f
+      continue-on-error: true
+
+    - name: Start containers
+      run: docker compose -f ./deploy/${{ inputs.environment }}-docker-compose.yaml up --build -d
+      env:
+        ENVIRONMENT: ${{ inputs.environment }}
+
+    - name: Show containers
+      run: docker ps -a
