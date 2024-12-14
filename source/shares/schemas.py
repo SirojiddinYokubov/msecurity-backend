@@ -2,6 +2,8 @@
 
 from drf_spectacular.utils import OpenApiResponse
 
+from shares.enums import ErrorCodeEnum
+
 DRFValidationErrorSchema = OpenApiResponse(
     response={
         "type": "object",
@@ -21,7 +23,7 @@ DRFValidationErrorSchema = OpenApiResponse(
     description="DRF validation error response",
 )
 
-CustomAPIExceptionSchema = OpenApiResponse(
+ValidationErrorSchema = OpenApiResponse(
     response={
         "type": "object",
         "required": ["detail"],
@@ -31,14 +33,66 @@ CustomAPIExceptionSchema = OpenApiResponse(
         },
         "example": {"detail": "Validation error", "error_code": "validation_error"},
     },
-    description="Custom error response",
+    description="Validation error response",
 )
 
+NotFoundErrorSchema = OpenApiResponse(
+    response={
+        "type": "object",
+        "required": ["detail"],
+        "properties": {
+            "detail": {"type": "string", "example": "Object not found"},
+            "error_code": {"type": "string", "example": ErrorCodeEnum.NOT_FOUND.value},
+        },
+        "example": {
+            "detail": "Object not found",
+            "error_code": ErrorCodeEnum.NOT_FOUND.value,
+        },
+    },
+    description="Not found error response",
+)
 
+AuthErrorSchema = OpenApiResponse(
+    response={
+        "type": "object",
+        "required": ["detail"],
+        "properties": {
+            "detail": {"type": "string", "example": "Authentication failed"},
+            "error_code": {
+                "type": "string",
+                "example": ErrorCodeEnum.AUTHENTICATION_FAILED.value,
+            },
+        },
+        "example": {
+            "detail": "Authentication failed",
+            "error_code": ErrorCodeEnum.AUTHENTICATION_FAILED.value,
+        },
+    },
+    description="Authentication error response",
+)
+
+PermissionErrorSchema = OpenApiResponse(
+    response={
+        "type": "object",
+        "required": ["detail"],
+        "properties": {
+            "detail": {"type": "string", "example": "Permission denied"},
+            "error_code": {
+                "type": "string",
+                "example": ErrorCodeEnum.PERMISSION_DENIED.value,
+            },
+        },
+        "example": {
+            "detail": "Permission denied",
+            "error_code": ErrorCodeEnum.PERMISSION_DENIED.value,
+        },
+    },
+    description="Permission error response",
+)
 COMMON_RESPONSES = {
     400: DRFValidationErrorSchema,
-    401: CustomAPIExceptionSchema,
-    422: CustomAPIExceptionSchema,
-    404: CustomAPIExceptionSchema,
-    403: CustomAPIExceptionSchema,
+    401: AuthErrorSchema,
+    422: ValidationErrorSchema,
+    404: NotFoundErrorSchema,
+    403: PermissionErrorSchema,
 }

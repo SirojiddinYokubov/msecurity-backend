@@ -59,7 +59,7 @@ class ErrorCodeEnum(StrEnum):
 
     Example:
         raise CustomAPIException(
-            status_code=400,
+            status_code=422,
             detail="Validation error",
             error_code=ErrorCodeEnum.VALIDATION_ERROR
         )
@@ -71,4 +71,3 @@ class ErrorCodeEnum(StrEnum):
     AUTHENTICATION_FAILED = "authentication_failed"
     PERMISSION_DENIED = "permission_denied"
     NOT_FOUND = "not_found"
-    INVALID_USERNAME = "invalid_username"

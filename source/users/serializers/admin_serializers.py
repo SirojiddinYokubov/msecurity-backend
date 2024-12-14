@@ -37,3 +37,8 @@ class AUserCRUDSerializer(serializers.ModelSerializer):
             "date_joined",
             "last_login",
         )
+        read_only_fields = (
+            "id",
+            "date_joined",
+            "last_login",
+        )

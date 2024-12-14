@@ -12,7 +12,14 @@ admin.site.unregister(Group)
 class CustomUserAdmin(UserAdmin):
     """Admin interface for managing User models."""
 
-    list_display = ("get_username", "email", "first_name", "last_name", "is_staff")
+    list_display = (
+        "id",
+        "get_username",
+        "email",
+        "first_name",
+        "last_name",
+        "is_staff",
+    )
     search_fields = ("email",)
     list_filter = ("is_staff", "is_superuser", "is_active")
     ordering = ("email",)
@@ -33,7 +40,10 @@ admin.site.register(User, CustomUserAdmin)
 class PolicyAdmin(admin.ModelAdmin):
     """Admin interface for managing Policy models."""
 
-    list_display = ("name",)  # Add actual fields of the Policy model.
+    list_display = (
+        "id",
+        "name",
+    )  # Add actual fields of the Policy model.
     search_fields = ("name",)
     filter_horizontal = ["permissions"]
 
@@ -44,7 +54,7 @@ class PolicyAdmin(admin.ModelAdmin):
 class RoleAdmin(admin.ModelAdmin):
     """Admin interface for managing Role models."""
 
-    list_display = ("name", "is_active")
+    list_display = ("id", "name", "is_active")
     filter_horizontal = ["permissions", "policies"]
 
 
@@ -52,7 +62,10 @@ class RoleAdmin(admin.ModelAdmin):
 class PermissionAdmin(admin.ModelAdmin):
     """Admin interface for managing Permission models."""
 
-    list_display = ("name",)
+    list_display = (
+        "id",
+        "name",
+    )
     search_fields = ("name",)
 
 

@@ -15,9 +15,13 @@ from users.serializers.site_serializers import (
 
 
 @extend_schema_view(
-    get=extend_schema(responses={200: SUsersMeSerializer, **COMMON_RESPONSES}),
+    get=extend_schema(
+        responses={200: SUsersMeSerializer, **COMMON_RESPONSES},
+        description="This will return the user data",
+    ),
     patch=extend_schema(
-        responses={200: SUsersRetrieveUpdateSerializer, **COMMON_RESPONSES}
+        responses={200: SUsersRetrieveUpdateSerializer, **COMMON_RESPONSES},
+        description="This will update the user data",
     ),
 )
 class SUsersMeView(
@@ -25,7 +29,6 @@ class SUsersMeView(
 ):
     """This view will return the user data for the site user me view"""
 
-    permission_classes = [check_perm("users.view_user_me")]
     http_method_names = ["get", "patch"]
     parser_classes = (MultiPartParser, FormParser, JSONParser)
 
@@ -36,25 +39,21 @@ class SUsersMeView(
             return SUsersRetrieveUpdateSerializer
         return super().get_serializer_class()
 
+    def get_permissions(self):
+        if self.request.method == "PATCH":
+            self.permission_classes = [check_perm("users.change_user_me")]
+        if self.request.method == "GET":
+            self.permission_classes = [check_perm("users.view_user_me")]
+        return super().get_permissions()
+
     def get_object(self):
         """Get the user object"""
         return self.request.user
 
 
-# @extend_schema(responses={200: SUsersMeSerializer, **COMMON_RESPONSES})
-# class SUsersUpdateView(generics.RetrieveUpdateAPIView):
-#     """This view will return the user data for the site user me view"""
-#
-#     serializer_class = SUsersMeSerializer
-#     permission_classes = [check_perm("users.view_user_me")]
-#     parser_classes = (MultiPartParser, FormParser, JSONParser)
-#
-#     def get_object(self):
-#         """Get the user object"""
-#         return self.request.user
-
-
-@extend_schema(responses={200: SUsersRetrieveUpdateSerializer, **COMMON_RESPONSES})
+@extend_schema(
+    responses={200: SUsersRetrieveUpdateSerializer, **COMMON_RESPONSES},
+)
 class SUsersRetrieveView(generics.RetrieveAPIView):
     """This view will return the user data for the site user me view"""
 
@@ -67,7 +66,6 @@ class SUsersRetrieveView(generics.RetrieveAPIView):
 
         if self.request.user.pk == user_pk:
             return self.request.user
-
         raise CustomAPIException(
             status_code=403,
             detail="You do not have permission to access this user.",

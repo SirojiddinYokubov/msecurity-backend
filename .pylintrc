@@ -24,6 +24,7 @@ disable=
     E1101,  # Instance has no member (Django ORM attributes like `objects`)
     W0231,  # __init__ method from the parent class is not called
     E0611,  # No name in module (common in Django `models.py` and `views.py`)
+    R0901, # Too many ancestors (common in Django views)
 
 [TYPECHECK]
 # Treat Django models and QuerySets as dynamic
