@@ -1,5 +1,7 @@
 import pytest
 
+from users.models import User
+
 
 @pytest.fixture
 def user_login_data(request, user_factory):
@@ -73,3 +75,99 @@ def test_login(api_client, user_login_data):
     else:
         assert "detail" in response.data
         assert response.data["detail"] == "Authentication failed"
+
+
+@pytest.fixture
+def user_signup_data(request, user_factory):
+    """A fixture to return user signup data with different scenarios for site signup."""
+    credentials = {
+        "first_name": "Test",
+        "last_name": "User",
+        "email": "test@gmail.com",
+        "phone_number": "998901234567",
+    }
+
+    def valid_data():
+        """Return valid data for signup and expected status code."""
+        return 201, credentials
+
+    def invalid_email():
+        """Return invalid email for signup, it should return 400 status code."""
+        credentials["email"] = "wrong_email_format"
+        return 400, credentials
+
+    def existing_email():
+        """Return existing email for signup, it should give validation error."""
+        user_factory.create(email=credentials["email"], password="test")
+        return 400, credentials
+
+    def incomplete_data():
+        """Remove first_name and last_name from credentials, it should return 400 status code."""
+        del credentials["first_name"]
+        del credentials["last_name"]
+        return 400, credentials
+
+    data = {
+        "valid_data": valid_data,
+        "invalid_email": invalid_email,
+        "existing_email": existing_email,
+        "incomplete_data": incomplete_data,
+    }
+
+    return data[request.param]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "user_signup_data",
+    [
+        "valid_data",
+        "invalid_email",
+        "existing_email",
+        "incomplete_data",
+    ],
+    indirect=True,
+)
+def test_signup(mocker, api_client, user_signup_data):
+    """Test signup API with different scenarios for site signup."""
+    expected_status_code, data = user_signup_data()
+    client = api_client()
+
+    # Mock the utility functions so that we don't send email and generate random password
+    mock_send_email = mocker.patch(
+        "custom_auth.serializers.site_serializers.send_email_password"
+    )
+    mock_generate_password = mocker.patch(
+        "custom_auth.serializers.site_serializers.generate_random_password",
+        return_value="MockedPassword123",
+    )
+
+    response = client.post("/api/site/auth/signup/", data)
+    assert response.status_code == expected_status_code
+    if response.status_code == 201:
+        assert "detail" in response.data
+        assert (
+            response.data["detail"]
+            == "User created successfully, check your email for password"
+        )
+
+        mock_generate_password.assert_called_once()
+        mock_send_email.assert_called_once_with(data["email"], "MockedPassword123")
+
+        # Check if the user is created and random generated password is set
+        user = User.objects.get(email=data["email"])
+        assert user.check_password("MockedPassword123")
+
+    elif response.status_code == 400:
+        function_name = user_signup_data.__name__
+        if function_name == "invalid_email":
+            assert "email" in response.data
+            assert response.data["email"] == ["Enter a valid email address."]
+        elif function_name == "existing_email":
+            assert "email" in response.data
+            assert response.data["email"] == ["User with this email already exists."]
+        else:
+            assert "first_name" in response.data
+            assert "last_name" in response.data
+            assert response.data["first_name"] == ["This field is required."]
+            assert response.data["last_name"] == ["This field is required."]
