@@ -136,6 +136,7 @@ def test_user_me_patch(user_me_patch_data, api_client):
                 "social_accounts",
                 "bio",
                 "avatar",
+                "role",
             ]
         )
 
@@ -192,5 +193,6 @@ def test_user_with_pk(user_get_with_pk_data, api_client):
                 "social_accounts",
                 "avatar",
                 "bio",
+                "role",
             ]
         )
