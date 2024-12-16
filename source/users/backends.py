@@ -22,7 +22,7 @@ class CustomModelBackend(ModelBackend):
             user.is_active,
             user.is_verified,
         )
-        return user.is_active and user.is_verified
+        return user.is_active and (user.is_verified or user.last_login is None)
 
     def _get_user_permissions(self, user_obj):
         """Get self permissions for the user."""

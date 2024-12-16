@@ -1,6 +1,7 @@
 """ Base views for authentication. """
 
 from django.contrib.auth import authenticate
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics
 from rest_framework.response import Response
@@ -27,6 +28,10 @@ class BaseLoginView(generics.GenericAPIView):
         serializer.is_valid(raise_exception=True)
         user = authenticate(request, **serializer.validated_data)
         if user and (not self.staff_only or user.is_staff):
+            if user.last_login is None:
+                user.is_verified = True
+            user.last_login = timezone.now()
+            user.save()
             return Response(user.get_tokens(), status=200)
         raise CustomAPIException(
             status_code=401,

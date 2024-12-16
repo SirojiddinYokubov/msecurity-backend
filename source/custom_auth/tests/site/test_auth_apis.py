@@ -32,17 +32,11 @@ def user_login_data(request, user_factory):
         user.save()
         return 401, credentials
 
-    def unverified_user():
-        user.is_verified = False
-        user.save()
-        return 401, credentials
-
     data = {
         "valid_credentials": valid_credentials,
         "invalid_email": invalid_email,
         "invalid_credentials": invalid_credentials,
         "inactive_user": inactive_user,
-        "unverified_user": unverified_user,
     }
 
     return data[request.param]
@@ -51,13 +45,7 @@ def user_login_data(request, user_factory):
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     "user_login_data",
-    [
-        "valid_credentials",
-        "invalid_email",
-        "invalid_credentials",
-        "inactive_user",
-        "unverified_user",
-    ],
+    ["valid_credentials", "invalid_email", "invalid_credentials", "inactive_user"],
     indirect=True,
 )
 def test_login(api_client, user_login_data):

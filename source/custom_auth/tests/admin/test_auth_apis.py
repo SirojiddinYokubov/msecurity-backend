@@ -31,11 +31,6 @@ def user_login_data(request, user_factory):
         user.save()
         return 401, credentials
 
-    def unverified_user():
-        user.is_verified = False
-        user.save()
-        return 401, credentials
-
     def non_staff_user():
         user.is_staff = False
         user.save()
@@ -46,7 +41,6 @@ def user_login_data(request, user_factory):
         "invalid_email": invalid_email,
         "invalid_credentials": invalid_credentials,
         "inactive_user": inactive_user,
-        "unverified_user": unverified_user,
         "non_staff_user": non_staff_user,
     }
 
@@ -61,7 +55,6 @@ def user_login_data(request, user_factory):
         "invalid_email",
         "invalid_credentials",
         "inactive_user",
-        "unverified_user",
         "non_staff_user",
     ],
     indirect=True,
