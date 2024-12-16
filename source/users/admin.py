@@ -25,6 +25,20 @@ class CustomUserAdmin(UserAdmin):
     ordering = ("email",)
     filter_horizontal = ["roles", "policies", "permissions"]
     fieldsets = None
+    add_fieldsets = [
+        (
+            None,
+            {
+                "classes": ("wide",),
+                "fields": (
+                    "email",
+                    "password1",
+                    "password2",
+                    "first_name",
+                ),
+            },
+        )
+    ]
 
     def get_username(self, obj):
         """Return the username of the user."""

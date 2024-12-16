@@ -3,6 +3,8 @@
 from django.contrib.auth.models import Permission
 from rest_framework import serializers
 
+from shares.enums import PolicyEnum, ErrorCodeEnum
+from shares.exceptions import CustomAPIException
 from users.models import User, Policy
 from users.serializers.base_serializers import (
     UsersMeSerializer,
@@ -51,7 +53,10 @@ class AUserCRUDSerializer(serializers.ModelSerializer):
 
 
 class APermissionSerializer(PermissionSerializer):
-    """This class is inherited from the PermissionSerializer for permissions in the admin part"""
+    """
+    This class is inherited from the PermissionSerializer
+    for permissions in the admin part
+    """
 
     class Meta(PermissionSerializer.Meta):
         model = PermissionSerializer.Meta.model
@@ -59,7 +64,10 @@ class APermissionSerializer(PermissionSerializer):
 
 
 class APolicySerializer(PolicySerializer):
-    """This class is inherited from the PolicySerializer for the policy in the admin part"""
+    """
+    This class is inherited from the PolicySerializer
+    for the policy in the admin part
+    """
 
     class Meta(PolicySerializer.Meta):
         model = PolicySerializer.Meta.model
@@ -67,13 +75,15 @@ class APolicySerializer(PolicySerializer):
 
 
 class ARoleCRUDSerializer(RoleSerializer):
-    """This serializer is inherited from the RoleSerializer for the role crud in the admin part"""
+    """This serializer is inherited from the RoleSerializer
+    for the role crud in the admin part"""
 
     permission_ids = serializers.PrimaryKeyRelatedField(
         queryset=Permission.objects.all(),
         write_only=True,
         source="permissions",
         many=True,
+        required=True,
     )
     policy_ids = serializers.PrimaryKeyRelatedField(
         queryset=Policy.objects.all(), write_only=True, source="policies", many=True
@@ -86,3 +96,43 @@ class ARoleCRUDSerializer(RoleSerializer):
             "permission_ids": {"write_only": True},
             "policy_ids": {"write_only": True},
         }
+
+
+class APolicyCRUDSerializer(serializers.ModelSerializer):
+    """This class will serialize the policy data for the admin policy list view"""
+
+    permissions = APermissionSerializer(many=True, read_only=True)
+    name = serializers.ChoiceField(
+        choices=PolicyEnum.choices(),
+    )
+    permission_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Permission.objects.all(),
+        source="permissions",
+        many=True,
+        write_only=True,
+        required=True,
+        allow_empty=False,
+    )
+
+    class Meta:
+        """This class will serialize the policy data for the admin policy list view"""
+
+        model = Policy
+        fields = (
+            "id",
+            "name",
+            "permissions",
+            "permission_ids",
+        )
+        read_only_fields = ("id", "permissions")
+
+    def validate_name(self, value):
+        """This function will validate the name of the policy"""
+        if Policy.objects.filter(name=value).exists():
+            raise CustomAPIException(
+                detail="Policy already exists",
+                error_code=ErrorCodeEnum.ALREADY_EXISTS,
+                status_code=409,
+            )
+
+        return value

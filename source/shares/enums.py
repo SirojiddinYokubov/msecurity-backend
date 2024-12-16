@@ -51,6 +51,7 @@ class PolicyEnum(BaseEnum):
     MENTOR_POLICY = "mentor_policy"
     ADMIN_POLICY = "admin_policy"
     STUDENT_POLICY = "student_policy"
+    COURSE_POLICY = "course_policy"
 
 
 class ErrorCodeEnum(StrEnum):
@@ -71,3 +72,4 @@ class ErrorCodeEnum(StrEnum):
     AUTHENTICATION_FAILED = "authentication_failed"
     PERMISSION_DENIED = "permission_denied"
     NOT_FOUND = "not_found"
+    ALREADY_EXISTS = "already_exists"

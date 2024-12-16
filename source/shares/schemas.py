@@ -89,6 +89,28 @@ PermissionErrorSchema = OpenApiResponse(
     },
     description="Permission error response",
 )
+
+
+AlreadyExistsErrorSchema = OpenApiResponse(
+    response={
+        "type": "object",
+        "required": ["detail"],
+        "properties": {
+            "detail": {"type": "string", "example": "Already exists"},
+            "error_code": {
+                "type": "string",
+                "example": ErrorCodeEnum.ALREADY_EXISTS.value,
+            },
+        },
+        "example": {
+            "detail": "Already exists",
+            "error_code": ErrorCodeEnum.ALREADY_EXISTS.value,
+        },
+    },
+    description="Permission error response",
+)
+
+
 COMMON_RESPONSES = {
     400: DRFValidationErrorSchema,
     401: AuthErrorSchema,

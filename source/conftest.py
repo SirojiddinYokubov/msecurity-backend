@@ -9,6 +9,7 @@ from pytest_factoryboy import register
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
+
 from users.tests.factories.user_factory import UserFactory
 
 fake = Faker()

@@ -2,13 +2,16 @@
 
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics
+from rest_framework.parsers import FormParser, JSONParser
 
-from shares.schemas import COMMON_RESPONSES
-from users.models import User, Role
+from shares.schemas import COMMON_RESPONSES, AlreadyExistsErrorSchema
+from users.models import Role
+from users.models import User, Policy
 from users.permissions import check_perm, GeneratePermissions
 from users.serializers.admin_serializers import (
     AUsersMeSerializer,
     AUserCRUDSerializer,
+    APolicyCRUDSerializer,
     ARoleCRUDSerializer,
 )
 
@@ -80,7 +83,10 @@ class AUserRetrieveUpdateDestroyView(
     ),
 )
 class ARoleListCreateView(GeneratePermissions, generics.ListCreateAPIView):
-    """This view will return the list of roles and also creates roles for the admin user"""
+    """
+    This view will return the list of roles and
+    also creates roles for the admin user
+    """
 
     queryset = Role.objects.all()
     serializer_class = ARoleCRUDSerializer
@@ -108,4 +114,54 @@ class ARoleRetrieveUpdateDestroyView(
 
     queryset = Role.objects.all()
     serializer_class = ARoleCRUDSerializer
+    http_method_names = ["get", "patch", "delete"]
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: APolicyCRUDSerializer, **COMMON_RESPONSES},
+        description="This will return the list of policies",
+    ),
+    post=extend_schema(
+        responses={
+            201: APolicyCRUDSerializer,
+            409: AlreadyExistsErrorSchema,
+            **COMMON_RESPONSES,
+        },
+        description="This will create a new policy",
+    ),
+)
+class APolicyListCreateView(GeneratePermissions, generics.ListCreateAPIView):
+    """This view will return the list of policies for the admin user"""
+
+    queryset = Policy.objects.all()
+    serializer_class = APolicyCRUDSerializer
+    parser_classes = [FormParser, JSONParser]
+
+    def perform_create(self, serializer):
+        """Create a new policy"""
+        serializer.save(created_by=self.request.user)
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: APolicyCRUDSerializer, **COMMON_RESPONSES},
+        description="This will return the policy data",
+    ),
+    patch=extend_schema(
+        responses={200: APolicyCRUDSerializer, **COMMON_RESPONSES},
+        description="This will update the policy data",
+    ),
+    delete=extend_schema(
+        responses={204: None, **COMMON_RESPONSES},
+        description="This will delete the policy.",
+    ),
+)
+class APolicyRetrieveUpdateDestroyView(
+    GeneratePermissions, generics.RetrieveUpdateDestroyAPIView
+):
+    """This view will return the policy data for the admin user"""
+
+    queryset = Policy.objects.all()
+    serializer_class = APolicyCRUDSerializer
     http_method_names = ["get", "patch", "delete"]

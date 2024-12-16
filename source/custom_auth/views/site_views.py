@@ -35,7 +35,8 @@ class SSignUpView(generics.GenericAPIView):
                 name="SignUpResponse",
                 fields={
                     "detail": serializers.CharField(
-                        default="User created successfully, check your email for password"
+                        default="User created successfully, "
+                        "check your email for password"
                     ),
                 },
             ),
