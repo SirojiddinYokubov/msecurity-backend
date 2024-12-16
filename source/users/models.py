@@ -32,7 +32,7 @@ class Role(BaseModel):
     :arg permissions: The permissions associated with the role.
     """
 
-    name = models.CharField(max_length=150, unique=True)
+    name = models.CharField(max_length=150, unique=True, choices=UserRoleEnum.choices())
     policies = models.ManyToManyField("users.Policy", blank=True)
     permissions = models.ManyToManyField(
         "auth.Permission",

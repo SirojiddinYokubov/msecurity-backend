@@ -12,4 +12,12 @@ urlpatterns = [
         name="admin_user_retrieve",
     ),
     path("me/", view=admin_views.AUsersMeView.as_view(), name="admin_users_me"),
+    path(
+        "roles/", view=admin_views.ARoleListCreateView.as_view(), name="admin_role_list"
+    ),
+    path(
+        "roles/<int:pk>/",
+        view=admin_views.ARoleRetrieveUpdateDestroyView.as_view(),
+        name="admin_role_retrieve",
+    ),
 ]

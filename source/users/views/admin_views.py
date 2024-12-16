@@ -4,11 +4,12 @@ from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics
 
 from shares.schemas import COMMON_RESPONSES
-from users.models import User
+from users.models import User, Role
 from users.permissions import check_perm, GeneratePermissions
 from users.serializers.admin_serializers import (
     AUsersMeSerializer,
     AUserCRUDSerializer,
+    ARoleCRUDSerializer,
 )
 
 
@@ -65,4 +66,46 @@ class AUserRetrieveUpdateDestroyView(
 
     queryset = User.objects.filter(is_superuser=False)
     serializer_class = AUserCRUDSerializer
+    http_method_names = ["get", "patch", "delete"]
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: ARoleCRUDSerializer, **COMMON_RESPONSES},
+        description="This will return the list of users",
+    ),
+    post=extend_schema(
+        responses={201: ARoleCRUDSerializer, **COMMON_RESPONSES},
+        description="This will create a new user",
+    ),
+)
+class ARoleListCreateView(GeneratePermissions, generics.ListCreateAPIView):
+    """This view will return the list of roles and also creates roles for the admin user"""
+
+    queryset = Role.objects.all()
+    serializer_class = ARoleCRUDSerializer
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: ARoleCRUDSerializer, **COMMON_RESPONSES},
+        description="This will return the user data",
+    ),
+    patch=extend_schema(
+        responses={200: ARoleCRUDSerializer, **COMMON_RESPONSES},
+        description="This will update the user data",
+    ),
+    delete=extend_schema(
+        responses={204: None, **COMMON_RESPONSES},
+        description="This will delete the user",
+    ),
+)
+class ARoleRetrieveUpdateDestroyView(
+    GeneratePermissions,
+    generics.RetrieveUpdateDestroyAPIView,
+):
+    """This view will return the role data for the admin user"""
+
+    queryset = Role.objects.all()
+    serializer_class = ARoleCRUDSerializer
     http_method_names = ["get", "patch", "delete"]
