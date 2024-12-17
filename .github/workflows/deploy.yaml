@@ -41,7 +41,7 @@ jobs:
       uses: actions/checkout@v4
       with:
         path: ${{ inputs.environment || 'dev' }}
-        ref: ${{ inputs.commit_hash || 'da30e987b65f1582dcc59d7dfd7157e6161ccf1b' }}
+        ref: ${{ inputs.commit_hash || 'main' }}
 
     - name: Copy env file
       run: |
