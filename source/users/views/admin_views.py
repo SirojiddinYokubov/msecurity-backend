@@ -1,5 +1,6 @@
 """ Views for admin users. """
 
+from django.contrib.auth.models import Permission
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics
 from rest_framework.parsers import FormParser, JSONParser
@@ -13,6 +14,7 @@ from users.serializers.admin_serializers import (
     AUserCRUDSerializer,
     APolicyCRUDSerializer,
     ARoleCRUDSerializer,
+    APermissionSerializer,
 )
 
 
@@ -165,3 +167,17 @@ class APolicyRetrieveUpdateDestroyView(
     queryset = Policy.objects.all()
     serializer_class = APolicyCRUDSerializer
     http_method_names = ["get", "patch", "delete"]
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: APermissionSerializer, **COMMON_RESPONSES},
+        description="This will return the list of permissions",
+    )
+)
+class APermissionsView(GeneratePermissions, generics.ListAPIView):
+    """This view will return the list of permissions for the admin user."""
+
+    queryset = Permission.objects.all()
+    serializer_class = APermissionSerializer
+    http_method_names = ["get"]

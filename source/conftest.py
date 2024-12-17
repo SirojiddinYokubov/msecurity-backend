@@ -12,6 +12,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from users.tests.factories.user_factory import UserFactory
 
+
 fake = Faker()
 register(UserFactory)
 

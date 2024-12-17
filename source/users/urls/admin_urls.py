@@ -30,4 +30,7 @@ urlpatterns = [
         view=admin_views.ARoleRetrieveUpdateDestroyView.as_view(),
         name="admin_role_retrieve",
     ),
+    path(
+        "permissions/", admin_views.APermissionsView.as_view(), name="admin_permissions"
+    ),
 ]

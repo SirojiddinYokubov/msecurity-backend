@@ -2,6 +2,7 @@
 
 from django.contrib.auth.models import Permission
 from rest_framework import serializers
+from django.contrib.auth.models import Permission
 
 from shares.enums import PolicyEnum, ErrorCodeEnum
 from shares.exceptions import CustomAPIException
@@ -55,7 +56,7 @@ class AUserCRUDSerializer(serializers.ModelSerializer):
 class APermissionSerializer(PermissionSerializer):
     """
     This class is inherited from the PermissionSerializer
-    for permissions in the admin part
+    for permissions in the admin part.
     """
 
     class Meta(PermissionSerializer.Meta):
