@@ -6,35 +6,56 @@ on:
       environment:
         description: "Deployment environment"
         required: true
-        default: dev
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - qa
+          - prod
+
       commit_hash:
         description: "Commit hash"
         required: true
         default: main
+  pull_request:
+    branches: [ main ]
+    types: [ closed ]
 
 jobs:
   deploy:
     runs-on: self-hosted
-    environment: ${{ inputs.environment }}
-    #    if: github.event.pull_request.merged == true && github.event.action == 'closed'
+    environment: ${{ inputs.environment || 'dev' }}
     defaults:
       run:
-        working-directory: ${{ inputs.environment }}
+        working-directory: ${{ inputs.environment || 'dev' }}
+    # if: github.event.pull_request.merged == true && github.event.action == 'closed'
 
     steps:
+    - name: Check Triggering User
+      if: ${{ github.actor != 'SirojiddinYokubovTR' }}
+      run: |
+        echo "Unauthorized user: ${{ github.actor }}"
+        exit 1
+
     - name: Checkout code
       uses: actions/checkout@v4
       with:
-        path: ${{ inputs.environment }}
-        ref: ${{ inputs.commit_hash }}
+        path: ${{ inputs.environment || 'dev' }}
+        ref: ${{ inputs.commit_hash || 'da30e987b65f1582dcc59d7dfd7157e6161ccf1b' }}
 
     - name: Copy env file
       run: |
-        touch source/.env.${{ inputs.environment }}
-        echo "${{ vars.ENV_FILE }}"  >> source/.env.${{ inputs.environment }}
+        touch source/.env.${{ inputs.environment || 'dev' }}
+        echo "${{ vars.ENV_FILE }}"  >> source/.env.${{ inputs.environment || 'dev' }}
+
+    - name: Export .env.${{ inputs.environment || 'dev' }} to $GITHUB_ENV
+      run: |
+          export $(grep -v '^#' source/.env.${{ inputs.environment || 'dev' }} | xargs) >> $GITHUB_ENV
 
     - name: Stop containers
-      run: docker compose -f ./deploy/${{ inputs.environment }}-docker-compose.yaml down
+      run: docker compose -p ${{ inputs.environment || 'dev' }} -f ./deploy/docker-compose.yaml down
+      env:
+        ENVIRONMENT: ${{ inputs.environment || 'dev' }}
       continue-on-error: true
 
     - name: Remove all stopped containers, all unused networks, all dangling images and build caches and unused volumes
@@ -42,9 +63,10 @@ jobs:
       continue-on-error: true
 
     - name: Start containers
-      run: docker compose -f ./deploy/${{ inputs.environment }}-docker-compose.yaml up --build -d
+      run: docker compose -p ${{ inputs.environment || 'dev' }} -f ./deploy/docker-compose.yaml up --build -d
       env:
-        ENVIRONMENT: ${{ inputs.environment }}
+        ENVIRONMENT: ${{ inputs.environment || 'dev' }}
+        SVC_PORT: ${{ vars.SVC_PORT }}
 
     - name: Show containers
       run: docker ps -a

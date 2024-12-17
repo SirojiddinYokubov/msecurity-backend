@@ -1,28 +1,25 @@
 version: "3.9"
 services:
-  dev_app:
-    container_name: dev_app
+  app:
+    container_name: ${ENVIRONMENT}-app
     restart: always
-#    volumes:
-#      - .:/my_code
-      # - static_volume:/my_code/staticfiles
-    image: dev_app:latest
+    image: ${ENVIRONMENT}-app:latest
     build:
         context: ..
         dockerfile: Dockerfile
     env_file:
-      - ../source/.env.dev
+      - ../source/.env.${ENVIRONMENT}
     environment:
-        - ENVIRONMENT=dev
+        - ENVIRONMENT=${ENVIRONMENT}
     ports:
-      - "8001:8001"
+      - "${SVC_PORT-8000}:${SVC_PORT-8000}"
     depends_on:
-      - dev_db
+      - db
     networks:
-      dev_network:
+      network:
 
-  dev_db:
-    container_name: dev_db
+  db:
+    container_name: ${ENVIRONMENT}-db
     image: postgres:15-alpine
     restart: always
     expose:
@@ -32,18 +29,18 @@ services:
       - POSTGRES_PASSWORD=${DB_PASS-msecurity_pass}
       - POSTGRES_DB=${DB_NAME-msecurity_db}
     volumes:
-      - dev-db-data:/var/lib/postgresql/data:rw
+      - db-data:/var/lib/postgresql/data:rw
     networks:
-      - dev_network
+      network:
 
 networks:
-  dev_network:
-    name: dev_network
+  network:
+    name: ${ENVIRONMENT-dev}-network
     driver_opts:
       com.docker.network.driver.mtu: 1450
 
 # volumes:
 #   static_volume:
 volumes:
-  dev-db-data:
-    name: dev-db-data
+  db-data:
+    name: ${ENVIRONMENT-dev}-db-data
