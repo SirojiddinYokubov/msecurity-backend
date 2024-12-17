@@ -41,8 +41,6 @@ SECRET_KEY = config(
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config("DEBUG", default=False, cast=bool)
 
-ALLOWED_HOSTS = ["*"]
-
 # Application definition
 
 LOCAL_APPS = [
@@ -268,11 +266,28 @@ CORS_ALLOW_HEADERS = ["*"]
 CSRF_TRUSTED_ORIGINS = [
     "http://127.0.0.1:8000",
     "http://localhost:3000",
-    "http://*.msecurity.pro",
-    "https://*.msecurity.pro",
+    "https://api-dev.msecurity.pro",
+    "https://api-qa.msecurity.pro",
+    "https://api-prod.msecurity.pro",
 ]
 
 CSRF_COOKIE_SECURE = True
 SESSION_COOKIE_SECURE = True
 SECURE_HSTS_PRELOAD = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+ALLOWED_HOSTS = [
+    "api-dev.msecurity.pro",
+    "api-qa.msecurity.pro",
+    "api-prod.msecurity.pro",
+]
+CSRF_ALLOWED_ORIGINS = [
+    "https://api-dev.msecurity.pro",
+    "https://api-qa.msecurity.pro",
+    "https://api-prod.msecurity.pro",
+]
+CORS_ORIGINS_WHITELIST = [
+    "https://api-dev.msecurity.pro",
+    "https://api-qa.msecurity.pro",
+    "https://api-prod.msecurity.pro",
+]
