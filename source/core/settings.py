@@ -277,9 +277,12 @@ SECURE_HSTS_PRELOAD = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 ALLOWED_HOSTS = [
+    "127.0.0.1",
+    "localhost",
     "api-dev.msecurity.pro",
     "api-qa.msecurity.pro",
     "api-prod.msecurity.pro",
+    "msecurity.pro",
 ]
 CSRF_ALLOWED_ORIGINS = [
     "https://api-dev.msecurity.pro",
@@ -291,3 +294,5 @@ CORS_ORIGINS_WHITELIST = [
     "https://api-qa.msecurity.pro",
     "https://api-prod.msecurity.pro",
 ]
+
+CSRF_COOKIE_DOMAIN = ".msecurity.pro"
