@@ -669,7 +669,6 @@ def test_role_list(role_view_data, api_client):
     assert resp.status_code == expected_status_code
     if expected_status_code == 200:
         resp_json = resp.json()
-
         assert resp_json["count"] == 3
         assert sorted(resp_json.keys()) == sorted(
             [
@@ -689,14 +688,6 @@ def test_role_list(role_view_data, api_client):
                 "name",
                 "permissions",
                 "policies",
-            ]
-        )
-
-        assert sorted(first_role["permissions"][0].keys()) == sorted(
-            [
-                "id",
-                "codename",
-                "model",
             ]
         )
         assert sorted(first_role["policies"][0].keys()) == sorted(

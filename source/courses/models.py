@@ -1,3 +1,486 @@
-# from django.db import models
+"""
+This module defines database models for a course management system.
+It includes definitions for courses, lessons, modules, categories, users, pricing,
+discounts, and other related entities.
+"""
 
-# Create your models here.
+import random
+import string
+
+from django.contrib.postgres.indexes import BrinIndex
+from django.db import models
+from django.utils.text import slugify
+
+from shares.enums import (
+    VisibilityEnum,
+    DifficultyLevelEnum,
+    UserRoleEnum,
+)
+from shares.models import BaseModel
+from shares.utils import upload_to
+from users.models import User
+
+
+class CourseBaseModel(BaseModel):
+    """
+    Abstract base class for course-related models.
+    Provides common fields such as name, short_description,
+    long_description, slug, sort, and photo.
+    """
+
+    name = models.CharField(max_length=50)
+    short_description = models.CharField(max_length=150, null=True, blank=True)
+    long_description = models.TextField(null=True, blank=True)
+    slug = models.SlugField(max_length=255)
+    sort = models.PositiveIntegerField(default=1)
+
+    photo = models.ImageField(upload_to=upload_to, null=True, blank=True)
+
+    class Meta:
+        """Metaclass for the CourseBaseModel model."""
+
+        abstract = True
+        ordering = ["sort", "-created_at"]
+        indexes = [
+            BrinIndex(fields=("sort",), name="%(class)s_sort_idx", pages_per_range=2)
+        ]
+
+    def save(self, *args, **kwargs):
+        """
+        Override the save method to generate
+        a slug if it doesn't exist.
+        """
+        if hasattr(self, "name") and hasattr(self, "slug"):
+            if not self.slug:
+                self.slug = slugify(self.name)
+                while self.__class__.objects.filter(slug=self.slug).exists():
+                    random_suffix = "".join(
+                        random.choices(string.ascii_lowercase + string.digits, k=7)
+                    )
+                    self.slug = f"{self.slug}-{random_suffix}"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+
+class BaseLessonBlock(BaseModel):
+    """
+    This class represents the base class for a lesson block.
+    """
+
+    sort = models.PositiveIntegerField(default=1)
+    lesson = models.ForeignKey(
+        "Lesson",
+        on_delete=models.CASCADE,
+        related_name="%(class)ss",
+        limit_choices_to={"is_active": True},
+    )
+
+    class Meta:
+        """Metaclass for the BaseLessonBlock model."""
+
+        abstract = True
+        ordering = ["sort", "-created_at"]
+        indexes = [
+            BrinIndex(fields=("sort",), name="%(class)s_sort_idx", pages_per_range=2)
+        ]
+
+
+class Category(CourseBaseModel):
+    """
+    Represents a category for courses (e.g., 'Web Development', 'Data Science').
+    """
+
+    class Meta:
+        """Metaclass for the Category model."""
+
+        db_table = "categories"
+        verbose_name = "Category"
+        verbose_name_plural = "Categories"
+
+
+class Course(CourseBaseModel):
+    """
+    Represents an e-learning course.
+    """
+
+    visibility = models.CharField(
+        choices=VisibilityEnum.choices(),
+        max_length=20,
+        default=VisibilityEnum.PRIVATE.value,
+    )
+    mentors = models.ManyToManyField(
+        "users.User",
+        related_name="courses",
+        blank=True,
+        limit_choices_to={"roles__name": UserRoleEnum.MENTOR.value, "is_active": True},
+    )
+    categories = models.ManyToManyField(Category, related_name="courses", blank=True)
+    trailer = models.URLField(null=True, blank=True)
+    level = models.CharField(
+        max_length=20,
+        choices=DifficultyLevelEnum.choices(),
+        default=DifficultyLevelEnum.BEGINNER.value,
+    )
+    duration = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Kurs qancha vaqt davom etishi"
+    )
+    plans = models.ManyToManyField("Plan", related_name="course", blank=True)
+    discounts = models.ManyToManyField("Discount", related_name="courses", blank=True)
+    promocodes = models.ManyToManyField("Promocode", related_name="courses", blank=True)
+
+    class Meta:
+        """Metaclass for the Course model."""
+
+        db_table = "courses"
+        verbose_name = "Course"
+        verbose_name_plural = "Courses"
+
+
+class Module(CourseBaseModel):
+    """
+    Represents a module within a course.
+    """
+
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="modules")
+    level = models.CharField(
+        max_length=20,
+        choices=DifficultyLevelEnum.choices(),
+        default=DifficultyLevelEnum.BEGINNER.value,
+    )
+    duration = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Modul qancha vaqt davom etishi"
+    )
+
+    class Meta:
+        """Metaclass for the Module model."""
+
+        db_table = "modules"
+        verbose_name = "Module"
+        verbose_name_plural = "Modules"
+
+    def __str__(self):
+        return f"{self.course.name}: {self.name}"
+
+
+class Lesson(CourseBaseModel):
+    """
+    Represents a lesson within a module.
+    """
+
+    module = models.ForeignKey(Module, on_delete=models.CASCADE, related_name="lessons")
+    duration = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Dars qancha vaqt davom etishi",
+    )
+    is_free = models.BooleanField(
+        default=False, help_text="Bunga true qilingan bo'lsa, ushbu dars bepul degani"
+    )
+    block_time = models.PositiveIntegerField(default=0)
+    level = models.CharField(
+        max_length=20,
+        choices=DifficultyLevelEnum.choices(),
+        default=DifficultyLevelEnum.BEGINNER.value,
+    )
+
+    class Meta:
+        """Metaclass for the Lesson model."""
+
+        db_table = "lessons"
+        verbose_name = "Lesson"
+        verbose_name_plural = "Lessons"
+
+    def __str__(self):
+        return f"{self.module.name}: {self.name}"
+
+
+class Topic(CourseBaseModel):
+    """
+    Represents a topic covered in a course (can span multiple modules).
+    """
+
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="topics")
+    modules = models.ManyToManyField(
+        Module,
+        related_name="topics",
+    )
+
+    class Meta:
+        """Metaclass for the Topic model."""
+
+        db_table = "topics"
+        verbose_name = "Topic"
+        verbose_name_plural = "Topics"
+
+    def __str__(self):
+        return f"{self.course.name}: {self.name}"
+
+
+class VideoBlock(BaseLessonBlock):
+    """
+    Represents a video block within a lesson.
+    """
+
+    video_id = models.CharField(max_length=100)
+
+    class Meta:
+        """Metaclass for the VideoBlock model."""
+
+        db_table = "video_blocks"
+        verbose_name = "Video Block"
+        verbose_name_plural = "Video Blocks"
+
+    def __str__(self):
+        return f"{self.lesson.name}: {self.video_id}"
+
+
+class TextBlock(BaseLessonBlock):
+    """
+    Represents a text block within a lesson.
+    """
+
+    content = models.TextField()
+
+    class Meta:
+        """Metaclass for the TextBlock model."""
+
+        db_table = "text_blocks"
+        verbose_name = "Text Block"
+        verbose_name_plural = "Text Blocks"
+
+    def __str__(self):
+        return f"{self.lesson.name}: {self.content}"
+
+
+class FileBlock(BaseLessonBlock):
+    """
+    Represents a file block within a lesson.
+    """
+
+    file = models.FileField(upload_to=upload_to)
+
+    class Meta:
+        """Metaclass for the FileBlock model."""
+
+        db_table = "file_blocks"
+        verbose_name = "File Block"
+        verbose_name_plural = "File Blocks"
+
+    def __str__(self):
+        return f"{self.lesson.name}: {self.file.name}"
+
+
+class Review(BaseModel):
+    """
+    Represents a review for a course.
+    """
+
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="reviews")
+    user = models.ForeignKey(
+        "users.User",
+        on_delete=models.CASCADE,
+        related_name="reviews",
+    )
+    rating = models.PositiveSmallIntegerField()
+    text = models.TextField()
+
+    class Meta:
+        """Metaclass for the Review model."""
+
+        db_table = "reviews"
+        verbose_name = "Review"
+        verbose_name_plural = "Reviews"
+
+
+class CompletedLesson(BaseModel):
+    """Represents a completed lesson by a user."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="completed_lessons"
+    )
+    lesson = models.ForeignKey(
+        Lesson, on_delete=models.CASCADE, related_name="completed_lessons"
+    )
+
+    class Meta:
+        """Metaclass for the LessonCompleted model."""
+
+        db_table = "completed_lessons"
+        verbose_name = "Completed Lesson"
+        verbose_name_plural = "Completed Lessons"
+
+    def __str__(self):
+        """Returns the string representation of the CompletedLesson object."""
+        return f"{self.user} completed {self.lesson.name} at {self.created_at}"
+
+
+class CourseGroup(BaseModel):
+    """Represents a group of students and instructors for a course."""
+
+    name = models.CharField(max_length=50)
+    is_main = models.BooleanField(default=False)
+    course = models.ForeignKey(
+        Course, related_name="course_groups", on_delete=models.CASCADE
+    )
+    students = models.ManyToManyField(
+        User, related_name="course_groups_students", blank=True
+    )
+    instructors = models.ManyToManyField(
+        User,
+        related_name="course_groups_instructors",
+        limit_choices_to={
+            "roles__name": UserRoleEnum.INSTRUCTOR.value,
+            "is_active": True,
+        },
+    )
+
+    class Meta:
+        """Metaclass for the CourseGroup model."""
+
+        db_table = "course_groups"
+        verbose_name = "Course Group"
+        verbose_name_plural = "Course Groups"
+
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.name} - {self.course.name}"
+
+
+class CoursePrice(BaseModel):
+    """
+    Represents the price of a course over a specific time period.
+    """
+
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="prices")
+    price = models.DecimalField(max_digits=12, decimal_places=2)
+    start_date = models.DateTimeField(null=True, blank=True)
+    stop_date = models.DateTimeField(null=True, blank=True)
+    is_current = models.BooleanField(default=False)
+
+    class Meta:
+        """Metaclass for the CoursePrice model."""
+
+        db_table = "course_prices"
+        verbose_name = "Course Price"
+        verbose_name_plural = "Course Prices"
+
+    def __str__(self):
+        return (
+            f"{self.course.name} - {self.price} ({self.start_date} - {self.stop_date})"
+        )
+
+
+class PlanFeature(BaseModel):
+    """
+    Represents a feature associated with a plan
+    """
+
+    name = models.CharField(max_length=50)
+    sort = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        """Metaclass for the PlanFeature model."""
+
+        db_table = "plan_features"
+        verbose_name = "Plan Feature"
+        verbose_name_plural = "Plan Features"
+
+    def __str__(self):
+        return self.name
+
+
+class Plan(BaseModel):
+    """
+    Represents a pricing plan for a course (e.g., 'Basic', 'Premium').
+    """
+
+    is_current = models.BooleanField(default=False)
+    name = models.CharField(max_length=45)
+    description = models.TextField(null=True, blank=True)
+    features = models.ManyToManyField(PlanFeature, related_name="plans", blank=True)
+    percent = models.PositiveSmallIntegerField(
+        default=100,
+        help_text="Discount percentage applied to the course price for this plan.",
+    )
+    sort = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        """Metaclass for the Plan model."""
+
+        db_table = "plans"
+        verbose_name = "Plan"
+        verbose_name_plural = "Plans"
+
+    def __str__(self):
+        return self.name
+
+
+class EnrolledCourse(BaseModel):
+    """
+    Represents a user's enrollment in a course.
+    """
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="enrolled_courses"
+    )
+    course = models.ForeignKey(
+        Course, on_delete=models.CASCADE, related_name="enrolled_courses"
+    )
+    plan = models.ForeignKey(Plan, on_delete=models.SET_NULL, null=True, blank=True)
+    expire_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """Metaclass for the EnrollCourse model."""
+
+        db_table = "enrolled_courses"
+        verbose_name = "Enrolled Course"
+        verbose_name_plural = "Enrolled Courses"
+
+    def __str__(self):
+        return f"{self.user} - {self.course.name}"
+
+
+class Discount(BaseModel):
+    """
+    Represents a discount applied to a course.
+    """
+
+    name = models.CharField(max_length=45)
+    description = models.CharField(max_length=255, null=True, blank=True)
+    percent = models.PositiveSmallIntegerField()
+    start_date = models.DateTimeField(null=True, blank=True)
+    end_date = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """Metaclass for the Discount model."""
+
+        db_table = "discounts"
+        verbose_name = "Discount"
+        verbose_name_plural = "Discounts"
+
+    def __str__(self):
+        return f"{self.name} ({self.percent}%)"
+
+
+class Promocode(BaseModel):
+    """
+    Represents a promo code that can be applied to courses.
+    """
+
+    code = models.CharField(max_length=20, unique=True)
+    percent = models.PositiveSmallIntegerField()
+    start_date = models.DateTimeField(null=True, blank=True)
+    end_date = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """Metaclass for the PromoCode model."""
+
+        db_table = "promocodes"
+        verbose_name = "Promocode"
+        verbose_name_plural = "Promocodes"
+
+    def __str__(self):
+        return f"{self.code} ({self.percent}%)"

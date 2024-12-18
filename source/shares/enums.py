@@ -73,3 +73,18 @@ class ErrorCodeEnum(StrEnum):
     PERMISSION_DENIED = "permission_denied"
     NOT_FOUND = "not_found"
     ALREADY_EXISTS = "already_exists"
+
+
+class DifficultyLevelEnum(BaseEnum):
+    """Enum representing different skill levels."""
+
+    BEGINNER = "Beginner"
+    INTERMEDIATE = "Intermediate"
+    ADVANCED = "Advanced"
+
+
+class VisibilityEnum(BaseEnum):
+    """Enum representing different course statuses."""
+
+    PUBLIC = "public"
+    PRIVATE = "private"

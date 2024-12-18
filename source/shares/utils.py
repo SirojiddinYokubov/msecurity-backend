@@ -1,16 +1,16 @@
 """ Utils for shares app """
 
 import logging
-import string
+import os
 import random
+import string
+import uuid
 from typing import Union
 
 from django.conf import settings
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.mail import send_mail
-
-from users.models import User, Role, Policy
 
 logger = logging.getLogger(__name__)
 logger.setLevel(settings.LOG_LEVEL)
@@ -31,6 +31,9 @@ def get_perm(perm: str) -> list:
         logger.error("Error while getting permission: %s", exc)
         raise exc
     return permission
+
+
+from users.models import User, Role, Policy  # pylint: disable=wrong-import-position
 
 
 def add_permissions(obj: Union[User, Role, Policy], permissions: list[str]):
@@ -57,3 +60,11 @@ def send_email_password(email, password):
     email_from = settings.EMAIL_HOST_USER
     recipient_list = [email]
     send_mail(subject, message, email_from, recipient_list)
+
+
+def upload_to(instance, filename):
+    """Generate a unique path for the file"""
+    meta = getattr(instance, "_meta")
+    model_name = meta.model_name.lower()
+    app_label = meta.app_label.lower()
+    return f"{app_label}/{model_name}/{uuid.uuid4()}{os.path.splitext(filename)[1]}"

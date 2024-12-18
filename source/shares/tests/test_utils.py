@@ -1,8 +1,10 @@
+import os
+import uuid
 from unittest.mock import MagicMock
 
 import pytest
 
-from shares.utils import add_permissions, get_perm
+from shares.utils import add_permissions, get_perm, upload_to
 from users.models import User, Role, Policy
 
 
@@ -81,3 +83,49 @@ def test_invalid_get_perm(mocker):
     mocker.patch("shares.utils.ContentType", mock_ctype)
     with pytest.raises(Exception):
         get_perm("users.add_user")
+
+
+""""""
+
+
+@pytest.fixture
+def mock_instance():
+    """Fixture for mock instance"""
+    mock_instance = MagicMock()
+    mock_instance._meta.model_name = "user"
+    mock_instance._meta.app_label = "users"
+    return mock_instance
+
+
+@pytest.mark.parametrize(
+    "filename, expected_path",
+    [
+        (
+            "image.jpg",
+            "users/user/"
+            + str(uuid.UUID("12345678-1234-5678-1234-567812345678"))
+            + ".jpg",
+        ),
+        (
+            "avatar.png",
+            "users/user/"
+            + str(uuid.UUID("12345678-1234-5678-1234-567812345678"))
+            + ".png",
+        ),
+    ],
+)
+def test_upload_to(mock_instance, filename, expected_path):
+    """Test for upload_to function"""
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(
+            uuid, "uuid4", lambda: uuid.UUID("12345678-1234-5678-1234-567812345678")
+        )  # Static UUID qo'yish
+        mp.setattr(
+            os.path,
+            "splitext",
+            lambda filename: ("", ".jpg") if filename == "image.jpg" else ("", ".png"),
+        )
+
+        result = upload_to(mock_instance, filename)
+        assert result == expected_path
