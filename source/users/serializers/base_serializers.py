@@ -20,6 +20,17 @@ class RoleShortSerializer(serializers.ModelSerializer):
         ]
 
 
+class PolicyShortSerializer(serializers.ModelSerializer):
+    """This class is base serializer for the user me view admin and site"""
+
+    class Meta:
+        model = Role
+        fields = [
+            "id",
+            "name",
+        ]
+
+
 class UsersMeSerializer(serializers.ModelSerializer):
     """This class is base serializer for the user me view admin and site"""
 
@@ -63,7 +74,10 @@ class UsersMeSerializer(serializers.ModelSerializer):
 class PermissionSerializer(serializers.ModelSerializer):
     """This class is base serializer for the permission serializers"""
 
-    model = serializers.CharField(source="content_type.model")
+    model = serializers.SerializerMethodField()
+
+    def get_model(self, obj):
+        return obj.content_type.app_label
 
     class Meta:
         model = Permission

@@ -5,7 +5,11 @@ from django.urls import path
 from users.views import admin_views
 
 urlpatterns = [
-    path("", view=admin_views.AUserListCreateView.as_view(), name="admin_user_list"),
+    path(
+        "",
+        view=admin_views.AUserListCreateView.as_view(),
+        name="admin_user_list_create",
+    ),
     path(
         "<int:pk>/",
         view=admin_views.AUserRetrieveUpdateDestroyView.as_view(),

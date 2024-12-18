@@ -11,10 +11,11 @@ from users.models import User, Policy
 from users.permissions import check_perm, GeneratePermissions
 from users.serializers.admin_serializers import (
     AUsersMeSerializer,
-    AUserCRUDSerializer,
     APolicyCRUDSerializer,
     ARoleCRUDSerializer,
     APermissionSerializer,
+    AUserCreateRetrieveUpdateDeleteSerializer,
+    AUserListSerializer,
 )
 
 
@@ -34,11 +35,11 @@ class AUsersMeView(generics.RetrieveAPIView):
 
 @extend_schema_view(
     get=extend_schema(
-        responses={200: AUserCRUDSerializer, **COMMON_RESPONSES},
+        responses={200: AUserListSerializer, **COMMON_RESPONSES},
         description="This will return the list of users",
     ),
     post=extend_schema(
-        responses={201: AUserCRUDSerializer, **COMMON_RESPONSES},
+        responses={201: AUserCreateRetrieveUpdateDeleteSerializer, **COMMON_RESPONSES},
         description="This will create a new user",
     ),
 )
@@ -46,16 +47,23 @@ class AUserListCreateView(GeneratePermissions, generics.ListCreateAPIView):
     """This view will return the list of users for the admin user"""
 
     queryset = User.objects.filter(is_superuser=False)
-    serializer_class = AUserCRUDSerializer
+
+    def get_serializer_class(self):
+        """Get the serializer class"""
+        if self.request.method == "POST":
+            return AUserCreateRetrieveUpdateDeleteSerializer
+
+        if self.request.method == "GET":
+            return AUserListSerializer
 
 
 @extend_schema_view(
     get=extend_schema(
-        responses={200: AUserCRUDSerializer, **COMMON_RESPONSES},
+        responses={200: AUserCreateRetrieveUpdateDeleteSerializer, **COMMON_RESPONSES},
         description="This will return the user data",
     ),
     patch=extend_schema(
-        responses={200: AUserCRUDSerializer, **COMMON_RESPONSES},
+        responses={200: AUserCreateRetrieveUpdateDeleteSerializer, **COMMON_RESPONSES},
         description="This will update the user data",
     ),
     delete=extend_schema(
@@ -70,7 +78,7 @@ class AUserRetrieveUpdateDestroyView(
     """This view will return the user data for the admin user"""
 
     queryset = User.objects.filter(is_superuser=False)
-    serializer_class = AUserCRUDSerializer
+    serializer_class = AUserCreateRetrieveUpdateDeleteSerializer
     http_method_names = ["get", "patch", "delete"]
 
 

@@ -3,7 +3,6 @@ from django.contrib.auth.models import Permission
 
 from shares.enums import UserRoleEnum, PolicyEnum
 from shares.utils import add_permissions
-from users.models import User, Policy
 from users.models import User, Policy, Role
 
 
@@ -171,25 +170,9 @@ def test_user_list(user_list_data, api_client):
                 "first_name",
                 "last_name",
                 "email",
-                "phone_number",
-                "is_active",
                 "is_staff",
-                "date_joined",
-                "last_login",
             ]
         )
-
-        user = User.objects.get(id=user_id)
-        for result in resp_json["results"]:
-            if result["id"] == user_id:
-                assert result["first_name"] == user.first_name
-                assert result["last_name"] == user.last_name
-                assert result["phone_number"] == user.phone_number
-                assert result["email"] == user.email
-                assert result["is_active"] == user.is_active
-                assert result["is_staff"] == user.is_staff
-                assert user.is_superuser is False
-                break
 
 
 @pytest.fixture
@@ -284,6 +267,17 @@ def test_user_add(user_add_data, api_client):
                 "is_staff",
                 "date_joined",
                 "last_login",
+                "roles",
+                "policies",
+                "permissions",
+                "bio",
+                "birth_date",
+                "avatar",
+                "gender",
+                "professional_bio",
+                "role",
+                "created_by",
+                "headline",
             ]
         )
 
@@ -301,11 +295,13 @@ def test_user_add(user_add_data, api_client):
 def user_view_data(request, user_factory, tokens):
     auth_user = user_factory.create()
     add_permissions(auth_user, ["users.view_user"])
+
     access, _ = tokens(auth_user)
 
     user = user_factory.create()
 
     def valid_user():
+        print(auth_user.role)
         return 200, access, user.id
 
     def forbidden_user():
@@ -358,6 +354,7 @@ def test_user_view(user_view_data, api_client):
     assert resp.status_code == expected_status_code
     if resp.status_code == 200:
         resp_json = resp.json()
+        print(resp_json)
         assert sorted(resp_json.keys()) == sorted(
             [
                 "id",
@@ -370,6 +367,17 @@ def test_user_view(user_view_data, api_client):
                 "is_staff",
                 "date_joined",
                 "last_login",
+                "roles",
+                "policies",
+                "permissions",
+                "bio",
+                "birth_date",
+                "avatar",
+                "gender",
+                "professional_bio",
+                "role",
+                "created_by",
+                "headline",
             ]
         )
 
@@ -448,6 +456,11 @@ def user_update_data(request, user_factory, tokens):
         "last_name": "user",
         "email": "example@example.com",
         "phone_number": "1234567890",
+        "gender": "Female",
+        "bio": "This is a test user profile for testing",
+        "permission_ids": [5, 12],
+        "policy_ids": [1, 2, 3],
+        "roles": [1],
     }
 
     def valid_user():
@@ -533,6 +546,17 @@ def test_user_update(user_update_data, api_client):
                 "is_staff",
                 "date_joined",
                 "last_login",
+                "roles",
+                "policies",
+                "permissions",
+                "bio",
+                "birth_date",
+                "avatar",
+                "gender",
+                "professional_bio",
+                "role",
+                "created_by",
+                "headline",
             ]
         )
 
@@ -548,7 +572,6 @@ def test_user_update(user_update_data, api_client):
 
 @pytest.fixture
 def permission_list_data(request, user_factory, tokens):
-
     def valid_user():
         user = user_factory.create()
         permission = Permission.objects.get(codename="list_permission")

@@ -106,7 +106,8 @@ class SResetPasswordView(generics.GenericAPIView):
                 name="ResetPasswordResponse",
                 fields={
                     "detail": serializers.CharField(
-                        default="Password reset successfully, check your email for new password"
+                        default="Password reset successfully, "
+                        "check your email for new password"
                     ),
                 },
             ),
@@ -125,6 +126,7 @@ class SResetPasswordView(generics.GenericAPIView):
             )
         return Response(
             data={
-                "detail": "Password reset successfully, check your email for new password"
+                "detail": "Password reset successfully, "
+                "check your email for new password"
             }
         )

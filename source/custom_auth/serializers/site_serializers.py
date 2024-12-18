@@ -53,7 +53,7 @@ class SUpdatePasswordSerializer(serializers.Serializer):
 
         if value == self.initial_data["current_password"]:
             raise serializers.ValidationError(
-                "The new password must be different " "from the current password"
+                "The new password must be different from the current password"
             )
         if len(value) < 12:
             raise serializers.ValidationError(

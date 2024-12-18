@@ -33,6 +33,7 @@ class TemporaryPassword(BaseModel):
         ordering = ["-created_at"]
 
     def is_valid(self, password):
+        """Check if the temporary password is valid."""
         return now() < self.expires_at and check_password(
             password, self.hashed_password
         )
@@ -41,6 +42,7 @@ class TemporaryPassword(BaseModel):
         return f"{self.user}'s temporary password"
 
     def save(self, *args, **kwargs):
+        """This function will be called when the temporary password is saved."""
         self.hashed_password = make_password(self.hashed_password)
         self.expires_at = now() + timedelta(hours=1)
         super().save(*args, **kwargs)
