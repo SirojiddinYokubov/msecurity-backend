@@ -48,7 +48,7 @@ def add_permissions(obj: Union[User, Role, Policy], permissions: list[str]):
 
 def generate_random_password(length=12):
     """Generate a random password with the given length"""
-    characters = string.ascii_uppercase + string.digits + string.punctuation
+    characters = string.ascii_uppercase + string.digits + string.ascii_lowercase
     password = "".join(random.choice(characters) for _ in range(length))
     return password
 

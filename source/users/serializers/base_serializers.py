@@ -6,7 +6,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from users.models import User, Role
+from users.models import User, Role, Policy
 
 
 class RoleShortSerializer(serializers.ModelSerializer):
@@ -76,7 +76,7 @@ class PolicySerializer(serializers.ModelSerializer):
     permissions = PermissionSerializer(many=True, read_only=True)
 
     class Meta:
-        model = Role
+        model = Policy
         fields = [
             "id",
             "name",

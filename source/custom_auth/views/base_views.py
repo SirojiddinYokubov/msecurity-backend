@@ -6,6 +6,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import generics
 from rest_framework.response import Response
 
+from custom_auth.models import TemporaryPassword
 from custom_auth.serializers.base_serializers import TokensResponse
 from shares.enums import ErrorCodeEnum
 from shares.exceptions import CustomAPIException
@@ -33,6 +34,15 @@ class BaseLoginView(generics.GenericAPIView):
             user.last_login = timezone.now()
             user.save()
             return Response(user.get_tokens(), status=200)
+        if not user:
+            temporary_password = TemporaryPassword.objects.filter(
+                user__email=serializer.validated_data["email"],
+            ).first()
+            if temporary_password and temporary_password.is_valid(
+                password=serializer.validated_data["password"]
+            ):
+                return Response(temporary_password.user.get_tokens())
+
         raise CustomAPIException(
             status_code=401,
             detail="Authentication failed",

@@ -7,9 +7,13 @@ from rest_framework.response import Response
 from custom_auth.serializers.site_serializers import (
     SLoginSerializer,
     SSignUpSerializer,
+    SUpdatePasswordSerializer,
+    SResetPasswordSerializer,
 )
 from custom_auth.views import base_views
 from shares.schemas import COMMON_RESPONSES
+from users.models import User
+from users.permissions import check_perm
 
 
 class SLoginView(base_views.BaseLoginView):
@@ -51,4 +55,76 @@ class SSignUpView(generics.GenericAPIView):
         return Response(
             data={"detail": "User created successfully, check your email for password"},
             status=201,
+        )
+
+
+class SUpdatePasswordView(generics.GenericAPIView):
+    """
+    This view will update the password of the site user
+    """
+
+    serializer_class = SUpdatePasswordSerializer
+    queryset = User.objects.all()
+    permission_classes = [check_perm("users.change_user_me")]
+
+    @extend_schema(
+        responses={
+            200: inline_serializer(
+                name="UpdatePasswordResponse",
+                fields={
+                    "detail": serializers.CharField(
+                        default="Password updated successfully"
+                    ),
+                },
+            ),
+            **COMMON_RESPONSES,
+        }
+    )
+    def put(self, request):
+        """Update the user's password"""
+
+        serializer = self.get_serializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.update(
+            instance=request.user, validated_data=serializer.validated_data
+        )
+        return Response(data={"detail": "Password updated successfully"})
+
+
+class SResetPasswordView(generics.GenericAPIView):
+    """
+    This view will reset the password of the site user
+    """
+
+    serializer_class = SResetPasswordSerializer
+
+    @extend_schema(
+        responses={
+            200: inline_serializer(
+                name="ResetPasswordResponse",
+                fields={
+                    "detail": serializers.CharField(
+                        default="Password reset successfully, check your email for new password"
+                    ),
+                },
+            ),
+            **COMMON_RESPONSES,
+        }
+    )
+    def post(self, request):
+        """Reset the user's password"""
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(email=serializer.validated_data["email"]).first()
+        if user:
+            serializer.create_temp_password(
+                instance=user, validated_data=serializer.validated_data
+            )
+        return Response(
+            data={
+                "detail": "Password reset successfully, check your email for new password"
+            }
         )
