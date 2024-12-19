@@ -1,20 +1,30 @@
 """ Register all models in the admin site """
 
-from django.apps import apps
-
 from django.contrib import admin
 
-models = apps.get_models()
+from courses.models import Module, Course
 
-for model in models:
-    try:
 
-        class Admin(admin.ModelAdmin):
-            """Admin class for the model"""
+class ModuleAdmin(admin.ModelAdmin):
+    """Admin class for the module"""
 
-            if hasattr(model, "slug"):
-                readonly_fields = ("slug",)
+    list_display = ("id", "name", "level", "course")
+    list_filter = ("level", "course", "created_at")
+    search_fields = ("course__name", "level")
+    ordering = ("course", "level")
+    model = Module
 
-        admin.site.register(model, Admin)
-    except admin.sites.AlreadyRegistered:
-        pass
+
+admin.site.register(Module, ModuleAdmin)
+
+
+class CourseAdmin(admin.ModelAdmin):
+    """Admin class for the course"""
+
+    list_display = ("id", "name", "created_at")
+    list_filter = ("created_at", "name")
+    search_fields = ("name",)
+    model = Course
+
+
+admin.site.register(Course, CourseAdmin)

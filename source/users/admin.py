@@ -3,6 +3,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import Permission, Group
+from django.contrib.contenttypes.models import ContentType
 
 from users.models import User, Policy, Role, SocialAccount
 
@@ -84,3 +85,13 @@ class PermissionAdmin(admin.ModelAdmin):
 
 
 admin.site.register(SocialAccount)
+
+
+@admin.register(ContentType)
+class ContentTypeAdmin(admin.ModelAdmin):
+    """Admin interface for managing ContentType models."""
+
+    list_display = ("id", "app_label", "model")
+    search_fields = ("app_label", "model")
+    ordering = ("app_label", "model")
+    list_filter = ("app_label",)
