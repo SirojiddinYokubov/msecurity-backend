@@ -31,7 +31,7 @@ class CourseBaseModel(BaseModel):
     name = models.CharField(max_length=50)
     short_description = models.CharField(max_length=150, null=True, blank=True)
     long_description = models.TextField(null=True, blank=True)
-    slug = models.SlugField(max_length=255)
+    slug = models.SlugField(max_length=255, blank=True, unique=True)
     sort = models.PositiveIntegerField(default=1)
 
     photo = models.ImageField(upload_to=upload_to, null=True, blank=True)
@@ -415,7 +415,7 @@ class Plan(BaseModel):
         verbose_name_plural = "Plans"
 
     def __str__(self):
-        return self.name
+        return str(self.name)
 
 
 class EnrolledCourse(BaseModel):

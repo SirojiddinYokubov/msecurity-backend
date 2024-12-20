@@ -13,4 +13,10 @@ urlpatterns = [
         view=admin_views.AModuleRetrieveUpdateDestroyView.as_view(),
         name="module",
     ),
+    path("lessons/", view=admin_views.ALessonListCreateView.as_view(), name="lessons"),
+    path(
+        "lessons/<int:pk>/",
+        view=admin_views.ALessonRetrieveUpdateDestroyView.as_view(),
+        name="lesson",
+    ),
 ]

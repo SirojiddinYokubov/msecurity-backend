@@ -9,7 +9,11 @@ from pytest_factoryboy import register
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from courses.tests.factories.module_factory import ModuleFactory, CourseFactory
+from courses.tests.factories.courses_factory import (
+    ModuleFactory,
+    CourseFactory,
+    LessonFactory,
+)
 from users.tests.factories.user_factory import UserFactory
 
 
@@ -17,6 +21,7 @@ fake = Faker()
 register(UserFactory)
 register(ModuleFactory)
 register(CourseFactory)
+register(LessonFactory)
 
 
 @pytest.fixture(scope="session")

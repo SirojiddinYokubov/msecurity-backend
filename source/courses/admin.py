@@ -2,7 +2,7 @@
 
 from django.contrib import admin
 
-from courses.models import Module, Course
+from courses.models import Module, Course, Lesson, VideoBlock, FileBlock, TextBlock
 
 
 class ModuleAdmin(admin.ModelAdmin):
@@ -27,4 +27,70 @@ class CourseAdmin(admin.ModelAdmin):
     model = Course
 
 
+class VideoBlockInline(admin.TabularInline):
+    """Admin inline class for video blocks."""
+
+    model = VideoBlock
+
+
+class FileBlockInline(admin.TabularInline):
+    """Admin inline class for file blocks."""
+
+    model = FileBlock
+
+
+class TextBlockInline(admin.TabularInline):
+    """Admin inline class for text blocks."""
+
+    model = TextBlock
+
+
 admin.site.register(Course, CourseAdmin)
+
+
+class LessonAdmin(admin.ModelAdmin):
+    """Admin class for the lesson"""
+
+    list_display = ("id", "name", "module", "level", "created_at")
+    list_filter = ("module", "level", "created_at")
+    inlines = [VideoBlockInline, FileBlockInline, TextBlockInline]
+
+    def save_model(self, request, obj, form, change):
+        """Save the lesson and associate related blocks."""
+        super().save_model(request, obj, form, change)
+        for inline in self.inlines:
+            inline_model = inline.model
+            related_blocks = inline_model.objects.filter(
+                lesson=None
+            )  # pylint: disable=no-member
+            for block in related_blocks:
+                block.lesson = obj
+                block.save()
+
+
+admin.site.register(Lesson, LessonAdmin)
+
+
+class TextBlockAdmin(admin.ModelAdmin):
+    """Admin class for the TextBlock."""
+
+    list_display = ("id", "lesson", "content")
+
+
+admin.site.register(TextBlock, TextBlockAdmin)
+
+
+class VideoBlockAdmin(admin.ModelAdmin):
+    """Admin class for the VideoBlock."""
+
+    list_display = ("id", "lesson", "video_id")
+
+
+admin.site.register(VideoBlock, VideoBlockAdmin)
+
+
+@admin.register(FileBlock)
+class FileBlockAdmin(admin.ModelAdmin):
+    """Admin class for the FileBlock."""
+
+    list_filter = ("id", "lesson", "file")
