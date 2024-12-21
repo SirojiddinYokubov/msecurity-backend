@@ -5,6 +5,8 @@ from courses.serializers.base_serializers import (
     ModuleSerializer,
     LessonShortSerializer,
     LessonSerializer,
+    TopicShortSerializer,
+    TopicSerializer,
 )
 
 
@@ -46,3 +48,23 @@ class SLessonDetailSerializer(LessonSerializer):
 
         model = LessonSerializer.Meta.model
         fields = LessonSerializer.Meta.fields
+
+
+class STopicListSerializer(TopicShortSerializer):
+    """Serializer for Site Topic"""
+
+    class Meta(TopicShortSerializer.Meta):
+        """Metaclass for Site Topic"""
+
+        model = TopicShortSerializer.Meta.model
+        fields = TopicShortSerializer.Meta.fields
+
+
+class STopicDetailSerializer(TopicSerializer):
+    """Serializer for Site Topic"""
+
+    class Meta(TopicSerializer.Meta):
+        """Metaclass for Site Topic"""
+
+        model = TopicSerializer.Meta.model
+        fields = TopicSerializer.Meta.fields

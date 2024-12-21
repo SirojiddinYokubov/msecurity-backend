@@ -2,7 +2,24 @@
 
 from django.contrib import admin
 
-from courses.models import Module, Course, Lesson, VideoBlock, FileBlock, TextBlock
+from courses.models import (
+    Module,
+    Course,
+    Lesson,
+    VideoBlock,
+    FileBlock,
+    TextBlock,
+    Topic,
+)
+
+
+class TopicAdmin(admin.ModelAdmin):
+    """Admin class for the Topic."""
+
+    list_display = ("id", "course", "name")
+
+
+admin.site.register(Topic, TopicAdmin)
 
 
 class ModuleAdmin(admin.ModelAdmin):

@@ -5,7 +5,7 @@ This module contains serializers for handling module-related data.
 from drf_writable_nested import WritableNestedModelSerializer
 from rest_framework import serializers
 
-from courses.models import Module, VideoBlock, TextBlock, FileBlock, Lesson
+from courses.models import Module, VideoBlock, TextBlock, FileBlock, Lesson, Topic
 
 
 class ModuleShortSerializer(serializers.ModelSerializer):
@@ -43,7 +43,7 @@ class ModuleSerializer(ModuleShortSerializer):
 class LessonShortSerializer(serializers.ModelSerializer):
     """This class will serialize the lesson data"""
 
-    """This class will serialize the lesson data"""
+    slug = serializers.SlugField(required=False, allow_blank=True)
 
     class Meta:
         """Metaclass to map serializer's fields with the model fields.'"""
@@ -122,4 +122,34 @@ class LessonSerializer(WritableNestedModelSerializer, LessonShortSerializer):
             "videoblocks",
             "textblocks",
             "fileblocks",
+        ]
+
+
+class TopicShortSerializer(serializers.ModelSerializer):
+    """This class will serialize the topic data"""
+
+    slug = serializers.SlugField(required=False, allow_blank=True)
+
+    class Meta:
+        """Metaclass to map serializer's fields with the model fields."""
+
+        model = Topic
+        fields = [
+            "id",
+            "name",
+            "sort",
+            "slug",
+        ]
+
+
+class TopicSerializer(TopicShortSerializer):
+    """This class will serialize the topic data"""
+
+    class Meta(TopicShortSerializer.Meta):
+        """Metaclass to map serializer's fields with the model fields."""
+
+        fields = TopicShortSerializer.Meta.fields + [
+            "short_description",
+            "long_description",
+            "photo",
         ]

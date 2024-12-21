@@ -4,12 +4,14 @@ Serializers for admin-related module operations.
 
 from rest_framework import serializers
 
-from courses.models import Module
+from courses.models import Module, Course
 from courses.serializers.base_serializers import (
     LessonShortSerializer,
     ModuleShortSerializer,
     ModuleSerializer,
     LessonSerializer,
+    TopicShortSerializer,
+    TopicSerializer,
 )
 
 
@@ -74,4 +76,50 @@ class ALessonDetailSerializer(LessonSerializer):
         read_only_fields = (
             "created_by",
             "created_at",
+        )
+
+
+class ATopicListSerializer(TopicShortSerializer):
+    """Serializer for the admin topic list"""
+
+    class Meta(TopicShortSerializer.Meta):
+        """Metaclass for the admin topic list serializer"""
+
+        model = TopicShortSerializer.Meta.model
+        fields = TopicShortSerializer.Meta.fields
+
+
+class ATopicDetailSerializer(TopicSerializer):
+    """Serializer for the admin topic model"""
+
+    module_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Module.objects.all(),
+        write_only=True,
+        many=True,
+        required=True,
+        source="modules",
+    )
+    modules = ModuleShortSerializer(many=True, read_only=True)
+    course_id = serializers.PrimaryKeyRelatedField(
+        queryset=Course.objects.all(), write_only=True, required=True, source="course"
+    )
+
+    class Meta(TopicSerializer.Meta):
+        """Metaclass for the admin topic serializer"""
+
+        model = TopicSerializer.Meta.model
+        fields = TopicSerializer.Meta.fields + [
+            "course",
+            "course_id",
+            "module_ids",
+            "modules",
+            "created_by",
+            "created_at",
+            "updated_at",
+            "is_active",
+        ]
+
+        read_only_fields = (
+            "course",
+            "modules",
         )

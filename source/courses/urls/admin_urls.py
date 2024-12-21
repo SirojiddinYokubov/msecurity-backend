@@ -7,11 +7,35 @@ from django.urls import path
 from courses.views import admin_views
 
 urlpatterns = [
-    path("modules/", view=admin_views.AModuleListCreateView.as_view(), name="modules"),
+    path(
+        "modules/",
+        view=admin_views.AModuleListCreateView.as_view(),
+        name="admin_module_list",
+    ),
     path(
         "modules/<int:pk>/",
         view=admin_views.AModuleRetrieveUpdateDestroyView.as_view(),
-        name="module",
+        name="admin_module_detail",
+    ),
+    path(
+        "lessons/",
+        view=admin_views.ALessonListCreateView.as_view(),
+        name="admin_lesson_list",
+    ),
+    path(
+        "lessons/<int:pk>/",
+        view=admin_views.ALessonRetrieveUpdateDestroyView.as_view(),
+        name="admin_lesson_detail",
+    ),
+    path(
+        "topics/",
+        view=admin_views.ATopicListCreateView.as_view(),
+        name="admin_topic_list",
+    ),
+    path(
+        "topics/<int:pk>/",
+        view=admin_views.ATopicRetrieveUpdateDestroyView.as_view(),
+        name="admin_topic_detail",
     ),
     path("lessons/", view=admin_views.ALessonListCreateView.as_view(), name="lessons"),
     path(
