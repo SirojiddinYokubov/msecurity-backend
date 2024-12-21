@@ -10,6 +10,7 @@ from courses.models import (
     FileBlock,
     TextBlock,
     Topic,
+    CourseGroup,
 )
 
 
@@ -111,3 +112,10 @@ class FileBlockAdmin(admin.ModelAdmin):
     """Admin class for the FileBlock."""
 
     list_filter = ("id", "lesson", "file")
+
+
+@admin.register(CourseGroup)
+class CourseGroupAdmin(admin.ModelAdmin):
+    """Admin class for the CourseGroup."""
+
+    list_filter = ("id", "is_main")

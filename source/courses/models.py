@@ -325,7 +325,10 @@ class CourseGroup(BaseModel):
         Course, related_name="course_groups", on_delete=models.CASCADE
     )
     students = models.ManyToManyField(
-        User, related_name="course_groups_students", blank=True
+        User,
+        related_name="course_groups_students",
+        blank=True,
+        limit_choices_to={"roles__name": UserRoleEnum.STUDENT.value, "is_active": True},
     )
     instructors = models.ManyToManyField(
         User,

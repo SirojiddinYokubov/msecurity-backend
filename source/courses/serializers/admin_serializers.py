@@ -12,7 +12,10 @@ from courses.serializers.base_serializers import (
     LessonSerializer,
     TopicShortSerializer,
     TopicSerializer,
+    CourseGroupSerializer,
+    CourseGroupShortSerializer,
 )
+from users.models import User
 
 
 class AModuleListSerializer(ModuleShortSerializer):
@@ -123,3 +126,48 @@ class ATopicDetailSerializer(TopicSerializer):
             "course",
             "modules",
         )
+
+
+class ACourseGroupListSerializer(CourseGroupShortSerializer):
+    """Serializer for the admin course list"""
+
+    class Meta(CourseGroupShortSerializer.Meta):
+        model = CourseGroupShortSerializer.Meta.model
+        fields = CourseGroupShortSerializer.Meta.fields
+
+
+class ACourseGroupDetailSerializer(CourseGroupSerializer):
+    """Serializer for the admin course model"""
+
+    course_id = serializers.PrimaryKeyRelatedField(
+        queryset=Course.objects.all(),
+        write_only=True,
+        required=True,
+        source="course",
+    )
+    student_ids = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all(),
+        write_only=True,
+        many=True,
+        required=False,
+        source="students",
+    )
+    instructor_ids = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all(),
+        write_only=True,
+        many=True,
+        required=False,
+        source="instructors",
+    )
+
+    class Meta(CourseGroupSerializer.Meta):
+        model = CourseGroupSerializer.Meta.model
+        fields = CourseGroupSerializer.Meta.fields + [
+            "created_at",
+            "student_ids",
+            "instructor_ids",
+            "course_id",
+            "updated_at",
+            "is_active",
+            "created_by",
+        ]

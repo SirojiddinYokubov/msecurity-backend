@@ -116,3 +116,17 @@ class RoleSerializer(serializers.ModelSerializer):
             "permissions",
             "policies",
         ]
+
+
+class UserShortSerializer(serializers.ModelSerializer):
+    """This class is base serializer for the user me view admin and site"""
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "email",
+            "username",
+            "first_name",
+            "last_name",
+        ]

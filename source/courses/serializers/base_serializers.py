@@ -5,7 +5,16 @@ This module contains serializers for handling module-related data.
 from drf_writable_nested import WritableNestedModelSerializer
 from rest_framework import serializers
 
-from courses.models import Module, VideoBlock, TextBlock, FileBlock, Lesson, Topic
+from courses.models import (
+    Module,
+    VideoBlock,
+    TextBlock,
+    FileBlock,
+    Lesson,
+    Topic,
+    CourseGroup,
+)
+from users.serializers.base_serializers import UserShortSerializer
 
 
 class ModuleShortSerializer(serializers.ModelSerializer):
@@ -153,3 +162,30 @@ class TopicSerializer(TopicShortSerializer):
             "long_description",
             "photo",
         ]
+
+
+class CourseGroupShortSerializer(serializers.ModelSerializer):
+    """This class will serialize the course group data"""
+
+    class Meta:
+        model = CourseGroup
+
+        fields = ["id", "name", "is_main"]
+
+
+class CourseGroupSerializer(CourseGroupShortSerializer):
+    """This class will serialize the course group data"""
+
+    students = UserShortSerializer(many=True, read_only=True)
+
+    instructors = UserShortSerializer(many=True, read_only=True)
+
+    class Meta(CourseGroupShortSerializer.Meta):
+        model = CourseGroupShortSerializer.Meta.model
+        fields = CourseGroupShortSerializer.Meta.fields + [
+            "course",
+            "students",
+            "instructors",
+        ]
+
+        read_only_fields = ["course"]

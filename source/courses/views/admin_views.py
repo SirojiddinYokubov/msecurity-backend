@@ -8,13 +8,15 @@ from nested_multipart_parser.drf import DrfNestedParser
 from rest_framework import generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
-from courses.models import Module, Lesson, Topic
+from courses.models import Module, Lesson, Topic, CourseGroup
 from courses.serializers.admin_serializers import (
     AModuleListSerializer,
     AModuleDetailSerializer,
     ALessonDetailSerializer,
     ATopicListSerializer,
     ATopicDetailSerializer,
+    ACourseGroupListSerializer,
+    ACourseGroupDetailSerializer,
 )
 from courses.serializers.base_serializers import LessonShortSerializer
 
@@ -165,4 +167,52 @@ class ATopicRetrieveUpdateDestroyView(
 
     queryset = Topic.objects.all()
     serializer_class = ATopicDetailSerializer
+    http_method_names = ["get", "patch", "delete"]
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: ACourseGroupListSerializer, **COMMON_RESPONSES},
+        description="This will return the list of course groups",
+    ),
+    post=extend_schema(
+        responses={201: ACourseGroupDetailSerializer, **COMMON_RESPONSES},
+        description="This will create a new course group",
+    ),
+)
+class ACourseGroupListCreateView(GeneratePermissions, generics.ListCreateAPIView):
+    """This view will return the list of course groups for the admin user"""
+
+    queryset = CourseGroup.objects.all()
+
+    def get_serializer_class(self):
+        """Get the serializer class"""
+        if self.request.method == "GET":
+            return ACourseGroupListSerializer
+        if self.request.method == "POST":
+            return ACourseGroupDetailSerializer
+        return super().get_serializer_class()
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: ACourseGroupDetailSerializer, **COMMON_RESPONSES},
+        description="This will return the course group data",
+    ),
+    patch=extend_schema(
+        responses={200: ACourseGroupDetailSerializer, **COMMON_RESPONSES},
+        description="This will update the course group data",
+    ),
+    delete=extend_schema(
+        responses={204: None, **COMMON_RESPONSES},
+        description="This will delete the course group",
+    ),
+)
+class ACourseGroupRetrieveUpdateDestroyView(
+    GeneratePermissions, generics.RetrieveUpdateDestroyAPIView
+):
+    """This view will return the course group data for the admin user"""
+
+    queryset = CourseGroup.objects.all()
+    serializer_class = ACourseGroupDetailSerializer
     http_method_names = ["get", "patch", "delete"]
