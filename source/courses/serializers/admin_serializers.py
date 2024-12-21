@@ -4,19 +4,35 @@ Serializers for admin-related module operations.
 
 from rest_framework import serializers
 
-from courses.models import Module, Course
 from courses.serializers.base_serializers import (
     LessonShortSerializer,
     ModuleShortSerializer,
     ModuleSerializer,
     LessonSerializer,
-    TopicShortSerializer,
     TopicSerializer,
     CourseGroupSerializer,
     CourseGroupShortSerializer,
     PlanSerializer,
     PlanShortSerializer,
+    CourseShortSerializer,
+    CourseSerializer,
+    UserShortSerializer,
+    TopicShortSerializer,
+    CourseBaseSerializer,
+    ReviewSerializer,
 )
+from courses.models import (
+    Course,
+    Category,
+    Plan,
+    Discount,
+    Promocode,
+    Topic,
+    Review,
+    Module,
+)
+
+from shares.enums import UserRoleEnum
 from users.models import User
 
 
@@ -194,3 +210,145 @@ class APlanDetailSerializer(PlanSerializer):
             "created_at",
             "updated_at",
         ]
+
+
+class ACourseListSerializer(CourseShortSerializer):
+    """This class will serialize the course data for the admin user list view"""
+
+    mentors = UserShortSerializer(many=True)
+
+    class Meta(CourseShortSerializer.Meta):
+        model = Course
+        fields = CourseShortSerializer.Meta.fields + ["photo", "mentors"]
+
+
+class ACategorySerializer(CourseBaseSerializer):
+    """Base serializer for course categories."""
+
+    class Meta(CourseBaseSerializer.Meta):
+        model = Category
+        fields = CourseBaseSerializer.Meta.fields
+
+
+class ADiscountSerializer(serializers.ModelSerializer):
+    """Base serializer for discounts."""
+
+    class Meta:
+        model = Discount
+        fields = ["id", "name", "description", "percent", "start_date", "end_date"]
+
+
+class APromocodeSerializer(serializers.ModelSerializer):
+    """Base serializer for promo codes."""
+
+    class Meta:
+        model = Promocode
+        fields = ["id", "code", "percent", "start_date", "end_date"]
+
+
+class AReviewSerializer(ReviewSerializer):
+    """Base serializer for course reviews."""
+
+    class Meta(ReviewSerializer.Meta):
+        fields = ReviewSerializer.Meta.fields
+
+
+class ATopicSerializer(TopicShortSerializer):
+    """Serializer for topic model for admin"""
+
+    class Meta(TopicShortSerializer.Meta):
+        """Meta class for the topic serializer"""
+
+        fields = TopicShortSerializer.Meta.fields + ["sort", "is_active"]
+
+
+class ACourseDetailSerializer(CourseSerializer):
+    """This class will serialize the course data for the admin user detail view"""
+
+    mentor_ids = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(roles__name=UserRoleEnum.MENTOR.value),
+        write_only=True,
+        source="mentors",
+        many=True,
+        required=True,
+    )
+    category_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Category.objects.all(),
+        write_only=True,
+        source="categories",
+        many=True,
+        required=True,
+    )
+    plan_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Plan.objects.all(),
+        write_only=True,
+        source="plans",
+        many=True,
+        required=True,
+    )
+    discount_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Discount.objects.all(),
+        write_only=True,
+        source="discounts",
+        many=True,
+        required=False,
+    )
+    promocode_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Promocode.objects.all(),
+        write_only=True,
+        source="promocodes",
+        many=True,
+        required=False,
+    )
+    topic_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Topic.objects.all(),
+        write_only=True,
+        source="topics",
+        many=True,
+        required=False,
+    )
+    module_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Module.objects.all(),
+        write_only=True,
+        source="modules",
+        many=True,
+        required=False,
+    )
+    review_ids = serializers.PrimaryKeyRelatedField(
+        queryset=Review.objects.all(),
+        write_only=True,
+        source="reviews",
+        many=True,
+        required=False,
+    )
+
+    categories = ACategorySerializer(many=True, read_only=True)
+    plans = APlanDetailSerializer(many=True, read_only=True)
+    discounts = ADiscountSerializer(many=True, read_only=True)
+    promocodes = APromocodeSerializer(many=True, read_only=True)
+    topics = ATopicSerializer(many=True, read_only=True)
+    reviews = AReviewSerializer(many=True, read_only=True)
+    modules = ModuleShortSerializer(many=True, read_only=True)
+
+    class Meta(CourseSerializer.Meta):
+        model = CourseSerializer.Meta.model
+        fields = CourseSerializer.Meta.fields + [
+            "categories",
+            "plans",
+            "discounts",
+            "promocodes",
+            "topics",
+            "reviews",
+            "modules",
+            "mentor_ids",
+            "category_ids",
+            "plan_ids",
+            "discount_ids",
+            "promocode_ids",
+            "topic_ids",
+            "module_ids",
+            "review_ids",
+        ]
+        extra_kwargs = {
+            "slug": {"required": False},
+        }

@@ -8,7 +8,7 @@ from nested_multipart_parser.drf import DrfNestedParser
 from rest_framework import generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
-from courses.models import Module, Lesson, Topic, CourseGroup, Plan
+from courses.models import Module, Topic, CourseGroup, Plan, Lesson, Course
 from courses.serializers.admin_serializers import (
     AModuleListSerializer,
     AModuleDetailSerializer,
@@ -19,6 +19,8 @@ from courses.serializers.admin_serializers import (
     ACourseGroupDetailSerializer,
     APlanListSerializer,
     APlanDetailSerializer,
+    ACourseDetailSerializer,
+    ACourseListSerializer,
 )
 from courses.serializers.base_serializers import LessonShortSerializer
 
@@ -265,4 +267,51 @@ class APlanRetrieveUpdateDestroyView(
 
     queryset = Plan.objects.all()
     serializer_class = APlanDetailSerializer
+    http_method_names = ["get", "patch", "delete"]
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: ACourseListSerializer, **COMMON_RESPONSES},
+        description="This will return the list of courses",
+    ),
+    post=extend_schema(
+        responses={201: ACourseDetailSerializer, **COMMON_RESPONSES},
+        description="This will create a new course",
+    ),
+)
+class ACourseListCreateView(GeneratePermissions, generics.ListCreateAPIView):
+    """Admin view for listing courses."""
+
+    queryset = Course.objects.all()
+    serializer_class = ACourseListSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_serializer_class(self):
+        """Return the serializer class for the request."""
+        if self.request.method == "GET":
+            return self.serializer_class
+        return ACourseDetailSerializer
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: ACourseDetailSerializer, **COMMON_RESPONSES},
+        description="This will return the course data",
+    ),
+    patch=extend_schema(
+        responses={200: ACourseDetailSerializer, **COMMON_RESPONSES},
+        description="This will update the course data",
+    ),
+    delete=extend_schema(
+        responses={204: None, **COMMON_RESPONSES},
+        description="This will delete the course",
+    ),
+)
+class ACourseDetailView(GeneratePermissions, generics.RetrieveUpdateDestroyAPIView):
+    """Admin view for retrieving, updating, and deleting a course."""
+
+    queryset = Course.objects.all()
+    serializer_class = ACourseDetailSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
     http_method_names = ["get", "patch", "delete"]

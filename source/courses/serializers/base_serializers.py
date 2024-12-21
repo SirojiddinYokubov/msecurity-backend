@@ -11,12 +11,15 @@ from courses.models import (
     TextBlock,
     FileBlock,
     Lesson,
+    Course,
     Topic,
+    Review,
     CourseGroup,
     Plan,
     PlanFeature,
 )
 from users.serializers.base_serializers import UserShortSerializer
+from users.models import SocialAccount
 
 
 class ModuleShortSerializer(serializers.ModelSerializer):
@@ -223,4 +226,77 @@ class PlanSerializer(WritableNestedModelSerializer, PlanShortSerializer):
             "is_current",
             "description",
             "features",
+        ]
+
+
+class SocialAccountSerializer(serializers.ModelSerializer):
+    """Base serializer for social account model."""
+
+    class Meta:
+        model = SocialAccount
+        fields = ["id", "provider", "username"]
+
+
+class MentorSerializer(UserShortSerializer):
+    """Base serializer for mentors for course detail serializer."""
+
+    social_accounts = SocialAccountSerializer(many=True, read_only=True)
+
+    class Meta(UserShortSerializer.Meta):
+        fields = UserShortSerializer.Meta.fields + [
+            "phone_number",
+            "email",
+            "avatar",
+            "bio",
+            "headline",
+            "professional_bio",
+            "social_accounts",
+        ]
+
+
+class CourseShortSerializer(serializers.ModelSerializer):
+    """Base serializer for course model for admin users."""
+
+    class Meta:
+        model = Course
+        fields = ["id", "name", "slug"]
+
+
+class CourseSerializer(CourseShortSerializer):
+    """Base serializer for course model for admin users."""
+
+    mentors = MentorSerializer(many=True, read_only=True)
+
+    class Meta(CourseShortSerializer.Meta):
+        model = CourseShortSerializer.Meta.model
+        fields = CourseShortSerializer.Meta.fields + [
+            "short_description",
+            "long_description",
+            "photo",
+        ]
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    """Base serializer for course reviews."""
+
+    user = UserShortSerializer(read_only=True)
+
+    class Meta:
+        model = Review
+        fields = ["id", "user", "rating", "text", "course"]
+
+
+class CourseBaseSerializer(serializers.ModelSerializer):
+    """Base serializer for course base model."""
+
+    class Meta:
+        model = None
+        fields = [
+            "id",
+            "name",
+            "short_description",
+            "long_description",
+            "slug",
+            "sort",
+            "photo",
         ]

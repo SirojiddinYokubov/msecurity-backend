@@ -37,6 +37,16 @@ urlpatterns = [
         view=admin_views.ATopicRetrieveUpdateDestroyView.as_view(),
         name="admin_topic_detail",
     ),
+    path(
+        "courses/",
+        admin_views.ACourseListCreateView.as_view(),
+        name="course_list_admin",
+    ),
+    path(
+        "courses/<int:pk>/",
+        admin_views.ACourseDetailView.as_view(),
+        name="course_detail_admin",
+    ),
     path("lessons/", view=admin_views.ALessonListCreateView.as_view(), name="lessons"),
     path(
         "lessons/<int:pk>/",
