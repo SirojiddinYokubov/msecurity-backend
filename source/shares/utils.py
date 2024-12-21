@@ -3,6 +3,7 @@
 import logging
 import os
 import random
+import smtplib
 import string
 import uuid
 from typing import Union
@@ -55,11 +56,21 @@ def generate_random_password(length=12):
 
 def send_email_password(email, password):
     """Send the password to the user's email"""
+    logger.info("Sending email to %s password: %s", email, password)
     subject = "Your password for MSecurity"
     message = f"This is your password for MSecurity:\n {password}"
     email_from = settings.EMAIL_HOST_USER
     recipient_list = [email]
-    send_mail(subject, message, email_from, recipient_list)
+    try:
+        send_mail(
+            subject,
+            message,
+            email_from,
+            recipient_list,
+            fail_silently=False,
+        )
+    except smtplib.SMTPException as e:
+        logger.error("Error while sending email: %s", e)
 
 
 def upload_to(instance, filename):

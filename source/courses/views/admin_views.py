@@ -1,8 +1,10 @@
 """
-Admin views for handling module management, including retrieval, creation, updating, and deletion.
+Admin views for handling module management, including retrieval,
+creation, updating, and deletion.
 """
 
 from drf_spectacular.utils import extend_schema_view, extend_schema
+from nested_multipart_parser.drf import DrfNestedParser
 from rest_framework import generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
@@ -33,7 +35,7 @@ from users.permissions import GeneratePermissions
 class AModuleListCreateView(GeneratePermissions, generics.ListCreateAPIView):
     """This view will return the list of modules for the admin user"""
 
-    queryset = Module.objects.all()  # pylint: disable=no-member
+    queryset = Module.objects.all()
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_serializer_class(self):
@@ -64,7 +66,7 @@ class AModuleRetrieveUpdateDestroyView(
 ):
     """This view will return the module data for the admin user"""
 
-    queryset = Module.objects.all()  # pylint: disable=no-member
+    queryset = Module.objects.all()
     serializer_class = AModuleDetailSerializer
     http_method_names = ["get", "patch", "delete"]
 
@@ -82,8 +84,8 @@ class AModuleRetrieveUpdateDestroyView(
 class ALessonListCreateView(GeneratePermissions, generics.ListCreateAPIView):
     """This view will return the list of lessons for the admin user"""
 
-    queryset = Lesson.objects.all()  # pylint: disable=no-member
-    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    queryset = Lesson.objects.all()
+    parser_classes = [DrfNestedParser]
 
     def get_serializer_class(self):
         """Get the serializer class"""
@@ -113,9 +115,10 @@ class ALessonRetrieveUpdateDestroyView(
 ):
     """This view will return the lesson data for the admin user"""
 
-    queryset = Lesson.objects.all()  # pylint: disable=no-member
+    queryset = Lesson.objects.all()
     serializer_class = ALessonDetailSerializer
     http_method_names = ["get", "patch", "delete"]
+    parser_classes = [DrfNestedParser]
 
 
 @extend_schema_view(

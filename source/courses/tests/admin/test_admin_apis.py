@@ -9,14 +9,13 @@ tests for comprehensive test coverage.
 
 import pytest
 from django.contrib.auth.models import Permission
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 from shares.enums import DifficultyLevelEnum
 
 
 @pytest.fixture
-def module_add_data(
-    request, user_factory, course_factory, tokens
-):  # pylint: disable=too-many-locals
+def module_add_data(request, user_factory, course_factory, tokens):
     """Fixture for module add data"""
     auth_user = user_factory.create()
     permissions = [
@@ -94,9 +93,7 @@ def module_add_data(
     ],
     indirect=True,
 )
-def test_module_add(
-    module_add_data, api_client
-):  # pylint: disable=redefined-outer-name
+def test_module_add(module_add_data, api_client):
     """Test module add"""
     expected_status_code, access, data = module_add_data()
     client = api_client(token=access)
@@ -194,9 +191,7 @@ def module_patch_data(request, user_factory, module_factory, tokens):
     ],
     indirect=True,
 )
-def test_module_update(
-    module_patch_data, api_client  # pylint: disable=too-many-locals
-):
+def test_module_update(module_patch_data, api_client):
     """Test module update"""
     expected_status_code, access, data, module_id = module_patch_data()
     client = api_client(token=access)
@@ -335,9 +330,7 @@ def module_get_data(request, user_factory, module_factory, tokens):
     ],
     indirect=True,
 )
-def test_module_get(
-    module_get_data, api_client
-):  # pylint: disable=redefined-outer-name
+def test_module_get(module_get_data, api_client):
     """Test module get"""
     expected_status_code, access, module_id = module_get_data()
     client = api_client(token=access)
@@ -403,9 +396,7 @@ def module_list_data(request, user_factory, module_factory, tokens):
     ],
     indirect=True,
 )
-def test_module_list(
-    module_list_data, api_client
-):  # pylint: disable=redefined-outer-name
+def test_module_list(module_list_data, api_client):
     """Test module list"""
     expected_status_code, access = module_list_data()
     client = api_client(token=access)
@@ -432,9 +423,7 @@ def test_module_list(
 
 
 @pytest.fixture
-def lesson_add_data(
-    request, user_factory, module_factory, tokens
-):  # pylint: disable=too-many-locals
+def lesson_add_data(request, user_factory, module_factory, tokens):
     """Fixture for module add data"""
     auth_user = user_factory.create()
     permissions = [
@@ -453,9 +442,20 @@ def lesson_add_data(
         "long_description": "This lesson covers variables, data types, control flow, and basic Python functions.",
         "duration": 5,
         "block_time": 5,
-        "videoblocks": [{"video_id": "test_id"}, {"video_id": "test_id"}],
-        "textblocks": [{"content": "aaa aaaa"}],
-        "fileblock": [{"file": "https://example.com/files/python_intro_notes.pdf"}],
+        "textblocks[0].content": "aaa aaaa",
+        "videoblocks[0].video_id": "test_id1",
+        "videoblocks[1].video_id": "test_id2",
+        "fileblocks[0].file": SimpleUploadedFile(
+            name="file1.txt",
+            content=b"file_content1",
+            content_type="text/plain",
+        ),
+        "fileblocks[0].sort": 2,
+        "fileblocks[1].file": SimpleUploadedFile(
+            name="file2.pdf",
+            content=b"file_content2",
+            content_type="application/pdf",
+        ),
     }
 
     def valid_data():
@@ -508,7 +508,7 @@ def test_lesson_add(lesson_add_data, api_client):
     """Test module add"""
     expected_status_code, access, data = lesson_add_data()
     client = api_client(token=access)
-    resp = client.post("/api/admin/courses/lessons/", data=data, format="json")
+    resp = client.post("/api/admin/courses/lessons/", data=data, format="multipart")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 201:
@@ -544,11 +544,33 @@ def test_lesson_add(lesson_add_data, api_client):
         assert "name" in resp_json["module"]
         assert "sort" in resp_json["module"]
 
+        video_blocks_keys = {
+            "id",
+            "video_id",
+            "sort",
+        }
+        assert len(resp_json["videoblocks"]) == 2
+        assert video_blocks_keys.issubset(resp_json["videoblocks"][0].keys())
+
+        text_blocks_keys = {
+            "id",
+            "content",
+            "sort",
+        }
+        assert len(resp_json["textblocks"]) == 1
+        assert text_blocks_keys.issubset(resp_json["textblocks"][0].keys())
+
+        file_blocks_keys = {
+            "id",
+            "file",
+            "sort",
+        }
+        assert len(resp_json["fileblocks"]) == 2
+        assert file_blocks_keys.issubset(resp_json["fileblocks"][0].keys())
+
 
 @pytest.fixture
-def lesson_patch_data(
-    request, user_factory, lesson_factory, tokens
-):  # pylint: disable=too-many-locals
+def lesson_patch_data(request, user_factory, lesson_factory, tokens):
     """Fixture for module add data"""
     auth_user = user_factory.create()
     permissions = [
@@ -566,9 +588,20 @@ def lesson_patch_data(
         "long_description": "path_This lesson covers variables, data types, control flow, and basic Python functions.",
         "duration": 10000,
         "block_time": 100,
-        "videoblocks": [{"video_id": "test_id"}, {"video_id": "test_id"}],
-        "textblocks": [{"content": "aaa aaaa"}],
-        "fileblock": [{"file": "https://example.com/files/python_intro_notes.pdf"}],
+        "textblocks[0].content": "aaa aaaa",
+        "videoblocks[0].video_id": "test_id1",
+        "videoblocks[1].video_id": "test_id2",
+        "fileblocks[0].file": SimpleUploadedFile(
+            name="file1.txt",
+            content=b"file_content1",
+            content_type="text/plain",
+        ),
+        "fileblocks[0].sort": 2,
+        "fileblocks[1].file": SimpleUploadedFile(
+            name="file2.pdf",
+            content=b"file_content2",
+            content_type="application/pdf",
+        ),
     }
 
     def valid_data():
@@ -605,7 +638,7 @@ def test_lesson_update(lesson_patch_data, api_client):
 
     client = api_client(token=access)
     resp = client.patch(
-        f"/api/admin/courses/lessons/{lesson_id}/", data=data, format="json"
+        f"/api/admin/courses/lessons/{lesson_id}/", data=data, format="multipart"
     )
 
     assert resp.status_code == expected_status_code
@@ -642,6 +675,30 @@ def test_lesson_update(lesson_patch_data, api_client):
         assert "id" in resp_json["module"]
         assert "name" in resp_json["module"]
         assert "sort" in resp_json["module"]
+
+        video_blocks_keys = {
+            "id",
+            "video_id",
+            "sort",
+        }
+        assert len(resp_json["videoblocks"]) == 2
+        assert video_blocks_keys.issubset(resp_json["videoblocks"][0].keys())
+
+        text_blocks_keys = {
+            "id",
+            "content",
+            "sort",
+        }
+        assert len(resp_json["textblocks"]) == 1
+        assert text_blocks_keys.issubset(resp_json["textblocks"][0].keys())
+
+        file_blocks_keys = {
+            "id",
+            "file",
+            "sort",
+        }
+        assert len(resp_json["fileblocks"]) == 2
+        assert file_blocks_keys.issubset(resp_json["fileblocks"][0].keys())
 
 
 @pytest.fixture
@@ -748,9 +805,7 @@ def lesson_list_data(request, user_factory, lesson_factory, tokens):
     ],
     indirect=True,
 )
-def test_lesson_list(
-    lesson_list_data, api_client
-):  # pylint: disable=redefined-outer-name
+def test_lesson_list(lesson_list_data, api_client):
     """Test lesson list"""
     expected_status_code, access = lesson_list_data()
     client = api_client(token=access)
@@ -771,9 +826,7 @@ def test_lesson_list(
 
 
 @pytest.fixture
-def topic_add_data(
-    request, user_factory, module_factory, course_factory, tokens
-):  # pylint: disable=too-many-locals
+def topic_add_data(request, user_factory, module_factory, course_factory, tokens):
     """Fixture for module add data"""
     auth_user = user_factory.create()
     permissions = [
@@ -918,9 +971,7 @@ def topic_list_data(request, user_factory, topic_factory, tokens):
     ],
     indirect=True,
 )
-def test_topic_list(
-    topic_list_data, api_client
-):  # pylint: disable=redefined-outer-name
+def test_topic_list(topic_list_data, api_client):
     """Test lesson list"""
     expected_status_code, access = topic_list_data()
     client = api_client(token=access)
@@ -1013,7 +1064,7 @@ def test_topic_delete(
 @pytest.fixture
 def topic_patch_data(
     request, user_factory, topic_factory, module_factory, course_factory, tokens
-):  # pylint: disable=too-many-locals
+):
     """Fixture for topic patch data"""
     auth_user = user_factory.create()
     permissions = [

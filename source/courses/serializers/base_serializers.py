@@ -11,7 +11,7 @@ from courses.models import Module, VideoBlock, TextBlock, FileBlock, Lesson, Top
 class ModuleShortSerializer(serializers.ModelSerializer):
     """This class will serialize the module data"""
 
-    class Meta:  # pylint: disable=too-few-public-methods
+    class Meta:
         """Metaclass to map serializer's fields with the model fields.'"""
 
         model = Module
@@ -28,7 +28,7 @@ class ModuleSerializer(ModuleShortSerializer):
 
     slug = serializers.SlugField(read_only=True)
 
-    class Meta(ModuleShortSerializer.Meta):  # pylint: disable=too-few-public-methods
+    class Meta(ModuleShortSerializer.Meta):
         """Metaclass to map serializer's fields with the model fields.'"""
 
         fields = ModuleShortSerializer.Meta.fields + [

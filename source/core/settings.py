@@ -296,3 +296,10 @@ CORS_ORIGINS_WHITELIST = [
 ]
 
 CSRF_COOKIE_DOMAIN = ".msecurity.pro"
+
+DRF_NESTED_MULTIPART_PARSER = {
+    "separator": "mixed-dot",
+    "raise_duplicate": True,
+    "assign_duplicate": False,
+    "querydict": False,
+}

@@ -52,9 +52,7 @@ class AUserListCreateView(GeneratePermissions, generics.ListCreateAPIView):
         """Get the serializer class"""
         if self.request.method == "POST":
             return AUserCreateRetrieveUpdateDeleteSerializer
-
-        if self.request.method == "GET":
-            return AUserListSerializer
+        return AUserListSerializer
 
 
 @extend_schema_view(

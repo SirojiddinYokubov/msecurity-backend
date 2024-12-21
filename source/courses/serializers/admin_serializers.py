@@ -28,7 +28,7 @@ class AModuleListSerializer(ModuleShortSerializer):
 class AModuleDetailSerializer(ModuleSerializer):
     """Serializer for the admin module model"""
 
-    class Meta(ModuleSerializer.Meta):  # pylint: disable=too-few-public-methods
+    class Meta(ModuleSerializer.Meta):
         """Metaclass for the admin module serializer"""
 
         fields = ModuleSerializer.Meta.fields + [

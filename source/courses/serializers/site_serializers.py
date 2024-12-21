@@ -13,7 +13,7 @@ from courses.serializers.base_serializers import (
 class SModuleListSerializer(ModuleShortSerializer):
     """Serializer for Site Module"""
 
-    class Meta(ModuleShortSerializer.Meta):  # pylint: disable=too-few-public-methods
+    class Meta(ModuleShortSerializer.Meta):
         """Meta class for Site Module"""
 
         model = ModuleShortSerializer.Meta.model
@@ -33,7 +33,7 @@ class SModuleDetailSerializer(ModuleSerializer):
 class SLessonListSerializer(LessonShortSerializer):
     """Serializer for Site Lesson"""
 
-    class Meta(LessonShortSerializer.Meta):  # pylint: disable=too-few-public-methods
+    class Meta(LessonShortSerializer.Meta):
         """Meta class for Site Lesson"""
 
         model = LessonShortSerializer.Meta.model

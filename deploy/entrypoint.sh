@@ -26,4 +26,4 @@ echo "Successfully created initial data"
 
 
 echo "Starting server"
-uvicorn core.asgi:application --host 0.0.0.0 --port $SVC_PORT
+uvicorn core.asgi:application --host 0.0.0.0 --port $SVC_PORT --timeout-keep-alive 300

@@ -575,6 +575,16 @@ files = [
 ]
 
 [[package]]
+name = "nested-multipart-parser"
+version = "1.5.0"
+description = "A parser for nested data in multipart form"
+optional = false
+python-versions = ">=3.6"
+files = [
+    {file = "nested-multipart-parser-1.5.0.tar.gz", hash = "sha256:28039b6c8acd3d3aa17791f50773f23b7e28604503eec628e8e08932768f73a9"},
+]
+
+[[package]]
 name = "nodeenv"
 version = "1.9.1"
 description = "Node.js virtual environment builder"
@@ -1380,4 +1390,4 @@ test = ["covdefaults (>=2.3)", "coverage (>=7.2.7)", "coverage-enable-subprocess
 [metadata]
 lock-version = "2.0"
 python-versions = "^3.10"
-content-hash = "3b8b8f1dccf10b2e25d09f7c33e9c763bf693d46532079035e642fe4b66d31f9"
+content-hash = "f74a7d1872061cadaa7f79eaf258c863449f70b465a6cb73bb51ea935983ef1b"

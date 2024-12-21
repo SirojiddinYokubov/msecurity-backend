@@ -77,6 +77,7 @@ class PermissionSerializer(serializers.ModelSerializer):
     model = serializers.SerializerMethodField()
 
     def get_model(self, obj):
+        """This function will return the model name"""
         return obj.content_type.app_label
 
     class Meta:
