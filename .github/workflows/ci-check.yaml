@@ -1,13 +1,14 @@
 name: CI Pipeline
 
 on:
-  push:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 env:
   ENVIRONMENT: test
 
 jobs:
-  test:
+  ci-check:
     name: Run tests and linters
     runs-on: ubuntu-latest
     defaults:
