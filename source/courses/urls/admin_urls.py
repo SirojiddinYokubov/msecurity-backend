@@ -53,4 +53,10 @@ urlpatterns = [
         admin_views.ACourseGroupRetrieveUpdateDestroyView.as_view(),
         name="admin_course_groups_detail",
     ),
+    path("plans/", admin_views.APlanListCreateView.as_view(), name="admin_plan_list"),
+    path(
+        "plans/<int:pk>/",
+        admin_views.APlanRetrieveUpdateDestroyView.as_view(),
+        name="admin_plan_detail",
+    ),
 ]

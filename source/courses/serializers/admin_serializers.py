@@ -14,6 +14,8 @@ from courses.serializers.base_serializers import (
     TopicSerializer,
     CourseGroupSerializer,
     CourseGroupShortSerializer,
+    PlanSerializer,
+    PlanShortSerializer,
 )
 from users.models import User
 
@@ -170,4 +172,25 @@ class ACourseGroupDetailSerializer(CourseGroupSerializer):
             "updated_at",
             "is_active",
             "created_by",
+        ]
+
+
+class APlanListSerializer(PlanShortSerializer):
+    """Serializer for the admin plan list"""
+
+    class Meta(PlanShortSerializer.Meta):
+        model = PlanShortSerializer.Meta.model
+        fields = PlanShortSerializer.Meta.fields
+
+
+class APlanDetailSerializer(PlanSerializer):
+    """Serializer for the admin plan model"""
+
+    class Meta(PlanSerializer.Meta):
+        model = PlanSerializer.Meta.model
+        fields = PlanSerializer.Meta.fields + [
+            "is_active",
+            "created_by",
+            "created_at",
+            "updated_at",
         ]

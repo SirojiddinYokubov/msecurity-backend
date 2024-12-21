@@ -13,6 +13,8 @@ from courses.models import (
     Lesson,
     Topic,
     CourseGroup,
+    Plan,
+    PlanFeature,
 )
 from users.serializers.base_serializers import UserShortSerializer
 
@@ -189,3 +191,36 @@ class CourseGroupSerializer(CourseGroupShortSerializer):
         ]
 
         read_only_fields = ["course"]
+
+
+class PlanFeatureSerializer(serializers.ModelSerializer):
+    """This class will serialize the plan feature data"""
+
+    class Meta:
+        """Metaclass to map serializer's fields with the model fields.'"""
+
+        model = PlanFeature
+        fields = ["id", "name", "sort"]
+
+
+class PlanShortSerializer(serializers.ModelSerializer):
+    percent = serializers.FloatField(required=True)
+    """This class will serialize the plan data"""
+
+    class Meta:
+        model = Plan
+        fields = ["id", "name", "percent", "sort"]
+
+
+class PlanSerializer(WritableNestedModelSerializer, PlanShortSerializer):
+    """This class will serialize the plan data"""
+
+    features = PlanFeatureSerializer(many=True)
+
+    class Meta(PlanShortSerializer.Meta):
+        model = PlanShortSerializer.Meta.model
+        fields = PlanShortSerializer.Meta.fields + [
+            "is_current",
+            "description",
+            "features",
+        ]

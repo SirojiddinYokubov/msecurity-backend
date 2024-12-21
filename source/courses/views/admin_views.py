@@ -8,7 +8,7 @@ from nested_multipart_parser.drf import DrfNestedParser
 from rest_framework import generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
-from courses.models import Module, Lesson, Topic, CourseGroup
+from courses.models import Module, Lesson, Topic, CourseGroup, Plan
 from courses.serializers.admin_serializers import (
     AModuleListSerializer,
     AModuleDetailSerializer,
@@ -17,6 +17,8 @@ from courses.serializers.admin_serializers import (
     ATopicDetailSerializer,
     ACourseGroupListSerializer,
     ACourseGroupDetailSerializer,
+    APlanListSerializer,
+    APlanDetailSerializer,
 )
 from courses.serializers.base_serializers import LessonShortSerializer
 
@@ -215,4 +217,52 @@ class ACourseGroupRetrieveUpdateDestroyView(
 
     queryset = CourseGroup.objects.all()
     serializer_class = ACourseGroupDetailSerializer
+    http_method_names = ["get", "patch", "delete"]
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: APlanListSerializer, **COMMON_RESPONSES},
+        description="This will return the list of plans",
+    ),
+    post=extend_schema(
+        responses={201: APlanDetailSerializer, **COMMON_RESPONSES},
+        description="This will create a new plan",
+    ),
+)
+class APlanListCreateView(GeneratePermissions, generics.ListCreateAPIView):
+    """This view will return the list of plans for the admin user"""
+
+    queryset = Plan.objects.all()
+
+    def get_serializer_class(self):
+        """Get the serializer class"""
+        if self.request.method == "GET":
+            return APlanListSerializer
+        if self.request.method == "POST":
+            return APlanDetailSerializer
+        return super().get_serializer_class()
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: APlanDetailSerializer, **COMMON_RESPONSES},
+        description="This will return the plan data",
+    ),
+    patch=extend_schema(
+        responses={200: APlanDetailSerializer, **COMMON_RESPONSES},
+        description="This will update the plan data",
+    ),
+    delete=extend_schema(
+        responses={204: None, **COMMON_RESPONSES},
+        description="This will delete the plan",
+    ),
+)
+class APlanRetrieveUpdateDestroyView(
+    GeneratePermissions, generics.RetrieveUpdateDestroyAPIView
+):
+    """This view will return the plan data for the admin user."""
+
+    queryset = Plan.objects.all()
+    serializer_class = APlanDetailSerializer
     http_method_names = ["get", "patch", "delete"]

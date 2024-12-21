@@ -11,6 +11,8 @@ from courses.models import (
     TextBlock,
     Topic,
     CourseGroup,
+    PlanFeature,
+    Plan,
 )
 
 
@@ -119,3 +121,17 @@ class CourseGroupAdmin(admin.ModelAdmin):
     """Admin class for the CourseGroup."""
 
     list_filter = ("id", "is_main")
+
+
+@admin.register(PlanFeature)
+class PlanFeatureAdmin(admin.ModelAdmin):
+    """Admin class for the PlanFeature."""
+
+    list_filter = ("id", "name")
+
+
+@admin.register(Plan)
+class PlanAdmin(admin.ModelAdmin):
+    """Admin class for the Plan."""
+
+    list_filter = ("id", "name")
