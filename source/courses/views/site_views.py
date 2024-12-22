@@ -3,14 +3,13 @@ This module provides an API view to retrieve a list of active and publicly visib
 It supports optional filtering by user's enrollment and leverages DRF Spectacular for schema extensions.
 """
 
+from django_filters import rest_framework as filters
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
 from rest_framework import generics
 
 from courses.filters import CourseFilter
 from courses.models import Course
 from courses.serializers.site_serializers import SCourseListSerializer
-from django_filters import rest_framework as filters
-
 from shares.enums import VisibilityEnum
 from users.permissions import GeneratePermissions
 

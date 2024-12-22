@@ -10,7 +10,10 @@ from rest_framework import generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
 from courses.models import Module, Topic, CourseGroup, Plan, Lesson, Course, Discount
-from courses.models import Review
+from courses.models import (
+    Review,
+    EnrolledCourse,
+)
 from courses.serializers.admin_serializers import (
     AModuleListSerializer,
     AModuleDetailSerializer,
@@ -26,8 +29,12 @@ from courses.serializers.admin_serializers import (
     ADiscountDetailSerializer,
     ADiscountListSerializer,
     AReviewSerializer,
+    AEnrolledCourseSerializer,
 )
-from courses.serializers.base_serializers import LessonShortSerializer
+from courses.serializers.base_serializers import (
+    LessonShortSerializer,
+    EnrolledCourseSerializer,
+)
 from shares.schemas import COMMON_RESPONSES
 from users.permissions import GeneratePermissions
 
@@ -412,4 +419,50 @@ class ADiscountRetrieveUpdateDestroyView(
 
     queryset = Discount.objects.all()
     serializer_class = ADiscountDetailSerializer
+    http_method_names = ["get", "patch", "delete"]
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: EnrolledCourseSerializer, **COMMON_RESPONSES},
+        description="This will return the list of enrolled courses",
+    ),
+    post=extend_schema(
+        responses={201: AEnrolledCourseSerializer, **COMMON_RESPONSES},
+        description="This will create a new enrolled course",
+    ),
+)
+class AEnrolledCourseListCreateView(GeneratePermissions, generics.ListCreateAPIView):
+    """Admin view for listing enrolled courses."""
+
+    queryset = EnrolledCourse.objects.all()
+
+    def get_serializer_class(self):
+        """Return the serializer class for the request."""
+        if self.request.method == "GET":
+            return EnrolledCourseSerializer
+        return AEnrolledCourseSerializer
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: EnrolledCourseSerializer, **COMMON_RESPONSES},
+        description="This will return the enrolled course data",
+    ),
+    patch=extend_schema(
+        responses={200: EnrolledCourseSerializer, **COMMON_RESPONSES},
+        description="This will update the enrolled course data",
+    ),
+    delete=extend_schema(
+        responses={204: None, **COMMON_RESPONSES},
+        description="This will delete the enrolled course",
+    ),
+)
+class AEnrolledCourseRetrieveUpdateDestroyView(
+    GeneratePermissions, generics.RetrieveUpdateDestroyAPIView
+):
+    """Admin view for retrieving, updating, and deleting a course."""
+
+    queryset = EnrolledCourse.objects.all()
+    serializer_class = AEnrolledCourseSerializer
     http_method_names = ["get", "patch", "delete"]

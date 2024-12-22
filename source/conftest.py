@@ -18,6 +18,7 @@ from courses.tests.factories.courses_factory import (
     PlanFactory,
     DiscountFactory,
     ReviewFactory,
+    EnrolledCourseFactory,
 )
 from users.tests.factories.user_factory import UserFactory
 
@@ -31,6 +32,7 @@ register(CourseGroupFactory)
 register(PlanFactory)
 register(DiscountFactory)
 register(ReviewFactory)
+register(EnrolledCourseFactory)
 
 
 @pytest.fixture(scope="session")

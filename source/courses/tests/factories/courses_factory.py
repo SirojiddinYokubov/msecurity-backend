@@ -13,6 +13,7 @@ from courses.models import (
     Plan,
     Review,
     Discount,
+    EnrolledCourse,
 )
 from shares.enums import DifficultyLevelEnum
 from users.tests.factories.user_factory import UserFactory
@@ -185,3 +186,18 @@ class DiscountFactory(factory.django.DjangoModelFactory):
     description = factory.Faker("text", max_nb_chars=100)
     start_date = factory.Faker("date")
     end_date = factory.Faker("date")
+
+
+class EnrolledCourseFactory(factory.django.DjangoModelFactory):
+    """This class will create fake data for EnrolledCourse"""
+
+    class Meta:
+        """This class will define the model and the fields to generate fake data"""
+
+        model = EnrolledCourse
+
+    course = factory.SubFactory(CourseFactory)
+    user = factory.SubFactory(UserFactory)
+    plan = factory.SubFactory(PlanFactory)
+    expire_at = factory.Faker("future_datetime", end_date="+30d")
+    is_active = True

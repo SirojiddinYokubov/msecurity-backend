@@ -10,6 +10,7 @@ import string
 from django.contrib.postgres.indexes import BrinIndex
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
+from django.utils import timezone
 from django.db.models.constraints import UniqueConstraint
 from django.utils.text import slugify
 
@@ -464,7 +465,9 @@ class EnrolledCourse(BaseModel):
         Course, on_delete=models.CASCADE, related_name="enrolled_courses"
     )
     plan = models.ForeignKey(Plan, on_delete=models.SET_NULL, null=True, blank=True)
-    expire_at = models.DateTimeField(null=True, blank=True)
+    expire_at = models.DateTimeField(
+        validators=[MinValueValidator(limit_value=timezone.now)], blank=True, null=True
+    )
 
     class Meta:
         """Metaclass for the EnrollCourse model."""

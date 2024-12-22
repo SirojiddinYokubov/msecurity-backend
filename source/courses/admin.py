@@ -15,6 +15,7 @@ from courses.models import (
     Plan,
     Discount,
     CompletedLesson,
+    EnrolledCourse,
 )
 
 
@@ -156,3 +157,10 @@ class CompletedLessonAdmin(admin.ModelAdmin):
     """Admin class for the CompletedLesson."""
 
     list_display = ("id", "lesson", "user")
+
+
+@admin.register(EnrolledCourse)
+class EnrolledCourseAdmin(admin.ModelAdmin):
+    """Admin class for the EnrolledCourse."""
+
+    list_display = ["id", "course", "user", "plan"]

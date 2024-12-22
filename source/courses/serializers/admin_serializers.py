@@ -4,6 +4,16 @@ Serializers for admin-related module operations.
 
 from rest_framework import serializers
 
+from courses.models import (
+    Course,
+    Category,
+    Plan,
+    Discount,
+    Promocode,
+    Topic,
+    Review,
+    Module,
+)
 from courses.serializers.base_serializers import (
     LessonShortSerializer,
     ModuleShortSerializer,
@@ -22,18 +32,8 @@ from courses.serializers.base_serializers import (
     ReviewSerializer,
     DiscountShortSerializer,
     DiscountSerializer,
+    EnrolledCourseSerializer,
 )
-from courses.models import (
-    Course,
-    Category,
-    Plan,
-    Discount,
-    Promocode,
-    Topic,
-    Review,
-    Module,
-)
-
 from shares.enums import UserRoleEnum
 from users.models import User
 
@@ -396,3 +396,16 @@ class ADiscountDetailSerializer(DiscountSerializer):
             "updated_at",
             "is_active",
         )
+
+
+class AEnrolledCourseSerializer(EnrolledCourseSerializer):
+    """Serializer for the admin enrolled course model."""
+
+    class Meta(EnrolledCourseSerializer.Meta):
+        model = EnrolledCourseSerializer.Meta.model
+        fields = EnrolledCourseSerializer.Meta.fields + [
+            "is_active",
+            "created_by",
+            "created_at",
+            "updated_at",
+        ]

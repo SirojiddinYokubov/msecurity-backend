@@ -89,4 +89,14 @@ urlpatterns = [
         view=admin_views.ADiscountRetrieveUpdateDestroyView.as_view(),
         name="admin_discount_detail",
     ),
+    path(
+        "enrolls/",
+        view=admin_views.AEnrolledCourseListCreateView.as_view(),
+        name="admin_enrolled_course_list",
+    ),
+    path(
+        "enrolls/<int:pk>/",
+        view=admin_views.AEnrolledCourseRetrieveUpdateDestroyView.as_view(),
+        name="admin_enrolled_course_detail",
+    ),
 ]

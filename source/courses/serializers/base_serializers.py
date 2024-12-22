@@ -15,11 +15,12 @@ from courses.models import (
     Topic,
     Review,
     CourseGroup,
+    EnrolledCourse,
     Plan,
     PlanFeature,
     Discount,
 )
-from users.models import SocialAccount
+from users.models import SocialAccount, User
 from users.serializers.base_serializers import UserShortSerializer
 
 
@@ -329,3 +330,37 @@ class DiscountSerializer(DiscountShortSerializer):
         """Metaclass to map serializer's fields with the model fields."""
 
         fields = DiscountShortSerializer.Meta.fields
+
+
+class EnrolledCourseSerializer(serializers.ModelSerializer):
+    """This class will serialize the enrolled course data"""
+
+    course = CourseShortSerializer(read_only=True)
+    user = UserShortSerializer(read_only=True)
+    plan = PlanShortSerializer(read_only=True)
+
+    user_id = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all(), write_only=True, required=True, source="user"
+    )
+    course_id = serializers.PrimaryKeyRelatedField(
+        queryset=Course.objects.all(), write_only=True, required=True, source="course"
+    )
+    plan_id = serializers.PrimaryKeyRelatedField(
+        queryset=Plan.objects.all(), write_only=True, required=True, source="plan"
+    )
+
+    class Meta:
+        model = EnrolledCourse
+        fields = [
+            "id",
+            "course",
+            "course_id",
+            "user_id",
+            "plan_id",
+            "is_active",
+            "course",
+            "plan",
+            "expire_at",
+            "user",
+        ]
+        read_only_fields = ["id", "course", "user", "plan"]
