@@ -249,8 +249,15 @@ class APromocodeSerializer(serializers.ModelSerializer):
 class AReviewSerializer(ReviewSerializer):
     """Base serializer for course reviews."""
 
+    user_id = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all(),
+        write_only=True,
+        source="user",
+        required=True,
+    )
+
     class Meta(ReviewSerializer.Meta):
-        fields = ReviewSerializer.Meta.fields
+        fields = ReviewSerializer.Meta.fields + ["is_verified", "user_id"]
 
 
 class ATopicSerializer(TopicShortSerializer):

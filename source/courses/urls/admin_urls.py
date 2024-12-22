@@ -38,7 +38,7 @@ urlpatterns = [
         name="admin_topic_detail",
     ),
     path(
-        "courses/",
+        "",
         admin_views.ACourseListCreateView.as_view(),
         name="course_list_admin",
     ),
@@ -68,5 +68,15 @@ urlpatterns = [
         "plans/<int:pk>/",
         admin_views.APlanRetrieveUpdateDestroyView.as_view(),
         name="admin_plan_detail",
+    ),
+    path(
+        "reviews/",
+        admin_views.AReviewListCreateView.as_view(),
+        name="admin_review_list",
+    ),
+    path(
+        "reviews/<int:pk>/",
+        admin_views.AReviewRetrieveUpdateDestroyView.as_view(),
+        name="admin_review_detail",
     ),
 ]

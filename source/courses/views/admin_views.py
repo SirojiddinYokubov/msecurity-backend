@@ -3,12 +3,13 @@ Admin views for handling module management, including retrieval,
 creation, updating, and deletion.
 """
 
+from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema_view, extend_schema
 from nested_multipart_parser.drf import DrfNestedParser
 from rest_framework import generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
-from courses.models import Module, Topic, CourseGroup, Plan, Lesson, Course
+from courses.models import Module, Topic, CourseGroup, Plan, Lesson, Course, Review
 from courses.serializers.admin_serializers import (
     AModuleListSerializer,
     AModuleDetailSerializer,
@@ -21,6 +22,7 @@ from courses.serializers.admin_serializers import (
     APlanDetailSerializer,
     ACourseDetailSerializer,
     ACourseListSerializer,
+    AReviewSerializer,
 )
 from courses.serializers.base_serializers import LessonShortSerializer
 
@@ -314,4 +316,47 @@ class ACourseDetailView(GeneratePermissions, generics.RetrieveUpdateDestroyAPIVi
     queryset = Course.objects.all()
     serializer_class = ACourseDetailSerializer
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+    http_method_names = ["get", "patch", "delete"]
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: AReviewSerializer, **COMMON_RESPONSES},
+        description="This will return the list of reviews",
+    ),
+    post=extend_schema(
+        responses={201: AReviewSerializer, **COMMON_RESPONSES},
+        description="This will create a new review",
+    ),
+)
+class AReviewListCreateView(GeneratePermissions, generics.ListCreateAPIView):
+    """Admin view for listing and creating reviews."""
+
+    queryset = Review.objects.all()
+    serializer_class = AReviewSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ["course"]
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: AReviewSerializer, **COMMON_RESPONSES},
+        description="This will return the review data",
+    ),
+    patch=extend_schema(
+        responses={200: AReviewSerializer, **COMMON_RESPONSES},
+        description="This will update the review data",
+    ),
+    delete=extend_schema(
+        responses={204: None, **COMMON_RESPONSES},
+        description="This will delete the review",
+    ),
+)
+class AReviewRetrieveUpdateDestroyView(
+    GeneratePermissions, generics.RetrieveUpdateDestroyAPIView
+):
+    """Admin view for retrieving, updating, and deleting a review."""
+
+    queryset = Review.objects.all()
+    serializer_class = AReviewSerializer
     http_method_names = ["get", "patch", "delete"]

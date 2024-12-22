@@ -276,10 +276,17 @@ class CourseSerializer(CourseShortSerializer):
         ]
 
 
+class UserAvatarSerializer(UserShortSerializer):
+    """Serializer for admin user model"""
+
+    class Meta(UserShortSerializer.Meta):
+        fields = UserShortSerializer.Meta.fields + ["avatar"]
+
+
 class ReviewSerializer(serializers.ModelSerializer):
     """Base serializer for course reviews."""
 
-    user = UserShortSerializer(read_only=True)
+    user = UserAvatarSerializer(read_only=True)
 
     class Meta:
         model = Review

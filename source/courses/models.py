@@ -8,6 +8,7 @@ import random
 import string
 
 from django.contrib.postgres.indexes import BrinIndex
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.utils.text import slugify
 
@@ -283,8 +284,14 @@ class Review(BaseModel):
         on_delete=models.CASCADE,
         related_name="reviews",
     )
-    rating = models.PositiveSmallIntegerField()
+    rating = models.PositiveSmallIntegerField(
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(5),
+        ]
+    )
     text = models.TextField()
+    is_verified = models.BooleanField(default=False)
 
     class Meta:
         """Metaclass for the Review model."""

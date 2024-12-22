@@ -3,7 +3,16 @@
 import factory
 from faker import Faker
 
-from courses.models import Module, Course, Lesson, Topic, CourseGroup, PlanFeature, Plan
+from courses.models import (
+    Module,
+    Course,
+    Lesson,
+    Topic,
+    CourseGroup,
+    PlanFeature,
+    Plan,
+    Review,
+)
 from shares.enums import DifficultyLevelEnum
 from users.tests.factories.user_factory import UserFactory
 
@@ -145,3 +154,18 @@ class PlanFactory(factory.django.DjangoModelFactory):
     features = factory.RelatedFactoryList(
         PlanFeatureFactory, size=fake.random_int(min=1, max=5)
     )
+
+
+class ReviewFactory(factory.django.DjangoModelFactory):
+    """This class will create fake data for Review"""
+
+    class Meta:
+        """This class will define the model and the fields to generate fake data for Review"""
+
+        model = Review
+
+    course = factory.SubFactory(CourseFactory)
+    user = factory.SubFactory(UserFactory)
+    rating = factory.Faker("random_int", min=1, max=5)
+    text = factory.Faker("text", max_nb_chars=100)
+    is_verified = factory.Faker("boolean")
