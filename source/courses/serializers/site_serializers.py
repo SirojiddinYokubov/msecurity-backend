@@ -1,5 +1,7 @@
 """Serializers for Site Module"""
 
+from rest_framework import serializers
+
 from courses.serializers.base_serializers import (
     ModuleShortSerializer,
     ModuleSerializer,
@@ -7,6 +9,7 @@ from courses.serializers.base_serializers import (
     LessonSerializer,
     TopicShortSerializer,
     TopicSerializer,
+    CourseShortSerializer,
 )
 
 
@@ -68,3 +71,23 @@ class STopicDetailSerializer(TopicSerializer):
 
         model = TopicSerializer.Meta.model
         fields = TopicSerializer.Meta.fields
+
+
+class SCourseListSerializer(CourseShortSerializer):
+    """
+    Serializer to calculate the completion percentage for the completed lessons.
+    """
+
+    progress = serializers.IntegerField(read_only=True, default=0)
+
+    class Meta(CourseShortSerializer.Meta):
+        model = CourseShortSerializer.Meta.model
+        fields = CourseShortSerializer.Meta.fields + ["progress"]
+
+    def to_representation(self, instance):
+        """Method to represent the data"""
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        if hasattr(request, "user") and request.user.is_authenticated:
+            data["progress"] = instance.get_progress(request.user)
+        return data

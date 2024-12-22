@@ -9,8 +9,8 @@ from nested_multipart_parser.drf import DrfNestedParser
 from rest_framework import generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
-from courses.models import Module, Topic, CourseGroup, Plan, Lesson, Course, Review
 from courses.models import Module, Topic, CourseGroup, Plan, Lesson, Course, Discount
+from courses.models import Review
 from courses.serializers.admin_serializers import (
     AModuleListSerializer,
     AModuleDetailSerializer,
@@ -28,7 +28,6 @@ from courses.serializers.admin_serializers import (
     AReviewSerializer,
 )
 from courses.serializers.base_serializers import LessonShortSerializer
-
 from shares.schemas import COMMON_RESPONSES
 from users.permissions import GeneratePermissions
 

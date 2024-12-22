@@ -14,6 +14,7 @@ from courses.models import (
     PlanFeature,
     Plan,
     Discount,
+    CompletedLesson,
 )
 
 
@@ -148,3 +149,10 @@ class DiscountAdmin(admin.ModelAdmin):
 
 
 admin.site.register(Discount, DiscountAdmin)
+
+
+@admin.register(CompletedLesson)
+class CompletedLessonAdmin(admin.ModelAdmin):
+    """Admin class for the CompletedLesson."""
+
+    list_display = ("id", "lesson", "user")

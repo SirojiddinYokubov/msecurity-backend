@@ -1,0 +1,42 @@
+"""
+This module provides an API view to retrieve a list of active and publicly visible courses.
+It supports optional filtering by user's enrollment and leverages DRF Spectacular for schema extensions.
+"""
+
+from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
+from rest_framework import generics
+
+from courses.filters import CourseFilter
+from courses.models import Course
+from courses.serializers.site_serializers import SCourseListSerializer
+from django_filters import rest_framework as filters
+
+from shares.enums import VisibilityEnum
+from users.permissions import GeneratePermissions
+
+
+@extend_schema_view(
+    get=extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="is_myself",
+                type=bool,
+                description="Filter courses: True for user's courses, False or omitted for all courses",
+                required=False,
+            )
+        ],
+        responses={200: SCourseListSerializer},
+        description="Retrieve a list of courses. Optionally filter by the user's enrolled courses.",
+    )
+)
+class SCourseListView(GeneratePermissions, generics.ListAPIView):
+    """
+    API view to list courses with optional filtering by user's enrollment.
+    """
+
+    queryset = Course.objects.filter(
+        is_active=True, visibility=VisibilityEnum.PUBLIC.value
+    )
+    serializer_class = SCourseListSerializer
+    filter_backends = [filters.DjangoFilterBackend]
+    filterset_class = CourseFilter

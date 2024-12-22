@@ -10,6 +10,7 @@ import string
 from django.contrib.postgres.indexes import BrinIndex
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
+from django.db.models.constraints import UniqueConstraint
 from django.utils.text import slugify
 
 from shares.enums import (
@@ -138,6 +139,28 @@ class Course(CourseBaseModel):
         verbose_name = "Course"
         verbose_name_plural = "Courses"
 
+    def get_progress(self, user):
+        """
+        Get the progress of the user for the topic.
+        """
+
+        try:
+            learned_lessons_count = CompletedLesson.objects.filter(
+                user=user,
+                lesson__module__course__id=self.id,
+                is_active=True,
+                lesson__is_required=True,
+            ).count()
+            lessons_count = (
+                self.modules.prefetch_related("lessons")
+                .filter(lessons__is_active=True, lessons__is_required=True)
+                .count()
+            )
+
+            return int(learned_lessons_count / lessons_count * 100)
+        except ZeroDivisionError:
+            return 0
+
 
 class Module(CourseBaseModel):
     """
@@ -185,6 +208,7 @@ class Lesson(CourseBaseModel):
         choices=DifficultyLevelEnum.choices(),
         default=DifficultyLevelEnum.BEGINNER.value,
     )
+    is_required = models.BooleanField(default=True)
 
     class Meta:
         """Metaclass for the Lesson model."""
@@ -448,6 +472,13 @@ class EnrolledCourse(BaseModel):
         db_table = "enrolled_courses"
         verbose_name = "Enrolled Course"
         verbose_name_plural = "Enrolled Courses"
+
+        constraints = [
+            UniqueConstraint(
+                fields=["course", "user", "is_active"],
+                name="%(class)s_unique_course_user_is_active",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.user} - {self.course.name}"

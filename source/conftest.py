@@ -21,7 +21,6 @@ from courses.tests.factories.courses_factory import (
 )
 from users.tests.factories.user_factory import UserFactory
 
-
 fake = Faker()
 register(UserFactory)
 register(ModuleFactory)

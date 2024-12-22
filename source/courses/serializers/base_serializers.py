@@ -19,8 +19,8 @@ from courses.models import (
     PlanFeature,
     Discount,
 )
-from users.serializers.base_serializers import UserShortSerializer
 from users.models import SocialAccount
+from users.serializers.base_serializers import UserShortSerializer
 
 
 class ModuleShortSerializer(serializers.ModelSerializer):
@@ -208,6 +208,8 @@ class PlanFeatureSerializer(serializers.ModelSerializer):
 
 
 class PlanShortSerializer(serializers.ModelSerializer):
+    """This class will serialize the plan data"""
+
     percent = serializers.FloatField(required=True)
     """This class will serialize the plan data"""
 
