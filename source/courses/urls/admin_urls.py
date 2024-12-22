@@ -79,4 +79,14 @@ urlpatterns = [
         admin_views.AReviewRetrieveUpdateDestroyView.as_view(),
         name="admin_review_detail",
     ),
+    path(
+        "discounts/",
+        view=admin_views.ADiscountListCreateView.as_view(),
+        name="admin_discounts_list",
+    ),
+    path(
+        "discounts/<int:pk>/",
+        view=admin_views.ADiscountRetrieveUpdateDestroyView.as_view(),
+        name="admin_discount_detail",
+    ),
 ]

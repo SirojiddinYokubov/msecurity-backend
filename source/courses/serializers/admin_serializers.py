@@ -20,6 +20,8 @@ from courses.serializers.base_serializers import (
     TopicShortSerializer,
     CourseBaseSerializer,
     ReviewSerializer,
+    DiscountShortSerializer,
+    DiscountSerializer,
 )
 from courses.models import (
     Course,
@@ -359,3 +361,38 @@ class ACourseDetailSerializer(CourseSerializer):
         extra_kwargs = {
             "slug": {"required": False},
         }
+
+
+class ADiscountListSerializer(DiscountShortSerializer):
+    """Serializer for the admin discount model"""
+
+    class Meta(DiscountShortSerializer.Meta):
+        """Metaclass for the admin discount serializer"""
+
+        model = DiscountShortSerializer.Meta.model
+        fields = DiscountShortSerializer.Meta.fields
+
+
+class ADiscountDetailSerializer(DiscountSerializer):
+    """Serializer for the admin discount model"""
+
+    class Meta(DiscountSerializer.Meta):
+        """Metaclass for the admin discount serializer"""
+
+        model = DiscountSerializer.Meta.model
+        fields = DiscountSerializer.Meta.fields + [
+            "description",
+            "start_date",
+            "end_date",
+            "created_by",
+            "created_at",
+            "updated_at",
+            "is_active",
+        ]
+
+        read_only_fields = (
+            "created_by",
+            "created_at",
+            "updated_at",
+            "is_active",
+        )

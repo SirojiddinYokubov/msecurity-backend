@@ -16,6 +16,7 @@ from courses.tests.factories.courses_factory import (
     TopicFactory,
     CourseGroupFactory,
     PlanFactory,
+    DiscountFactory,
     ReviewFactory,
 )
 from users.tests.factories.user_factory import UserFactory
@@ -29,6 +30,7 @@ register(LessonFactory)
 register(TopicFactory)
 register(CourseGroupFactory)
 register(PlanFactory)
+register(DiscountFactory)
 register(ReviewFactory)
 
 

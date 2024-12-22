@@ -13,6 +13,7 @@ from courses.models import (
     CourseGroup,
     PlanFeature,
     Plan,
+    Discount,
 )
 
 
@@ -135,3 +136,15 @@ class PlanAdmin(admin.ModelAdmin):
     """Admin class for the Plan."""
 
     list_filter = ("id", "name")
+
+
+class DiscountAdmin(admin.ModelAdmin):
+    """Admin class for the discount"""
+
+    list_display = ("id", "name", "percent")
+    list_filter = ("created_at", "name")
+    search_fields = ("name", "percent")
+    model = Discount
+
+
+admin.site.register(Discount, DiscountAdmin)

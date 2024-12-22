@@ -12,6 +12,7 @@ from courses.models import (
     PlanFeature,
     Plan,
     Review,
+    Discount,
 )
 from shares.enums import DifficultyLevelEnum
 from users.tests.factories.user_factory import UserFactory
@@ -169,3 +170,18 @@ class ReviewFactory(factory.django.DjangoModelFactory):
     rating = factory.Faker("random_int", min=1, max=5)
     text = factory.Faker("text", max_nb_chars=100)
     is_verified = factory.Faker("boolean")
+
+
+class DiscountFactory(factory.django.DjangoModelFactory):
+    """This class will create fake data for Discount"""
+
+    class Meta:
+        """This class will define the model and the fields to generate fake data"""
+
+        model = Discount
+
+    name = factory.Faker("word")
+    percent = factory.Faker("random_int")
+    description = factory.Faker("text", max_nb_chars=100)
+    start_date = factory.Faker("date")
+    end_date = factory.Faker("date")

@@ -17,6 +17,7 @@ from courses.models import (
     CourseGroup,
     Plan,
     PlanFeature,
+    Discount,
 )
 from users.serializers.base_serializers import UserShortSerializer
 from users.models import SocialAccount
@@ -307,3 +308,22 @@ class CourseBaseSerializer(serializers.ModelSerializer):
             "sort",
             "photo",
         ]
+
+
+class DiscountShortSerializer(serializers.ModelSerializer):
+    """This class will serialize the discount data"""
+
+    class Meta:
+        """Metaclass to map serializer's fields with the model fields."""
+
+        model = Discount
+        fields = ["id", "name", "percent"]
+
+
+class DiscountSerializer(DiscountShortSerializer):
+    """This class will serialize the discount data"""
+
+    class Meta(DiscountShortSerializer.Meta):
+        """Metaclass to map serializer's fields with the model fields."""
+
+        fields = DiscountShortSerializer.Meta.fields
