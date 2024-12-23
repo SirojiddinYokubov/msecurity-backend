@@ -203,6 +203,9 @@ class Lesson(CourseBaseModel):
     is_free = models.BooleanField(
         default=False, help_text="Bunga true qilingan bo'lsa, ushbu dars bepul degani"
     )
+    is_required = models.BooleanField(
+        default=True, help_text="Bunga true qilingan bo'lsa, ushbu dars majburiy degani"
+    )
     block_time = models.PositiveIntegerField(default=0)
     level = models.CharField(
         max_length=20,
@@ -242,6 +245,25 @@ class Topic(CourseBaseModel):
 
     def __str__(self):
         return f"{self.course.name}: {self.name}"
+
+    def get_progress(self, user):
+        """
+        Get the progress of the user for the topic.
+        """
+
+        try:
+            completed_lessons_count = user.completed_lessons.filter(
+                lesson__module__topics__id=self.id,
+                lesson__is_active=True,
+                lesson__is_required=True,
+            ).count()
+
+            lessons_count = Lesson.objects.filter(
+                module__topics__id=self.id, is_required=True
+            ).count()
+            return round((completed_lessons_count / lessons_count) * 100, 2)
+        except ZeroDivisionError:
+            return 0
 
 
 class VideoBlock(BaseLessonBlock):

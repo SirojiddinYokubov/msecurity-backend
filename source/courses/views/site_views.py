@@ -3,14 +3,19 @@ This module provides an API view to retrieve a list of active and publicly visib
 It supports optional filtering by user's enrollment and leverages DRF Spectacular for schema extensions.
 """
 
-from django_filters import rest_framework as filters
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
 from rest_framework import generics
 
 from courses.filters import CourseFilter
-from courses.models import Course
-from courses.serializers.site_serializers import SCourseListSerializer
+from courses.models import Course, Topic
+from courses.serializers.site_serializers import (
+    SCourseListSerializer,
+    STopicListSerializer,
+)
+from django_filters import rest_framework as filters
+
 from shares.enums import VisibilityEnum
+from shares.schemas import COMMON_RESPONSES
 from users.permissions import GeneratePermissions
 
 
@@ -39,3 +44,19 @@ class SCourseListView(GeneratePermissions, generics.ListAPIView):
     serializer_class = SCourseListSerializer
     filter_backends = [filters.DjangoFilterBackend]
     filterset_class = CourseFilter
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: STopicListSerializer(many=True), **COMMON_RESPONSES}
+    )
+)
+class STopicListView(GeneratePermissions, generics.ListAPIView):
+    """
+    This view is used to list all the topics.
+    """
+
+    serializer_class = STopicListSerializer
+
+    def get_queryset(self):
+        return Topic.objects.filter(course_id=self.kwargs.get("pk"))

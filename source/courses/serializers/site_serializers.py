@@ -11,6 +11,7 @@ from courses.serializers.base_serializers import (
     TopicSerializer,
     CourseShortSerializer,
 )
+from users.serializers.base_serializers import UserShortSerializer
 
 
 class SModuleListSerializer(ModuleShortSerializer):
@@ -56,11 +57,26 @@ class SLessonDetailSerializer(LessonSerializer):
 class STopicListSerializer(TopicShortSerializer):
     """Serializer for Site Topic"""
 
+    mentors = UserShortSerializer(many=True, read_only=True)
+    progress = serializers.IntegerField(read_only=True, default=0)
+
     class Meta(TopicShortSerializer.Meta):
         """Metaclass for Site Topic"""
 
         model = TopicShortSerializer.Meta.model
-        fields = TopicShortSerializer.Meta.fields
+        fields = TopicShortSerializer.Meta.fields + [
+            "photo",
+            "mentors",
+            "progress",
+        ]
+
+    def to_representation(self, instance):
+        """Method to represent the data"""
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        if hasattr(request, "user") and request.user.is_authenticated:
+            data["progress"] = instance.get_progress(request.user)
+        return data
 
 
 class STopicDetailSerializer(TopicSerializer):

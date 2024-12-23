@@ -18,8 +18,6 @@ from courses.models import (
     Course,
     Discount,
     Promocode,
-)
-from courses.models import (
     Review,
     EnrolledCourse,
 )
