@@ -1,3 +1,8 @@
+"""
+This module defines filters for the Course model, particularly focused on filtering
+courses based on whether they belong to the current logged-in user.
+"""
+
 from django_filters import rest_framework as filters
 
 from courses.models import Course

@@ -10,8 +10,8 @@ import string
 from django.contrib.postgres.indexes import BrinIndex
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
-from django.utils import timezone
 from django.db.models.constraints import UniqueConstraint
+from django.utils import timezone
 from django.utils.text import slugify
 
 from shares.enums import (
@@ -550,3 +550,99 @@ class Promocode(BaseModel):
 
     def __str__(self):
         return f"{self.code} ({self.percent}%)"
+
+
+class CourseAdvantageBlock(BaseModel):
+    """
+    Represents a block that highlights the advantages or benefits of a course.
+    This block can include a concise description, supporting visual elements (icon),
+    and a customizable order of display for better user engagement.
+    """
+
+    name = models.CharField(max_length=255)
+    description = models.TextField()
+    sort = models.PositiveIntegerField(default=1)
+    icon = models.ImageField(upload_to=upload_to)
+    course = models.ForeignKey(
+        Course, on_delete=models.CASCADE, related_name="advantages"
+    )
+
+    class Meta:
+        """Metaclass for the CourseAdvantageBlock model."""
+
+        db_table = "course_advantages"
+        verbose_name = "Course Advantages Block"
+        verbose_name_plural = "Course Advantages Blocks"
+
+    def __str__(self):
+        return f"{self.name} - {self.course.name}"
+
+
+class CourseGoalBlock(BaseModel):
+    """
+    Represents a specific goal that a course aims to achieve.
+    """
+
+    name = models.CharField(max_length=255)
+    description = models.TextField()
+    sort = models.PositiveIntegerField(default=1)
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="goals")
+
+    class Meta:
+        """Metaclass for the CourseGoalBlock model."""
+
+        db_table = "course_goals"
+        verbose_name = "Course Goal Block"
+        verbose_name_plural = "Course Goal Blocks"
+
+    def __str__(self):
+        return f"{self.name} - {self.course.name}"
+
+
+class CourseAboutProfessionBlock(BaseModel):
+    """
+    Represents information about the profession related to a course.
+    """
+
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, null=True)
+
+    course = models.ForeignKey(
+        Course, on_delete=models.CASCADE, related_name="about_profession"
+    )
+
+    class Meta:
+        """Metaclass for the CourseAboutProfessionBlock model."""
+
+        db_table = "course_about_professions"
+        verbose_name = "Course About Profession Block"
+        verbose_name_plural = "Course About Professions Blocks"
+
+    def __str__(self):
+        return f"{self.name} - {self.course.name}"
+
+
+class CourseWhatLearnBlock(BaseModel):
+    """
+    Represents the skills or knowledge a student will learn from a course.
+    """
+
+    name = models.CharField(max_length=255)
+    description = models.TextField(
+        help_text="Iltimos list holatida qo'shing ma'lumotlarni"
+    )
+    sort = models.PositiveIntegerField(default=1)
+    course = models.ForeignKey(
+        Course, on_delete=models.CASCADE, related_name="what_learn"
+    )
+    icon = models.ImageField(upload_to=upload_to)
+
+    class Meta:
+        """Metaclass for the CourseWhatLearnBlock model."""
+
+        db_table = "course_what_learn"
+        verbose_name = "Course What Learn Block"
+        verbose_name_plural = "Course What Learn Blocks"
+
+    def __str__(self):
+        return f"{self.name} - {self.course.name}"

@@ -1,8 +1,11 @@
 """
-This module provides an API view to retrieve a list of active and publicly visible courses.
-It supports optional filtering by user's enrollment and leverages DRF Spectacular for schema extensions.
+This module provides an API view to retrieve a list of
+active and publicly visible courses.
+It supports optional filtering by user's enrollment and
+leverages DRF Spectacular for schema extensions.
 """
 
+from django_filters import rest_framework as filters
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
 from rest_framework import generics
 
@@ -11,9 +14,9 @@ from courses.models import Course, Topic
 from courses.serializers.site_serializers import (
     SCourseListSerializer,
     STopicListSerializer,
+    LCourseListSerializer,
+    LCourseDetailSerializer,
 )
-from django_filters import rest_framework as filters
-
 from shares.enums import VisibilityEnum
 from shares.schemas import COMMON_RESPONSES
 from users.permissions import GeneratePermissions
@@ -25,12 +28,14 @@ from users.permissions import GeneratePermissions
             OpenApiParameter(
                 name="is_myself",
                 type=bool,
-                description="Filter courses: True for user's courses, False or omitted for all courses",
+                description="Filter courses: True for user's courses, "
+                "False or omitted for all courses",
                 required=False,
             )
         ],
         responses={200: SCourseListSerializer},
-        description="Retrieve a list of courses. Optionally filter by the user's enrolled courses.",
+        description="Retrieve a list of courses. "
+        "Optionally filter by the user's enrolled courses.",
     )
 )
 class SCourseListView(GeneratePermissions, generics.ListAPIView):
@@ -60,3 +65,38 @@ class STopicListView(GeneratePermissions, generics.ListAPIView):
 
     def get_queryset(self):
         return Topic.objects.filter(course_id=self.kwargs.get("pk"))
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: LCourseListSerializer},
+        description="List all courses for landing page.",
+    )
+)
+class LCourseListView(generics.ListAPIView):
+    """API view to list all courses for landing page."""
+
+    queryset = Course.objects.filter(
+        visibility=VisibilityEnum.PUBLIC.value, is_active=True
+    )
+    serializer_class = LCourseListSerializer
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: LCourseDetailSerializer},
+        description="Retrieve a course for landing page.",
+    )
+)
+class LCourseDetailView(generics.RetrieveAPIView):
+    """API view to retrieve a course for landing page."""
+
+    queryset = Course.objects.filter(
+        visibility=VisibilityEnum.PUBLIC.value, is_active=True
+    )
+    serializer_class = LCourseDetailSerializer
+    lookup_field = "slug"
+    lookup_url_kwarg = "slug"
+
+    class Meta:
+        ordering = ["-created_at"]

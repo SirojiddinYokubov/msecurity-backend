@@ -16,6 +16,10 @@ from courses.models import (
     Discount,
     CompletedLesson,
     EnrolledCourse,
+    CourseAdvantageBlock,
+    CourseGoalBlock,
+    CourseAboutProfessionBlock,
+    CourseWhatLearnBlock,
     Promocode,
 )
 
@@ -174,3 +178,31 @@ class PromocodeAdmin(admin.ModelAdmin):
     list_display = ("id", "code", "percent")
     list_filter = ("created_at", "code")
     search_fields = ("code", "percent")
+
+
+@admin.register(CourseAdvantageBlock)
+class CourseAdvantageBlockAdmin(admin.ModelAdmin):
+    """Admin class for the CourseAdvantageBlock."""
+
+    list_display = ["id", "name", "course"]
+
+
+@admin.register(CourseGoalBlock)
+class CourseGoalBlockAdmin(admin.ModelAdmin):
+    """Admin class for the CourseGoalBlock."""
+
+    list_display = ["id", "name", "course"]
+
+
+@admin.register(CourseAboutProfessionBlock)
+class CourseAboutProfessionBlockAdmin(admin.ModelAdmin):
+    """Admin class for the CourseAboutProfessionBlock."""
+
+    list_display = ["id", "name", "course"]
+
+
+@admin.register(CourseWhatLearnBlock)
+class CourseWhatLearnBlockAdmin(admin.ModelAdmin):
+    """Admin class for the CourseWhatLearnBlock."""
+
+    list_display = ["id", "name", "course"]

@@ -2,6 +2,12 @@
 
 from rest_framework import serializers
 
+from courses.models import (
+    CourseAdvantageBlock,
+    CourseGoalBlock,
+    CourseAboutProfessionBlock,
+    CourseWhatLearnBlock,
+)
 from courses.serializers.base_serializers import (
     ModuleShortSerializer,
     ModuleSerializer,
@@ -10,6 +16,8 @@ from courses.serializers.base_serializers import (
     TopicShortSerializer,
     TopicSerializer,
     CourseShortSerializer,
+    CourseSerializer,
+    UserAvatarSerializer,
 )
 from users.serializers.base_serializers import UserShortSerializer
 
@@ -97,6 +105,8 @@ class SCourseListSerializer(CourseShortSerializer):
     progress = serializers.IntegerField(read_only=True, default=0)
 
     class Meta(CourseShortSerializer.Meta):
+        """Metaclass for Site Course"""
+
         model = CourseShortSerializer.Meta.model
         fields = CourseShortSerializer.Meta.fields + ["progress"]
 
@@ -107,3 +117,80 @@ class SCourseListSerializer(CourseShortSerializer):
         if hasattr(request, "user") and request.user.is_authenticated:
             data["progress"] = instance.get_progress(request.user)
         return data
+
+
+class LCourseListSerializer(CourseSerializer):
+    """
+    Serializer to calculate the completion percentage for the completed lessons.
+    """
+
+    mentors = UserAvatarSerializer(many=True)
+
+    class Meta(CourseSerializer.Meta):
+        """Metaclass for Site Course"""
+
+        model = CourseSerializer.Meta.model
+        fields = CourseSerializer.Meta.fields + ["mentors"]
+
+
+class LCourseAdvantageBlockSerializer(serializers.ModelSerializer):
+    """Serializer for Site Advantages"""
+
+    class Meta:
+        """Metaclass for Site Advantages"""
+
+        model = CourseAdvantageBlock
+        fields = ["id", "name", "icon", "description", "sort"]
+
+
+class LCourseGoalBlockSerializer(serializers.ModelSerializer):
+    """Serializer for Site Goal"""
+
+    class Meta:
+        """Metaclass for Site Goal"""
+
+        model = CourseGoalBlock
+        fields = ["id", "name", "description", "sort"]
+
+
+class LCourseAboutProfessionBlockSerializer(serializers.ModelSerializer):
+    """Serializer for Site Goal"""
+
+    class Meta:
+        """Metaclass for Site Goal"""
+
+        model = CourseAboutProfessionBlock
+        fields = ["id", "name", "description"]
+        depth = 1
+
+
+class LCourseWhatLearnBlockSerializer(serializers.ModelSerializer):
+    """Serializer for Site Goal"""
+
+    class Meta:
+        """Metaclass for Site Goal"""
+
+        model = CourseWhatLearnBlock
+        fields = ["id", "name", "icon", "description", "sort"]
+
+
+class LCourseDetailSerializer(LCourseListSerializer):
+    """Serializer for Site Course"""
+
+    advantages = LCourseAdvantageBlockSerializer(many=True)
+    goals = LCourseGoalBlockSerializer(many=True)
+    about_profession = LCourseAboutProfessionBlockSerializer(many=True)
+    what_learn = LCourseWhatLearnBlockSerializer(many=True)
+
+    class Meta(LCourseListSerializer.Meta):
+        """Metaclass for Site Course"""
+
+        model = LCourseListSerializer.Meta.model
+        fields = LCourseListSerializer.Meta.fields + [
+            "advantages",
+            "goals",
+            "about_profession",
+            "what_learn",
+            "promocodes",
+            "discounts",
+        ]
