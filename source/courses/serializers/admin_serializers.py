@@ -33,6 +33,8 @@ from courses.serializers.base_serializers import (
     DiscountShortSerializer,
     DiscountSerializer,
     EnrolledCourseSerializer,
+    PromocodeShortSerializer,
+    PromocodeSerializer,
 )
 from shares.enums import UserRoleEnum
 from users.models import User
@@ -409,3 +411,36 @@ class AEnrolledCourseSerializer(EnrolledCourseSerializer):
             "created_at",
             "updated_at",
         ]
+
+
+class APromocodeListSerializer(PromocodeShortSerializer):
+    """Serializer for the admin promocode model"""
+
+    class Meta(PromocodeShortSerializer.Meta):
+        """Metaclass for the admin promocode serializer"""
+
+        model = PromocodeShortSerializer.Meta.model
+        fields = PromocodeShortSerializer.Meta.fields
+
+
+class APromocodeDetailSerializer(PromocodeSerializer):
+    """Serializer for the admin promocode model"""
+
+    class Meta(PromocodeSerializer.Meta):
+        """Metaclass for the admin promocode serializer"""
+
+        model = PromocodeSerializer.Meta.model
+        fields = PromocodeSerializer.Meta.fields + [
+            "start_date",
+            "end_date",
+            "created_by",
+            "created_at",
+            "updated_at",
+            "is_active",
+        ]
+
+        read_only_fields = (
+            "created_by",
+            "created_at",
+            "updated_at",
+        )

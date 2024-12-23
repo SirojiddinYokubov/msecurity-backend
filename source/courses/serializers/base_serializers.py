@@ -19,6 +19,7 @@ from courses.models import (
     Plan,
     PlanFeature,
     Discount,
+    Promocode,
 )
 from users.models import SocialAccount, User
 from users.serializers.base_serializers import UserShortSerializer
@@ -364,3 +365,22 @@ class EnrolledCourseSerializer(serializers.ModelSerializer):
             "user",
         ]
         read_only_fields = ["id", "course", "user", "plan"]
+
+
+class PromocodeShortSerializer(serializers.ModelSerializer):
+    """This class will serialize the promocode data"""
+
+    class Meta:
+        """This class will serialize the promocode data"""
+
+        model = Promocode
+        fields = ["id", "code", "percent"]
+
+
+class PromocodeSerializer(PromocodeShortSerializer):
+    """This class will serialize the promocode data"""
+
+    class Meta(PromocodeShortSerializer.Meta):
+        """Metaclass to map serializer's fields with the model fields."""
+
+        fields = PromocodeShortSerializer.Meta.fields

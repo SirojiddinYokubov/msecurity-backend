@@ -16,6 +16,7 @@ from courses.models import (
     Discount,
     CompletedLesson,
     EnrolledCourse,
+    Promocode,
 )
 
 
@@ -164,3 +165,12 @@ class EnrolledCourseAdmin(admin.ModelAdmin):
     """Admin class for the EnrolledCourse."""
 
     list_display = ["id", "course", "user", "plan"]
+
+
+@admin.register(Promocode)
+class PromocodeAdmin(admin.ModelAdmin):
+    """Admin class for the Promocode."""
+
+    list_display = ("id", "code", "percent")
+    list_filter = ("created_at", "code")
+    search_fields = ("code", "percent")

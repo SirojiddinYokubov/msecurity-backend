@@ -9,7 +9,16 @@ from nested_multipart_parser.drf import DrfNestedParser
 from rest_framework import generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
-from courses.models import Module, Topic, CourseGroup, Plan, Lesson, Course, Discount
+from courses.models import (
+    Module,
+    Topic,
+    CourseGroup,
+    Plan,
+    Lesson,
+    Course,
+    Discount,
+    Promocode,
+)
 from courses.models import (
     Review,
     EnrolledCourse,
@@ -30,6 +39,8 @@ from courses.serializers.admin_serializers import (
     ADiscountListSerializer,
     AReviewSerializer,
     AEnrolledCourseSerializer,
+    APromocodeDetailSerializer,
+    APromocodeListSerializer,
 )
 from courses.serializers.base_serializers import (
     LessonShortSerializer,
@@ -465,4 +476,55 @@ class AEnrolledCourseRetrieveUpdateDestroyView(
 
     queryset = EnrolledCourse.objects.all()
     serializer_class = AEnrolledCourseSerializer
+    http_method_names = ["get", "patch", "delete"]
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: APromocodeListSerializer, **COMMON_RESPONSES},
+        description="This will return the list of promocodes",
+    ),
+    post=extend_schema(
+        responses={201: APromocodeDetailSerializer, **COMMON_RESPONSES},
+        description="This will create a new promocode",
+    ),
+)
+class APromocodeListCreateView(GeneratePermissions, generics.ListCreateAPIView):
+    """This view will return the list of promocodes for the admin user..."""
+
+    queryset = Promocode.objects.all()
+
+    def get_serializer_class(self):
+        """Get the serializer class"""
+        if self.request.method == "GET":
+            return APromocodeListSerializer
+        if self.request.method == "POST":
+            return APromocodeDetailSerializer
+        return super().get_serializer_class()
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: APromocodeDetailSerializer, **COMMON_RESPONSES},
+        description="This will return the promocode data",
+    ),
+    patch=extend_schema(
+        responses={200: APromocodeDetailSerializer, **COMMON_RESPONSES},
+        description="This will return the promocode data",
+    ),
+    delete=extend_schema(
+        responses={204: None, **COMMON_RESPONSES},
+        description="This will delete the promocode",
+    ),
+)
+class APromocodeRetrieveUpdateDestroyView(
+    GeneratePermissions, generics.RetrieveUpdateDestroyAPIView
+):
+    """This view will return the promocode data for the admin user."""
+
+    queryset = Promocode.objects.all()
+    serializer_class = APromocodeDetailSerializer
     http_method_names = ["get", "patch", "delete"]
