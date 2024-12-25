@@ -7,6 +7,8 @@ from courses.models import (
     CourseGoalBlock,
     CourseAboutProfessionBlock,
     CourseWhatLearnBlock,
+    Review,
+    EnrolledCourse,
 )
 from courses.serializers.base_serializers import (
     ModuleShortSerializer,
@@ -17,6 +19,7 @@ from courses.serializers.base_serializers import (
     TopicSerializer,
     CourseShortSerializer,
     UserAvatarSerializer,
+    ReviewSerializer,
 )
 from users.serializers.base_serializers import UserShortSerializer
 
@@ -171,3 +174,35 @@ class SCourseListSerializer(CourseShortSerializer):
         if hasattr(request, "user") and request.user.is_authenticated:
             return instance.get_progress(request.user)
         return 0
+
+
+class SReviewListSerializer(ReviewSerializer):
+    """Serializer for reviews in site part"""
+
+    class Meta(ReviewSerializer.Meta):
+        """Metaclass for Site Review"""
+
+        model = ReviewSerializer.Meta.model
+        fields = ReviewSerializer.Meta.fields + ["created_at"]
+
+    def validate_course(self, value):
+        """Method to validate the course"""
+        if Review.objects.filter(
+            course=value, user=self.context["request"].user
+        ).exists():
+            raise serializers.ValidationError("You have already reviewed this course.")
+        if not EnrolledCourse.objects.filter(
+            course=value, user=self.context["request"].user
+        ).exists():
+            raise serializers.ValidationError(
+                "You can't review a course you haven't enrolled in."
+            )
+        return value
+
+
+class SReviewStatsSerializer(serializers.Serializer):
+    """Serializer for reviews stats"""
+
+    course = CourseShortSerializer(source="*")
+    avg_rating = serializers.FloatField()
+    count = serializers.IntegerField()

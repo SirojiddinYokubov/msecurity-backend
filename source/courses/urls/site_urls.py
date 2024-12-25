@@ -12,6 +12,14 @@ urlpatterns = [
     ),
     path("topics/", site_views.STopicListView.as_view(), name="site_topic_list"),
     path("modules/", site_views.SModuleListView.as_view(), name="site_module_list"),
+    path(
+        "reviews/stats/",
+        site_views.SReviewStatsView.as_view(),
+        name="site_review_stats",
+    ),
+    path(
+        "reviews/", site_views.SReviewListCreateView.as_view(), name="site_review_list"
+    ),
     # path(
     #     "landing/",
     #     view=site_views.LCourseListView.as_view(),

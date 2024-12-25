@@ -5,16 +5,19 @@ It supports optional filtering by user's enrollment and
 leverages DRF Spectacular for schema extensions.
 """
 
+from django.db import models
 from django_filters import rest_framework as filters
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics
 
 from courses.filters import CourseFilter, TopicFilter, ModuleFilter
-from courses.models import Course, Topic, Module
+from courses.models import Course, Topic, Module, Review
 from courses.serializers.site_serializers import (
     SCourseListSerializer,
     STopicListSerializer,
     SModuleListSerializer,
+    SReviewListSerializer,
+    SReviewStatsSerializer,
 )
 from shares.enums import VisibilityEnum
 from shares.schemas import COMMON_RESPONSES
@@ -68,3 +71,51 @@ class SModuleListView(generics.ListAPIView):
     serializer_class = SModuleListSerializer
     filter_backends = [filters.DjangoFilterBackend]
     filterset_class = ModuleFilter
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: SReviewListSerializer(many=True), **COMMON_RESPONSES},
+        description="List all reviews for the site part.",
+    ),
+    post=extend_schema(
+        responses={201: SReviewListSerializer, **COMMON_RESPONSES},
+        description="Create a review for the site part.",
+    ),
+)
+class SReviewListCreateView(GeneratePermissions, generics.ListCreateAPIView):
+    """
+    API view for listing and creating reviews in the site part.
+    """
+
+    serializer_class = SReviewListSerializer
+    filter_backends = [filters.DjangoFilterBackend]
+    filterset_fields = ["course_id"]
+    queryset = Review.objects.filter(is_verified=True).order_by("-created_at")
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: SReviewStatsSerializer},
+        description="Retrieve the statistics of the reviews.",
+    )
+)
+class SReviewStatsView(GeneratePermissions, generics.ListAPIView):
+    """
+    API view to retrieve the statistics of the reviews.
+    """
+
+    serializer_class = SReviewStatsSerializer
+    queryset = Course.objects.filter(
+        is_active=True, visibility=VisibilityEnum.PUBLIC.value
+    ).annotate(
+        avg_rating=models.Avg(
+            "reviews__rating", filter=models.Q(reviews__is_verified=True), default=0
+        ),
+        count=models.Count("reviews", filter=models.Q(reviews__is_verified=True)),
+    )
+    filter_backends = [filters.DjangoFilterBackend]
+    filterset_class = CourseFilter

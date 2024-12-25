@@ -380,6 +380,13 @@ class Review(BaseModel):
         verbose_name = "Review"
         verbose_name_plural = "Reviews"
 
+        constraints = [
+            UniqueConstraint(
+                fields=["course", "user", "is_active"],
+                name="%(class)s_unique_course_user_is_active",
+            ),
+        ]
+
 
 class CompletedLesson(BaseModel):
     """Represents a completed lesson by a user."""

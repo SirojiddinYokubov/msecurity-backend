@@ -21,6 +21,7 @@ from courses.models import (
     CourseAboutProfessionBlock,
     CourseWhatLearnBlock,
     Promocode,
+    Review,
 )
 
 
@@ -206,3 +207,12 @@ class CourseWhatLearnBlockAdmin(admin.ModelAdmin):
     """Admin class for the CourseWhatLearnBlock."""
 
     list_display = ["id", "name", "course"]
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    """Admin class for the Review."""
+
+    list_display = ["id", "course", "user", "rating", "is_verified", "created_at"]
+    list_filter = ["course", "rating", "created_at", "is_verified"]
+    search_fields = ["course", "rating", "created_at"]
