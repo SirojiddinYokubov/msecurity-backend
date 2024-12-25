@@ -27,12 +27,12 @@ from users.models import User
 class CourseBaseModel(BaseModel):
     """
     Abstract base class for course-related models.
-    Provides common fields such as name, short_description,
+    Provides common fields such as name, description,
     long_description, slug, sort, and photo.
     """
 
     name = models.CharField(max_length=50)
-    short_description = models.CharField(max_length=150, null=True, blank=True)
+    description = models.CharField(max_length=150, null=True, blank=True)
     long_description = models.TextField(null=True, blank=True)
     slug = models.SlugField(max_length=255, blank=True, unique=True)
     sort = models.PositiveIntegerField(default=1)
@@ -79,6 +79,7 @@ class BaseLessonBlock(BaseModel):
         related_name="%(class)ss",
         limit_choices_to={"is_active": True},
     )
+    duration = models.PositiveSmallIntegerField(blank=True, default=0)
 
     class Meta:
         """Metaclass for the BaseLessonBlock model."""
@@ -126,12 +127,10 @@ class Course(CourseBaseModel):
         choices=DifficultyLevelEnum.choices(),
         default=DifficultyLevelEnum.BEGINNER.value,
     )
-    duration = models.PositiveSmallIntegerField(
-        null=True, blank=True, help_text="Kurs qancha vaqt davom etishi"
-    )
     plans = models.ManyToManyField("Plan", related_name="course", blank=True)
     discounts = models.ManyToManyField("Discount", related_name="courses", blank=True)
     promocodes = models.ManyToManyField("Promocode", related_name="courses", blank=True)
+    is_free = models.BooleanField(default=False)
 
     class Meta:
         """Metaclass for the Course model."""
@@ -164,7 +163,13 @@ class Course(CourseBaseModel):
 
     @property
     def lessons_count(self):
+        """Get the total number of lessons in the course"""
         return Lesson.objects.filter(module__course__id=self.id, is_active=True).count()
+
+    @property
+    def duration(self):
+        """Get the total duration of the course"""
+        return sum(module.duration for module in self.modules.all())
 
 
 class Module(CourseBaseModel):
@@ -177,9 +182,6 @@ class Module(CourseBaseModel):
         max_length=20,
         choices=DifficultyLevelEnum.choices(),
         default=DifficultyLevelEnum.BEGINNER.value,
-    )
-    duration = models.PositiveSmallIntegerField(
-        null=True, blank=True, help_text="Modul qancha vaqt davom etishi"
     )
 
     class Meta:
@@ -194,7 +196,13 @@ class Module(CourseBaseModel):
 
     @property
     def lessons_count(self):
+        """Get the total number of lessons in the module"""
         return self.lessons.filter(is_active=True).count()
+
+    @property
+    def duration(self):
+        """Get the total duration of the module"""
+        return sum(lesson.duration for lesson in self.lessons.all())
 
 
 class Lesson(CourseBaseModel):
@@ -203,11 +211,6 @@ class Lesson(CourseBaseModel):
     """
 
     module = models.ForeignKey(Module, on_delete=models.CASCADE, related_name="lessons")
-    duration = models.PositiveIntegerField(
-        null=True,
-        blank=True,
-        help_text="Dars qancha vaqt davom etishi",
-    )
     is_free = models.BooleanField(
         default=False, help_text="Bunga true qilingan bo'lsa, ushbu dars bepul degani"
     )
@@ -220,7 +223,7 @@ class Lesson(CourseBaseModel):
         choices=DifficultyLevelEnum.choices(),
         default=DifficultyLevelEnum.BEGINNER.value,
     )
-    is_required = models.BooleanField(default=True)
+    is_practical = models.BooleanField(default=False)
 
     class Meta:
         """Metaclass for the Lesson model."""
@@ -231,6 +234,17 @@ class Lesson(CourseBaseModel):
 
     def __str__(self):
         return f"{self.module.name}: {self.name}"
+
+    def duration(self):
+        """Get the duration of the lesson"""
+        return sum(
+            block.duration
+            for block in (
+                *self.videoblocks.all(),
+                *self.textblocks.all(),
+                *self.fileblocks.all(),
+            )
+        )
 
 
 class Topic(CourseBaseModel):
@@ -275,7 +289,13 @@ class Topic(CourseBaseModel):
 
     @property
     def lessons_count(self):
+        """Get the total number of lessons in the topic"""
         return Lesson.objects.filter(module__topics__id=self.id, is_active=True).count()
+
+    @property
+    def duration(self):
+        """Get the total duration of the topic"""
+        return sum(module.duration for module in self.modules.all())
 
 
 class VideoBlock(BaseLessonBlock):
@@ -319,6 +339,7 @@ class FileBlock(BaseLessonBlock):
     Represents a file block within a lesson.
     """
 
+    name = models.CharField(max_length=255)
     file = models.FileField(upload_to=upload_to)
 
     class Meta:
@@ -329,7 +350,7 @@ class FileBlock(BaseLessonBlock):
         verbose_name_plural = "File Blocks"
 
     def __str__(self):
-        return f"{self.lesson.name}: {self.file.name}"
+        return f"{self.lesson.name}: {self.name}"
 
 
 class Review(BaseModel):

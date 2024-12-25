@@ -227,8 +227,8 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,  # this required for upload file
     "SCHEMA_PATH_PREFIX": r"/api/(admin|site)",
     "SERVERS": [
-        {"url": "/api/admin", "description": "Admin API"},
         {"url": "/api/site", "description": "Site API"},
+        {"url": "/api/admin", "description": "Admin API"},
     ],
 }
 

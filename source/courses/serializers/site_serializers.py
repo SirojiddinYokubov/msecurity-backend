@@ -16,7 +16,6 @@ from courses.serializers.base_serializers import (
     TopicShortSerializer,
     TopicSerializer,
     CourseShortSerializer,
-    CourseSerializer,
     UserAvatarSerializer,
 )
 from users.serializers.base_serializers import UserShortSerializer
@@ -81,13 +80,12 @@ class STopicListSerializer(TopicShortSerializer):
             "lessons_count",
         ]
 
-    def to_representation(self, instance):
-        """Method to represent the data"""
-        data = super().to_representation(instance)
+    def get_progress(self, instance):
+        """Calculate progress for the authenticated user."""
         request = self.context.get("request")
         if hasattr(request, "user") and request.user.is_authenticated:
-            data["progress"] = instance.get_progress(request.user)
-        return data
+            return instance.get_progress(request.user)
+        return 0
 
 
 class STopicDetailSerializer(TopicSerializer):
@@ -100,42 +98,7 @@ class STopicDetailSerializer(TopicSerializer):
         fields = TopicSerializer.Meta.fields
 
 
-class SCourseListSerializer(CourseShortSerializer):
-    """
-    Serializer to calculate the completion percentage for the completed lessons.
-    """
-
-    progress = serializers.SerializerMethodField()
-
-    class Meta(CourseShortSerializer.Meta):
-        """Metaclass for Site Course"""
-
-        model = CourseShortSerializer.Meta.model
-        fields = CourseShortSerializer.Meta.fields + ["progress", "lessons_count"]
-
-    def get_progress(self, instance):
-        """Calculate progress for the authenticated user."""
-        request = self.context.get("request")
-        if hasattr(request, "user") and request.user.is_authenticated:
-            return instance.get_progress(request.user)
-        return 0
-
-
-class LCourseListSerializer(CourseSerializer):
-    """
-    Serializer to calculate the completion percentage for the completed lessons.
-    """
-
-    mentors = UserAvatarSerializer(many=True)
-
-    class Meta(CourseSerializer.Meta):
-        """Metaclass for Site Course"""
-
-        model = CourseSerializer.Meta.model
-        fields = CourseSerializer.Meta.fields + ["mentors"]
-
-
-class LCourseAdvantageBlockSerializer(serializers.ModelSerializer):
+class SCourseAdvantageBlockSerializer(serializers.ModelSerializer):
     """Serializer for Site Advantages"""
 
     class Meta:
@@ -145,7 +108,7 @@ class LCourseAdvantageBlockSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "icon", "description", "sort"]
 
 
-class LCourseGoalBlockSerializer(serializers.ModelSerializer):
+class SCourseGoalBlockSerializer(serializers.ModelSerializer):
     """Serializer for Site Goal"""
 
     class Meta:
@@ -155,7 +118,7 @@ class LCourseGoalBlockSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "description", "sort"]
 
 
-class LCourseAboutProfessionBlockSerializer(serializers.ModelSerializer):
+class SCourseAboutProfessionBlockSerializer(serializers.ModelSerializer):
     """Serializer for Site Goal"""
 
     class Meta:
@@ -166,7 +129,7 @@ class LCourseAboutProfessionBlockSerializer(serializers.ModelSerializer):
         depth = 1
 
 
-class LCourseWhatLearnBlockSerializer(serializers.ModelSerializer):
+class SCourseWhatLearnBlockSerializer(serializers.ModelSerializer):
     """Serializer for Site Goal"""
 
     class Meta:
@@ -176,23 +139,35 @@ class LCourseWhatLearnBlockSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "icon", "description", "sort"]
 
 
-class LCourseDetailSerializer(LCourseListSerializer):
-    """Serializer for Site Course"""
+class SCourseListSerializer(CourseShortSerializer):
+    """
+    Serializer to calculate the completion percentage for the completed lessons.
+    """
 
-    advantages = LCourseAdvantageBlockSerializer(many=True)
-    goals = LCourseGoalBlockSerializer(many=True)
-    about_profession = LCourseAboutProfessionBlockSerializer(many=True)
-    what_learn = LCourseWhatLearnBlockSerializer(many=True)
+    progress = serializers.SerializerMethodField()
+    mentors = UserAvatarSerializer(many=True)
+    advantages = SCourseAdvantageBlockSerializer(many=True)
+    goals = SCourseGoalBlockSerializer(many=True)
+    about_profession = SCourseAboutProfessionBlockSerializer(many=True)
+    what_learn = SCourseWhatLearnBlockSerializer(many=True)
 
-    class Meta(LCourseListSerializer.Meta):
+    class Meta(CourseShortSerializer.Meta):
         """Metaclass for Site Course"""
 
-        model = LCourseListSerializer.Meta.model
-        fields = LCourseListSerializer.Meta.fields + [
+        model = CourseShortSerializer.Meta.model
+        fields = CourseShortSerializer.Meta.fields + [
+            "progress",
+            "lessons_count",
+            "mentors",
             "advantages",
             "goals",
             "about_profession",
             "what_learn",
-            "promocodes",
-            "discounts",
         ]
+
+    def get_progress(self, instance):
+        """Calculate progress for the authenticated user."""
+        request = self.context.get("request")
+        if hasattr(request, "user") and request.user.is_authenticated:
+            return instance.get_progress(request.user)
+        return 0

@@ -11,11 +11,12 @@ from shares.exceptions import CustomAPIException
 
 class CourseFilter(filters.FilterSet):
     """
-    FilterSet for Course model to filter by user's courses using `is_myself`.
+    FilterSet for Course model.
     """
 
-    is_myself = filters.BooleanFilter(
-        method="filter_is_myself", label="Filter by user's courses"
+    is_enrolled = filters.BooleanFilter(
+        method="filter_is_enrolled",
+        label="Filter by user's courses. If true, user must be authenticated.",
     )
     course_id = filters.ModelMultipleChoiceFilter(
         queryset=Course.objects.all(),
@@ -23,17 +24,25 @@ class CourseFilter(filters.FilterSet):
         to_field_name="id",
         label="Filter by course ID",
     )
+    course_slug = filters.ModelMultipleChoiceFilter(
+        queryset=Course.objects.all(),
+        field_name="slug",
+        to_field_name="slug",
+        label="Filter by course slug",
+    )
 
     class Meta:
         """Meta class for the CourseFilter test_course_list_data."""
 
         model = Course
-        fields = ["is_myself", "course_id"]
+        fields = ["is_enrolled", "course_id"]
 
-    def filter_is_myself(self, queryset, name, value):
+    def filter_is_enrolled(self, queryset, name, value):
         """Filter courses based on the logged-in user's enrollment."""
 
-        if value and not self.request.user.is_authenticated:
+        if value:
+            if self.request.user.is_authenticated:
+                return queryset.filter(enrolled_courses__user=self.request.user)
             raise CustomAPIException(
                 status_code=401,
                 detail="Authentication failed",
@@ -64,6 +73,8 @@ class TopicFilter(filters.FilterSet):
 
 
 class ModuleFilter(filters.FilterSet):
+    """FilterSet for Module model to filter by course, topic, and module IDs."""
+
     course_id = filters.ModelMultipleChoiceFilter(
         queryset=Course.objects.all(),
         field_name="course__id",

@@ -38,6 +38,7 @@ class ModuleShortSerializer(serializers.ModelSerializer):
             "sort",
             "slug",
         ]
+        read_only_fields = ["id"]
 
 
 class ModuleSerializer(ModuleShortSerializer):
@@ -49,18 +50,17 @@ class ModuleSerializer(ModuleShortSerializer):
         """Metaclass to map serializer's fields with the model fields.'"""
 
         fields = ModuleShortSerializer.Meta.fields + [
-            "short_description",
+            "description",
             "long_description",
             "photo",
             "level",
             "course",
+            "duration",
         ]
 
 
 class LessonShortSerializer(serializers.ModelSerializer):
     """This class will serialize the lesson data"""
-
-    slug = serializers.SlugField(required=False, allow_blank=True)
 
     class Meta:
         """Metaclass to map serializer's fields with the model fields.'"""
@@ -81,11 +81,7 @@ class VideoBlockSerializer(serializers.ModelSerializer):
         """Metaclass to map serializer's fields with the model fields."""
 
         model = VideoBlock
-        fields = [
-            "id",
-            "video_id",
-            "sort",
-        ]
+        fields = ["id", "video_id", "sort", "duration"]
 
 
 class TextBlockSerializer(serializers.ModelSerializer):
@@ -95,11 +91,7 @@ class TextBlockSerializer(serializers.ModelSerializer):
         """Metaclass to map serializer's fields with the model fields.'"""
 
         model = TextBlock
-        fields = [
-            "id",
-            "content",
-            "sort",
-        ]
+        fields = ["id", "content", "sort", "duration"]
 
 
 class FileBlockSerializer(serializers.ModelSerializer):
@@ -109,11 +101,7 @@ class FileBlockSerializer(serializers.ModelSerializer):
         """Metaclass to map serializer's fields with the model fields.'"""
 
         model = FileBlock
-        fields = [
-            "id",
-            "file",
-            "sort",
-        ]
+        fields = ["id", "file", "sort", "duration"]
 
 
 class LessonSerializer(WritableNestedModelSerializer, LessonShortSerializer):
@@ -131,8 +119,9 @@ class LessonSerializer(WritableNestedModelSerializer, LessonShortSerializer):
         fields = LessonShortSerializer.Meta.fields + [
             "module",
             "is_free",
+            "is_practical",
             "level",
-            "short_description",
+            "description",
             "long_description",
             "photo",
             "duration",
@@ -166,9 +155,10 @@ class TopicSerializer(TopicShortSerializer):
         """Metaclass to map serializer's fields with the model fields."""
 
         fields = TopicShortSerializer.Meta.fields + [
-            "short_description",
+            "description",
             "long_description",
             "photo",
+            "duration",
         ]
 
 
@@ -275,9 +265,10 @@ class CourseSerializer(CourseShortSerializer):
     class Meta(CourseShortSerializer.Meta):
         model = CourseShortSerializer.Meta.model
         fields = CourseShortSerializer.Meta.fields + [
-            "short_description",
+            "description",
             "long_description",
             "photo",
+            "duration",
         ]
 
 
@@ -306,7 +297,7 @@ class CourseBaseSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "name",
-            "short_description",
+            "description",
             "long_description",
             "slug",
             "sort",

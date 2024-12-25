@@ -14,8 +14,6 @@ from courses.models import Course, Topic, Module
 from courses.serializers.site_serializers import (
     SCourseListSerializer,
     STopicListSerializer,
-    LCourseListSerializer,
-    LCourseDetailSerializer,
     SModuleListSerializer,
 )
 from shares.enums import VisibilityEnum
@@ -55,41 +53,6 @@ class STopicListView(GeneratePermissions, generics.ListAPIView):
     serializer_class = STopicListSerializer
     filter_backends = [filters.DjangoFilterBackend]
     filterset_class = TopicFilter
-
-
-@extend_schema_view(
-    get=extend_schema(
-        responses={200: LCourseListSerializer, **COMMON_RESPONSES},
-        description="List all courses for landing page.",
-    )
-)
-class LCourseListView(generics.ListAPIView):
-    """API view to list all courses for landing page."""
-
-    queryset = Course.objects.filter(
-        visibility=VisibilityEnum.PUBLIC.value, is_active=True
-    )
-    serializer_class = LCourseListSerializer
-
-
-@extend_schema_view(
-    get=extend_schema(
-        responses={200: LCourseDetailSerializer, **COMMON_RESPONSES},
-        description="Retrieve a course for landing page.",
-    )
-)
-class LCourseDetailView(generics.RetrieveAPIView):
-    """API view to retrieve a course for landing page."""
-
-    queryset = Course.objects.filter(
-        visibility=VisibilityEnum.PUBLIC.value, is_active=True
-    )
-    serializer_class = LCourseDetailSerializer
-    lookup_field = "slug"
-    lookup_url_kwarg = "slug"
-
-    class Meta:
-        ordering = ["-created_at"]
 
 
 @extend_schema_view(

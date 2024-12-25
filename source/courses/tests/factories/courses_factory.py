@@ -48,7 +48,7 @@ class ModuleFactory(factory.django.DjangoModelFactory):
     level = factory.Faker("random_element", elements=DifficultyLevelEnum.values())
     course = factory.SubFactory(CourseFactory)
     sort = factory.Faker("random_int")
-    short_description = factory.Faker("text", max_nb_chars=100)
+    description = factory.Faker("text", max_nb_chars=100)
     long_description = factory.Faker("text", max_nb_chars=100)
     photo = factory.django.ImageField()
 
@@ -66,7 +66,7 @@ class LessonFactory(factory.django.DjangoModelFactory):
     module = factory.SubFactory(ModuleFactory)
     sort = factory.Faker("random_int")
     is_free = False
-    short_description = factory.Faker("text", max_nb_chars=100)
+    description = factory.Faker("text", max_nb_chars=100)
     long_description = factory.Faker("text", max_nb_chars=100)
     photo = factory.django.ImageField()
 
@@ -81,7 +81,7 @@ class TopicFactory(factory.django.DjangoModelFactory):
 
     name = factory.Faker("word")
     sort = factory.Faker("random_int")
-    short_description = factory.Faker("text", max_nb_chars=100)
+    description = factory.Faker("text", max_nb_chars=100)
     long_description = factory.Faker("text", max_nb_chars=100)
     photo = factory.django.ImageField()
     modules = factory.SubFactory(ModuleFactory)
