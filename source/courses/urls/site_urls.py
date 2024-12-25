@@ -10,7 +10,8 @@ urlpatterns = [
         view=site_views.SCourseListView.as_view(),
         name="site_course_list",
     ),
-    path("<int:pk>/topics/", site_views.STopicListView.as_view(), name="topic_list"),
+    path("topics/", site_views.STopicListView.as_view(), name="site_topic_list"),
+    path("modules/", site_views.SModuleListView.as_view(), name="site_module_list"),
     path(
         "landing/",
         view=site_views.LCourseListView.as_view(),

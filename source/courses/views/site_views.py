@@ -6,16 +6,17 @@ leverages DRF Spectacular for schema extensions.
 """
 
 from django_filters import rest_framework as filters
-from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics
 
-from courses.filters import CourseFilter
-from courses.models import Course, Topic
+from courses.filters import CourseFilter, TopicFilter, ModuleFilter
+from courses.models import Course, Topic, Module
 from courses.serializers.site_serializers import (
     SCourseListSerializer,
     STopicListSerializer,
     LCourseListSerializer,
     LCourseDetailSerializer,
+    SModuleListSerializer,
 )
 from shares.enums import VisibilityEnum
 from shares.schemas import COMMON_RESPONSES
@@ -24,21 +25,12 @@ from users.permissions import GeneratePermissions
 
 @extend_schema_view(
     get=extend_schema(
-        parameters=[
-            OpenApiParameter(
-                name="is_myself",
-                type=bool,
-                description="Filter courses: True for user's courses, "
-                "False or omitted for all courses",
-                required=False,
-            )
-        ],
-        responses={200: SCourseListSerializer},
+        responses={200: SCourseListSerializer, **COMMON_RESPONSES},
         description="Retrieve a list of courses. "
         "Optionally filter by the user's enrolled courses.",
     )
 )
-class SCourseListView(GeneratePermissions, generics.ListAPIView):
+class SCourseListView(generics.ListAPIView):
     """
     API view to list courses with optional filtering by user's enrollment.
     """
@@ -52,24 +44,22 @@ class SCourseListView(GeneratePermissions, generics.ListAPIView):
 
 
 @extend_schema_view(
-    get=extend_schema(
-        responses={200: STopicListSerializer(many=True), **COMMON_RESPONSES}
-    )
+    get=extend_schema(responses={200: STopicListSerializer, **COMMON_RESPONSES})
 )
 class STopicListView(GeneratePermissions, generics.ListAPIView):
     """
     This view is used to list all the topics.
     """
 
+    queryset = Topic.objects.filter(is_active=True)
     serializer_class = STopicListSerializer
-
-    def get_queryset(self):
-        return Topic.objects.filter(course_id=self.kwargs.get("pk"))
+    filter_backends = [filters.DjangoFilterBackend]
+    filterset_class = TopicFilter
 
 
 @extend_schema_view(
     get=extend_schema(
-        responses={200: LCourseListSerializer},
+        responses={200: LCourseListSerializer, **COMMON_RESPONSES},
         description="List all courses for landing page.",
     )
 )
@@ -84,7 +74,7 @@ class LCourseListView(generics.ListAPIView):
 
 @extend_schema_view(
     get=extend_schema(
-        responses={200: LCourseDetailSerializer},
+        responses={200: LCourseDetailSerializer, **COMMON_RESPONSES},
         description="Retrieve a course for landing page.",
     )
 )
@@ -100,3 +90,18 @@ class LCourseDetailView(generics.RetrieveAPIView):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: SModuleListSerializer, **COMMON_RESPONSES},
+        description="List all modules for a course.",
+    )
+)
+class SModuleListView(generics.ListAPIView):
+    """API view to list all modules for a course."""
+
+    queryset = Module.objects.filter(is_active=True)
+    serializer_class = SModuleListSerializer
+    filter_backends = [filters.DjangoFilterBackend]
+    filterset_class = ModuleFilter

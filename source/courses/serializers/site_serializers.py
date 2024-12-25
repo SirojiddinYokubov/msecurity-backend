@@ -25,11 +25,13 @@ from users.serializers.base_serializers import UserShortSerializer
 class SModuleListSerializer(ModuleShortSerializer):
     """Serializer for Site Module"""
 
+    lessons = LessonShortSerializer(many=True, read_only=True)
+
     class Meta(ModuleShortSerializer.Meta):
         """Meta class for Site Module"""
 
         model = ModuleShortSerializer.Meta.model
-        fields = ModuleShortSerializer.Meta.fields
+        fields = ModuleShortSerializer.Meta.fields + ["lessons", "lessons_count"]
 
 
 class SModuleDetailSerializer(ModuleSerializer):
@@ -76,6 +78,7 @@ class STopicListSerializer(TopicShortSerializer):
             "photo",
             "mentors",
             "progress",
+            "lessons_count",
         ]
 
     def to_representation(self, instance):
@@ -102,21 +105,20 @@ class SCourseListSerializer(CourseShortSerializer):
     Serializer to calculate the completion percentage for the completed lessons.
     """
 
-    progress = serializers.IntegerField(read_only=True, default=0)
+    progress = serializers.SerializerMethodField()
 
     class Meta(CourseShortSerializer.Meta):
         """Metaclass for Site Course"""
 
         model = CourseShortSerializer.Meta.model
-        fields = CourseShortSerializer.Meta.fields + ["progress"]
+        fields = CourseShortSerializer.Meta.fields + ["progress", "lessons_count"]
 
-    def to_representation(self, instance):
-        """Method to represent the data"""
-        data = super().to_representation(instance)
+    def get_progress(self, instance):
+        """Calculate progress for the authenticated user."""
         request = self.context.get("request")
         if hasattr(request, "user") and request.user.is_authenticated:
-            data["progress"] = instance.get_progress(request.user)
-        return data
+            return instance.get_progress(request.user)
+        return 0
 
 
 class LCourseListSerializer(CourseSerializer):

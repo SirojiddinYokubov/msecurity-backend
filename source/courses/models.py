@@ -162,6 +162,10 @@ class Course(CourseBaseModel):
         except ZeroDivisionError:
             return 0
 
+    @property
+    def lessons_count(self):
+        return Lesson.objects.filter(module__course__id=self.id, is_active=True).count()
+
 
 class Module(CourseBaseModel):
     """
@@ -187,6 +191,10 @@ class Module(CourseBaseModel):
 
     def __str__(self):
         return f"{self.course.name}: {self.name}"
+
+    @property
+    def lessons_count(self):
+        return self.lessons.filter(is_active=True).count()
 
 
 class Lesson(CourseBaseModel):
@@ -264,6 +272,10 @@ class Topic(CourseBaseModel):
             return round((completed_lessons_count / lessons_count) * 100, 2)
         except ZeroDivisionError:
             return 0
+
+    @property
+    def lessons_count(self):
+        return Lesson.objects.filter(module__topics__id=self.id, is_active=True).count()
 
 
 class VideoBlock(BaseLessonBlock):

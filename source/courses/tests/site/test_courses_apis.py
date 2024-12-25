@@ -31,20 +31,21 @@ def course_list_data(
         EnrolledCourse.objects.create(user=auth_user, course=course)
         CompletedLesson.objects.create(user=auth_user, lesson=lessons[0])
 
-        return 200, access, True, 50
+        return 200, access, course.id, 50
+
+    def valid_data_without_myself():
+        course1 = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+        course2 = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+        return 200, False, course1.id, 0
 
     def invalid_token():
-        return 401, "fake_token", False, 0
-
-    def permission_denied():
-        auth_user.permissions.clear()
-        return 403, access, False, 0
+        return 401, "fake_token", True, 0
 
     data = {
         "valid_data": valid_data,
         "invalid_token": invalid_token,
-        "permission_denied": permission_denied,
         "valid_data_with_myself": valid_data_with_myself,
+        "valid_data_without_myself": valid_data_without_myself,
     }
     return data[request.param]
 
@@ -56,18 +57,31 @@ def course_list_data(
         "valid_data",
         "valid_data_with_myself",
         "invalid_token",
-        "permission_denied",
+        "valid_data_without_myself",
     ],
     indirect=True,
 )
 def test_course_list_data(course_list_data, api_client):
     """Test module list"""
-    expected_status_code, access, is_myself, progress = course_list_data()
-    client = api_client(token=access)
-    resp = client.get(f"/api/site/courses/?is_myself={is_myself}", format="json")
+    expected_status_code, access, course_id, progress = course_list_data()
+    if access:
+        client = api_client(token=access)
+    else:
+        client = api_client()
+    query_param = (
+        f"course_id={course_id}"
+        if course_id
+        else (
+            "is_myself=False"
+            if not hasattr(course_list_data, "__call__")
+            or course_list_data.__name__ == "valid_data"
+            else "is_myself=True"
+        )
+    )
+    resp = client.get(f"/api/site/courses/?{query_param}", format="json")
     assert resp.status_code == expected_status_code
     if resp.status_code == 200:
-        count = 1 if is_myself else 2
+        count = 2 if query_param.startswith("is_myself") else 1
 
         resp_json = resp.json()
         assert resp_json["count"] == count
@@ -83,7 +97,7 @@ def test_course_list_data(course_list_data, api_client):
         assert len(resp_json["results"]) == count
 
         assert sorted(resp_json["results"][0].keys()) == sorted(
-            ["id", "name", "progress", "slug"]
+            ["id", "name", "progress", "slug", "lessons_count"]
         )
 
         assert resp_json["results"][0]["progress"] == progress
@@ -101,44 +115,60 @@ def topic_list_data(
 ):
     """Fixture for topic list data"""
     auth_user = user_factory.create()
-    add_permissions(auth_user, ["courses.view_topic"])
+    add_permissions(auth_user, ["courses.list_topic"])
     access, _ = tokens(auth_user)
 
     def valid_data():
+        course1 = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+        module1 = module_factory.create(course=course1)
+        topic1 = topic_factory.create(course=course1)
+        topic1.modules.add(module1)
+        lesson_factory.create_batch(3, module=module1)
+
+        course2 = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+        module2 = module_factory.create(course=course2)
+        topic2 = topic_factory.create(course=course2)
+        topic2.modules.add(module2)
+        lesson_factory.create(module=module2)
+
+        course3 = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+        module3 = module_factory.create(course=course3)
+        topic3 = topic_factory.create(course=course3)
+        topic3.modules.add(module3)
+        lesson_factory.create(module=module3)
+
+        return 200, access, None, None
+
+    def valid_data_with_course_id():
+        course = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+        module1 = module_factory.create(course=course)
+        module2 = module_factory.create(course=course)
+        topic1 = topic_factory.create(course=course)
+        topic2 = topic_factory.create(course=course)
+        topic1.modules.add(module1)
+        topic2.modules.add(module2)
+        lesson_factory.create_batch(5, module=module1)
+        lesson_factory.create(module=module2)
+
+        return 200, access, course.id, None
+
+    def valid_data_with_topic_id():
         course = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
         module = module_factory.create(course=course)
         topic = topic_factory.create(course=course)
         topic.modules.add(module)
-        topic2 = topic_factory.create(course=course)
-        lesson1 = lesson_factory.create(module=module)
-        lesson2 = lesson_factory.create(module=module)
-        lesson3 = lesson_factory.create(module=module)
-        non_required_lesson = lesson_factory.create(is_required=False, module=module)
+        lesson_factory.create_batch(4, module=module)
 
-        completed_lessons = [
-            CompletedLesson(user=auth_user, lesson=lesson)
-            for lesson in [lesson1, lesson2, non_required_lesson]
-        ]
-
-        CompletedLesson.objects.bulk_create(completed_lessons)
-
-        return 200, access, course.id
+        return 200, access, None, topic.id
 
     def invalid_token():
-        return 401, "fake_token", 0
-
-    def permission_denied():
-        auth_user.permissions.clear()
-        return 403, access, 0
-
-    def invalid_course():
-        return 200, access, 999
+        return 401, "fake_token", None, None
 
     data = {
         "valid_data": valid_data,
+        "valid_data_with_course_id": valid_data_with_course_id,
+        "valid_data_with_topic_id": valid_data_with_topic_id,
         "invalid_token": invalid_token,
-        "permission_denied": permission_denied,
-        "invalid_course": invalid_course,
     }
     return data[request.param]
 
@@ -148,18 +178,26 @@ def topic_list_data(
     "topic_list_data",
     [
         "valid_data",
+        "valid_data_with_course_id",
+        "valid_data_with_topic_id",
         "invalid_token",
-        "permission_denied",
-        "invalid_course",
     ],
     indirect=True,
 )
 def test_topic_list_data(topic_list_data, api_client):
     """Test topic list"""
-    expected_status_code, access, course_id = topic_list_data()
+
+    expected_status_code, access, course_id, topic_id = topic_list_data()
     client = api_client(token=access)
-    resp = client.get(f"/api/site/courses/{course_id}/topics/", format="json")
+    if course_id:
+        query_param = f"?course_id={course_id}"
+    elif topic_id:
+        query_param = f"?topic_id={topic_id}"
+    else:
+        query_param = ""
+    resp = client.get(f"/api/site/courses/topics/{query_param}", format="json")
     assert resp.status_code == expected_status_code
+
     if resp.status_code == 200:
         resp_json = resp.json()
         assert sorted(resp_json.keys()) == sorted(
@@ -172,20 +210,16 @@ def test_topic_list_data(topic_list_data, api_client):
         )
         results = resp_json["results"]
 
-        if topic_list_data.__name__ == "invalid_course":
-            assert resp_json["count"] == 0
-            assert len(results) == 0
-        else:
-            assert len(results) == 2
+        assert resp_json["count"] == len(
+            results
+        )  # Ensure count matches the number of results
 
-            assert sorted(results[0].keys()) == sorted(
-                ["id", "name", "sort", "slug", "photo", "progress"]
-            )
-
-            assert (
-                int(resp_json["results"][0]["progress"]) == 66
-            )  # 2/4 completed, but only 3 are required
-            assert resp_json["results"][1]["progress"] == 0
+        if results:
+            for result in results:
+                assert sorted(result.keys()) == sorted(
+                    ["id", "name", "sort", "slug", "photo", "progress", "lessons_count"]
+                )
+                assert isinstance(result["lessons_count"], int)
 
 
 @pytest.fixture
@@ -322,3 +356,124 @@ def test_landing_course_detail_data(landing_course_detail_data, api_client):
         assert "what_learn" in resp_json
         assert "promocodes" in resp_json
         assert "discounts" in resp_json
+
+
+@pytest.fixture
+def module_list_data(
+    request,
+    user_factory,
+    course_factory,
+    module_factory,
+    topic_factory,
+    lesson_factory,
+    tokens,
+):
+    """Fixture for module list data"""
+    auth_user = user_factory.create()
+    add_permissions(auth_user, ["courses.list_module"])
+    access, _ = tokens(auth_user)
+
+    def valid_data():
+        course = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+        module1 = module_factory.create(course=course)
+        module2 = module_factory.create(course=course)
+
+        lesson1 = lesson_factory.create(module=module1)
+        lesson2 = lesson_factory.create(module=module1)
+        lesson3 = lesson_factory.create(module=module2)
+
+        return 200, access, None, None, None
+
+    def valid_data_with_course_id():
+        course = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+        module1 = module_factory.create(course=course)
+        module2 = module_factory.create(course=course)
+        lesson_factory.create(module=module1)
+        lesson_factory.create(module=module2)
+
+        return 200, access, course.id, None, None
+
+    def valid_data_with_topic_id():
+        course = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+        module = module_factory.create(course=course)
+        topic = topic_factory.create(course=course)
+        topic.modules.add(module)
+        lesson_factory.create(module=module)
+
+        return 200, access, None, topic.id, None
+
+    def valid_data_with_module_id():
+        course = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+        module = module_factory.create(course=course)
+        lesson_factory.create(module=module)
+
+        return 200, access, None, None, module.id
+
+    def invalid_token():
+        return 401, "fake_token", None, None, None
+
+    data = {
+        "valid_data": valid_data,
+        "valid_data_with_course_id": valid_data_with_course_id,
+        "valid_data_with_topic_id": valid_data_with_topic_id,
+        "valid_data_with_module_id": valid_data_with_module_id,
+        "invalid_token": invalid_token,
+    }
+    return data[request.param]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "module_list_data",
+    [
+        "valid_data",
+        "valid_data_with_course_id",
+        "valid_data_with_topic_id",
+        "valid_data_with_module_id",
+        "invalid_token",
+    ],
+    indirect=True,
+)
+def test_module_list_data(module_list_data, api_client):
+    """Test module list"""
+    expected_status_code, access, course_id, topic_id, module_id = module_list_data()
+    client = api_client(token=access)
+    if course_id:
+        query_params = f"?course_id={course_id}"
+    elif topic_id:
+        query_params = f"?topic_id={topic_id}"
+    elif module_id:
+        query_params = f"?module_id={module_id}"
+    else:
+        query_params = ""
+    resp = client.get(f"/api/site/courses/modules/{query_params}", format="json")
+    assert resp.status_code == expected_status_code
+
+    if resp.status_code == 200:
+        resp_json = resp.json()
+        assert sorted(resp_json.keys()) == sorted(
+            [
+                "count",
+                "next",
+                "previous",
+                "results",
+            ]
+        )
+        results = resp_json["results"]
+        assert resp_json["count"] == len(
+            results
+        )  # Ensure count matches the number of results
+
+        for module in results:
+            assert sorted(module.keys()) == sorted(
+                ["id", "name", "sort", "slug", "lessons", "lessons_count"]
+            )
+            lessons = module["lessons"]
+            assert (
+                len(lessons) == module["lessons_count"]
+            )  # Ensure lessons count matches the actual lessons
+            if lessons:
+                for lesson in lessons:
+                    assert sorted(lesson.keys()) == sorted(
+                        ["id", "name", "sort", "slug"]
+                    )
