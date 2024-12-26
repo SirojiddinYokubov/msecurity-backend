@@ -8,7 +8,7 @@ def plan_list_data(request, user_factory, plan_factory, tokens):
     """Fixture for course group list data"""
     auth_user = user_factory.create()
 
-    add_permissions(auth_user, ["courses.list_plan"])
+    add_permissions(auth_user, ["payments.list_plan"])
     access, _ = tokens(auth_user)
     plan_factory.create_batch(2)
 
@@ -44,7 +44,7 @@ def test_plan_list(plan_list_data, api_client):
     """Test course group list"""
     expected_status_code, access = plan_list_data()
     client = api_client(token=access)
-    resp = client.get("/api/admin/courses/plans/", format="json")
+    resp = client.get("/api/admin/payments/plans/", format="json")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 200:
@@ -75,7 +75,7 @@ def plan_get_data(request, user_factory, plan_factory, tokens):
     """Fixture for plan get data"""
     auth_user = user_factory.create()
 
-    add_permissions(auth_user, ["courses.view_plan"])
+    add_permissions(auth_user, ["payments.view_plan"])
     access, _ = tokens(auth_user)
     plan = plan_factory.create()
 
@@ -117,7 +117,7 @@ def test_plan_get(plan_get_data, api_client):
     """Test plan get"""
     expected_status_code, access, plan_pk = plan_get_data()
     client = api_client(token=access)
-    resp = client.get(f"/api/admin/courses/plans/{plan_pk}/", format="json")
+    resp = client.get(f"/api/admin/payments/plans/{plan_pk}/", format="json")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 200:
@@ -146,7 +146,7 @@ def plan_patch_data(request, user_factory, plan_factory, tokens):
     """Fixture for plan patch data"""
     auth_user = user_factory.create()
 
-    add_permissions(auth_user, ["courses.change_plan"])
+    add_permissions(auth_user, ["payments.change_plan"])
     access, _ = tokens(auth_user)
     plan = plan_factory.create()
 
@@ -205,7 +205,7 @@ def test_plan_update(plan_patch_data, api_client):
     expected_status_code, access, data, plan_pk = plan_patch_data()
     client = api_client(token=access)
     resp = client.patch(
-        f"/api/admin/courses/plans/{plan_pk}/", data=data, format="json"
+        f"/api/admin/payments/plans/{plan_pk}/", data=data, format="json"
     )
     assert resp.status_code == expected_status_code
 
@@ -239,7 +239,7 @@ def plan_delete_data(request, user_factory, plan_factory, tokens):
     """Fixture for plan delete data"""
     auth_user = user_factory.create()
 
-    add_permissions(auth_user, ["courses.delete_plan", "courses.view_plan"])
+    add_permissions(auth_user, ["payments.delete_plan", "payments.view_plan"])
     access, _ = tokens(auth_user)
 
     plan = plan_factory.create()
@@ -282,11 +282,11 @@ def test_plan_delete(plan_delete_data, api_client):
     """Test plan delete"""
     expected_status_code, access, plan_pk = plan_delete_data()
     client = api_client(token=access)
-    resp = client.delete(f"/api/admin/courses/plans/{plan_pk}/", format="json")
+    resp = client.delete(f"/api/admin/payments/plans/{plan_pk}/", format="json")
     assert resp.status_code == expected_status_code
 
     if expected_status_code == 204:
-        get_resp = client.get(f"/api/admin/courses/plans/{plan_pk}/", format="json")
+        get_resp = client.get(f"/api/admin/payments/plans/{plan_pk}/", format="json")
         assert get_resp.status_code == 404
 
 
@@ -295,7 +295,7 @@ def plan_create_data(request, user_factory, tokens):
     """Fixture for plan create data"""
     auth_user = user_factory.create()
 
-    add_permissions(auth_user, ["courses.add_plan"])
+    add_permissions(auth_user, ["payments.add_plan"])
     access, _ = tokens(auth_user)
 
     req_json = {
@@ -352,7 +352,7 @@ def test_plan_create(plan_create_data, api_client):
     """Test plan creation"""
     expected_status_code, access, data = plan_create_data()
     client = api_client(token=access)
-    resp = client.post("/api/admin/courses/plans/", data=data, format="json")
+    resp = client.post("/api/admin/payments/plans/", data=data, format="json")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 201:

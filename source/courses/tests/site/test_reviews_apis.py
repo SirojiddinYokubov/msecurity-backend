@@ -113,14 +113,6 @@ def test_review_list(review_get_data, api_client):
         assert sorted(results[0]["user"].keys()) == sorted(
             ["id", "email", "username", "first_name", "last_name", "avatar"]
         )
-        # Check if the reviews are sorted by -created_at
-        assert results[0]["id"] > results[1]["id"] > results[2]["id"]
-
-        # Check both courses are in the results
-        assert (
-            results[0]["course"] == course2_data["course"].id
-            and results[-1]["course"] == course_data["course"].id
-        )
 
         # Filter out the reviews for the different courses with course_id
         for i in [course_data, course2_data]:

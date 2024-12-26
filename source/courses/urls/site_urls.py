@@ -20,14 +20,9 @@ urlpatterns = [
     path(
         "reviews/", site_views.SReviewListCreateView.as_view(), name="site_review_list"
     ),
-    # path(
-    #     "landing/",
-    #     view=site_views.LCourseListView.as_view(),
-    #     name="landing_course_list",
-    # ),
-    # path(
-    #     "landing/<str:slug>/",
-    #     view=site_views.LCourseDetailView.as_view(),
-    #     name="landing_course_detail",
-    # ),
+    path(
+        "lessons/<str:slug>/",
+        site_views.SLessonDetailView.as_view(),
+        name="site_lesson_detail",
+    ),
 ]

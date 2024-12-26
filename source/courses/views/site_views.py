@@ -11,13 +11,14 @@ from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics
 
 from courses.filters import CourseFilter, TopicFilter, ModuleFilter
-from courses.models import Course, Topic, Module, Review
+from courses.models import Course, Topic, Module, Review, Lesson
 from courses.serializers.site_serializers import (
     SCourseListSerializer,
     STopicListSerializer,
     SModuleListSerializer,
     SReviewListSerializer,
     SReviewStatsSerializer,
+    SLessonDetailSerializer,
 )
 from shares.enums import VisibilityEnum
 from shares.schemas import COMMON_RESPONSES
@@ -119,3 +120,18 @@ class SReviewStatsView(GeneratePermissions, generics.ListAPIView):
     )
     filter_backends = [filters.DjangoFilterBackend]
     filterset_class = CourseFilter
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: SLessonDetailSerializer, **COMMON_RESPONSES},
+        description="Retrieve a lesson for a course.",
+    )
+)
+class SLessonDetailView(GeneratePermissions, generics.RetrieveAPIView):
+    """API view to retrieve a lesson for a course."""
+
+    queryset = Lesson.objects.filter(is_active=True)
+    serializer_class = SLessonDetailSerializer
+    lookup_field = "slug"
+    lookup_url_kwarg = "slug"

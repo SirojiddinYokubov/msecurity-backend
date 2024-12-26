@@ -1,3 +1,171 @@
-# from django.db import models
+""" Models for payments """
 
-# Create your models here.
+from django.db import models
+from django.db.models import JSONField
+from django.db.models import UniqueConstraint
+
+from shares.enums import PaymentProviderEnum
+from shares.models import BaseModel
+
+
+class Installment(BaseModel):
+    """Model for installments"""
+
+    parts = models.PositiveSmallIntegerField()
+    is_archive = models.BooleanField(default=False)
+
+    class Meta:
+        """Metaclass for the Installment model"""
+
+        db_table = "installments"
+        constraints = [
+            UniqueConstraint(
+                fields=["parts", "is_active"],
+                name="%(class)s_unique_parts_is_active",
+            ),
+        ]
+
+
+class PlanFeature(BaseModel):
+    """
+    Represents a feature associated with a plan
+    """
+
+    name = models.CharField(max_length=50)
+    sort = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        """Metaclass for the PlanFeature model."""
+
+        db_table = "plan_features"
+        verbose_name = "Plan Feature"
+        verbose_name_plural = "Plan Features"
+
+    def __str__(self):
+        return self.name
+
+
+class Plan(BaseModel):
+    """
+    Represents a pricing plan for a course (e.g., 'Basic', 'Premium').
+    """
+
+    is_current = models.BooleanField(default=False)
+    name = models.CharField(max_length=45)
+    description = models.TextField(null=True, blank=True)
+    features = models.ManyToManyField(PlanFeature, related_name="plans", blank=True)
+    percent = models.PositiveSmallIntegerField()
+    sort = models.PositiveIntegerField(default=1)
+    is_archive = models.BooleanField(default=False)
+
+    class Meta:
+        """Metaclass for the Plan model."""
+
+        db_table = "plans"
+        verbose_name = "Plan"
+        verbose_name_plural = "Plans"
+
+    def __str__(self):
+        return str(self.name)
+
+
+class Payment(BaseModel):
+    """
+    Model for payments
+    Sorted by charge_date
+
+    """
+
+    enrolled_course = models.ForeignKey(
+        "courses.EnrolledCourse",
+        on_delete=models.CASCADE,
+        related_name="payments",
+    )
+    provider = models.CharField(
+        max_length=50,
+        choices=PaymentProviderEnum.choices(),
+        help_text="Payment provider",
+    )
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        help_text="Amount of the payment",
+    )
+    detail = models.TextField(
+        null=True,
+        blank=True,
+        help_text="Detail of the payment. E.g. Bo'lib to'lash #1",
+    )
+    error_detail = models.TextField(
+        null=True,
+        blank=True,
+        help_text="Error detail of the payment",
+    )
+    extra_data = JSONField(
+        null=True,
+        blank=True,
+        help_text="Extra data for the payment provider",
+    )
+    paid_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When the payment is paid",
+    )
+    charge_date = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Celery will filter by this field and charge the payment",
+    )
+
+    class Meta:
+        """Metaclass for the Payment model"""
+
+        db_table = "payments"
+
+    @property
+    def is_paid(self):
+        """Check if the payment is paid"""
+        return self.paid_at is not None
+
+
+class Discount(BaseModel):
+    """
+    Represents a discount applied to a course.
+    """
+
+    name = models.CharField(max_length=45)
+    description = models.CharField(max_length=255, null=True, blank=True)
+    percent = models.PositiveSmallIntegerField()
+    start_date = models.DateTimeField(null=True, blank=True)
+    end_date = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """Metaclass for the Discount model."""
+
+        db_table = "discounts"
+        verbose_name = "Discount"
+        verbose_name_plural = "Discounts"
+
+    def __str__(self):
+        return f"{self.name} ({self.percent}%)"
+
+
+class Promocode(BaseModel):
+    """
+    Represents a promo code that can be applied to courses.
+    """
+
+    code = models.CharField(max_length=20, unique=True)
+    percent = models.PositiveSmallIntegerField()
+    start_date = models.DateTimeField(null=True, blank=True)
+    end_date = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """Metaclass for the PromoCode model."""
+
+        db_table = "promocodes"
+        verbose_name = "Promocode"
+        verbose_name_plural = "Promocodes"
+
+    def __str__(self):
+        return f"{self.code} ({self.percent}%)"

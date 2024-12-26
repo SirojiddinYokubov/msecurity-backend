@@ -3,16 +3,10 @@
 from drf_writable_nested import WritableNestedModelSerializer
 from rest_framework import serializers
 
-from users.models import User, SocialAccount, Role
-from users.serializers.base_serializers import UsersMeSerializer, RoleShortSerializer
-
-
-class SRoleShortSerializer(RoleShortSerializer):
-    """This class will serialize the role data"""
-
-    class Meta(RoleShortSerializer.Meta):
-        model = RoleShortSerializer.Meta.model
-        fields = RoleShortSerializer.Meta.fields
+from custom_auth.models import Role
+from custom_auth.serializers.site_serializers import SRoleShortSerializer
+from users.models import User, SocialAccount
+from users.serializers.base_serializers import UsersMeSerializer
 
 
 class SUsersMeSerializer(UsersMeSerializer):

@@ -59,11 +59,14 @@ class SLessonListSerializer(LessonShortSerializer):
 class SLessonDetailSerializer(LessonSerializer):
     """Serializer for Site Lesson"""
 
+    prev_lesson = LessonShortSerializer(read_only=True)
+    next_lesson = LessonShortSerializer(read_only=True)
+
     class Meta(LessonSerializer.Meta):
         """Metaclass for Site Lesson"""
 
         model = LessonSerializer.Meta.model
-        fields = LessonSerializer.Meta.fields
+        fields = LessonSerializer.Meta.fields + ["prev_lesson", "next_lesson"]
 
 
 class STopicListSerializer(TopicShortSerializer):

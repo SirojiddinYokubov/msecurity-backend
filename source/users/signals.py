@@ -7,7 +7,8 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from shares.enums import UserRoleEnum
-from users.models import User, Role
+from users.models import User
+from custom_auth.models import Role
 
 logger = logging.getLogger(__name__)
 logger.setLevel(settings.LOG_LEVEL)

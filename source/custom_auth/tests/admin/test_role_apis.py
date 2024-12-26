@@ -3,13 +3,13 @@ from django.contrib.auth.models import Permission
 
 from shares.enums import UserRoleEnum, PolicyEnum
 from shares.utils import add_permissions
-from users.models import Policy, Role
+from custom_auth.models import Policy, Role
 
 
 @pytest.fixture
 def role_view_data(request, user_factory, tokens):
     auth_user = user_factory.create()
-    add_permissions(auth_user, ["users.list_role", "users.view_role"])
+    add_permissions(auth_user, ["custom_auth.list_role", "custom_auth.view_role"])
     access, _ = tokens(auth_user)
     role = Role.objects.get(name="admin")
 
@@ -54,7 +54,7 @@ def test_role_list(role_view_data, api_client):
     expected_status_code, access, _ = role_view_data()
     client = api_client(token=access)
 
-    resp = client.get("/api/admin/users/roles/")
+    resp = client.get("/api/admin/auth/roles/")
     assert resp.status_code == expected_status_code
     if expected_status_code == 200:
         resp_json = resp.json()
@@ -93,7 +93,7 @@ def test_role_list(role_view_data, api_client):
 @pytest.fixture
 def role_create_data(request, user_factory, tokens):
     auth_user = user_factory.create()
-    add_permissions(auth_user, ["users.add_role"])
+    add_permissions(auth_user, ["custom_auth.add_role"])
     access, _ = tokens(auth_user)
 
     req_json = {
@@ -169,7 +169,7 @@ def test_role_create(role_create_data, api_client):
     expected_status_code, access, data = role_create_data()
 
     client = api_client(token=access)
-    resp = client.post("/api/admin/users/roles/", data=data)
+    resp = client.post("/api/admin/auth/roles/", data=data)
 
     assert resp.status_code == expected_status_code
     if expected_status_code == 201:
@@ -212,7 +212,7 @@ def test_role_create(role_create_data, api_client):
 def test_role_view(role_view_data, api_client):
     expected_status_code, access, role_id = role_view_data()
     client = api_client(token=access)
-    resp = client.get(f"/api/admin/users/roles/{role_id}/")
+    resp = client.get(f"/api/admin/auth/roles/{role_id}/")
 
     assert resp.status_code == expected_status_code
     if resp.status_code == 200:
@@ -244,7 +244,7 @@ def test_role_view(role_view_data, api_client):
 @pytest.fixture
 def role_update_data(request, user_factory, tokens):
     auth_user = user_factory.create()
-    add_permissions(auth_user, ["users.change_role"])
+    add_permissions(auth_user, ["custom_auth.change_role"])
     access, _ = tokens(auth_user)
     role = Role.objects.get(name=UserRoleEnum.ADMIN.value)
 
@@ -340,7 +340,7 @@ def role_update_data(request, user_factory, tokens):
 def test_role_update(role_update_data, api_client):
     expected_status_code, access, data, role_id = role_update_data()
     client = api_client(token=access)
-    resp = client.patch(f"/api/admin/users/roles/{role_id}/", data=data)
+    resp = client.patch(f"/api/admin/auth/roles/{role_id}/", data=data)
 
     assert resp.status_code == expected_status_code
     if resp.status_code == 200:
@@ -380,7 +380,7 @@ def test_role_update(role_update_data, api_client):
 @pytest.fixture
 def role_delete_data(request, user_factory, tokens):
     auth_user = user_factory.create()
-    add_permissions(auth_user, ["users.delete_role"])
+    add_permissions(auth_user, ["custom_auth.delete_role"])
     access, _ = tokens(auth_user)
     role = Role.objects.get(name=UserRoleEnum.ADMIN.value)
 
@@ -421,7 +421,7 @@ def role_delete_data(request, user_factory, tokens):
 def test_role_delete(role_delete_data, api_client):
     expected_status_code, access, role_id = role_delete_data()
     client = api_client(token=access)
-    resp = client.delete(f"/api/admin/users/roles/{role_id}/")
+    resp = client.delete(f"/api/admin/auth/roles/{role_id}/")
 
     assert resp.status_code == expected_status_code
     if resp.status_code == 204:

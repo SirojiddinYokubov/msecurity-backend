@@ -1,68 +1,22 @@
 """ This module contains the models for the users app. """
 
 from django.contrib.auth.base_user import AbstractBaseUser
-from django.contrib.auth.models import GroupManager as RoleManager
 from django.contrib.postgres.indexes import HashIndex
 from django.db import models
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework_simplejwt.tokens import RefreshToken
 
-
+from custom_auth.mixins import CustomPermissionsMixin
 from shares.enums import (
     GenderEnum,
     UserRoleEnum,
-    PolicyEnum,
     SocialLinkEnum,
 )
 from shares.models import BaseModel
 from users.managers import UserManager
-from users.mixins import CustomPermissionsMixin
-from users.utils import upload_path
-from users.utils import validate_username
-
-
-class Role(BaseModel):
-    """
-    A model to represent roles.
-
-    :arg name: The name of the role.
-    :arg policies: The policies associated with the role.
-    :arg permissions: The permissions associated with the role.
-    """
-
-    name = models.CharField(max_length=150, unique=True, choices=UserRoleEnum.choices())
-    policies = models.ManyToManyField("users.Policy", blank=True)
-    permissions = models.ManyToManyField(
-        "auth.Permission",
-        blank=True,
-        related_name="roles",
-        related_query_name="role",
-    )
-
-    objects = RoleManager()
-
-    class Meta:
-        """Meta class for the Role model."""
-
-        db_table = "roles"
-        verbose_name = "Role"
-        ordering = ["-created_at"]
-
-    def __str__(self):
-        return self.name
-
-    @property
-    def all_permissions(self):
-        """Returns the set of permissions for the role."""
-        all_permissions = self.permissions.all()
-        for policy in self.policies.prefetch_related("permissions").filter(
-            is_active=True
-        ):
-            all_permissions |= policy.permissions.all()
-        return all_permissions
+from users.utils import upload_path, validate_username
 
 
 class User(AbstractBaseUser, CustomPermissionsMixin, BaseModel):
@@ -99,7 +53,7 @@ class User(AbstractBaseUser, CustomPermissionsMixin, BaseModel):
     headline = models.CharField(max_length=255, null=True, blank=True)
     professional_bio = models.TextField(null=True, blank=True)
     role = models.ForeignKey(
-        "users.Role",
+        "custom_auth.Role",
         on_delete=models.SET_NULL,
         help_text="When a user selects a role from the frontend, "
         "it will be stored here. And when the user logs in next time, "
@@ -219,50 +173,6 @@ class User(AbstractBaseUser, CustomPermissionsMixin, BaseModel):
         # get all permissions from roles
         all_permissions |= self.get_role_permissions()
         return all_permissions
-
-
-class Policy(BaseModel):
-    """
-    A model to represent policies.
-
-    :arg name: The name of the policy.
-    :arg permissions: The permissions associated with the policy.
-    """
-
-    name = models.CharField(max_length=100, choices=PolicyEnum.choices())
-    permissions = models.ManyToManyField(
-        "auth.Permission",
-        blank=True,
-        related_name="policies",
-        related_query_name="policy",
-    )
-
-    class Meta:
-        """Meta class for the Policy model."""
-
-        db_table = "policies"
-        verbose_name = _("Policy")
-        verbose_name_plural = _("Policies")
-        indexes = [HashIndex(fields=["name"], name="%(class)s_name_hash_idx")]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["name", "is_active"], name="%(class)s_unique_name_is_active"
-            )
-        ]
-
-    def get_permissions_set(self):
-        """Returns the set of permissions for the policy."""
-        return {
-            f"{perm.content_type.app_label}.{perm.codename}"
-            for perm in self.permissions.all()
-        }
-
-    def __str__(self):
-        return self.name
-
-    def __repr__(self):
-        """Returns the string representation of the Policy object."""
-        return f"[Policy object [id={self.id} name={self.name}]"
 
 
 class SocialAccount(BaseModel):

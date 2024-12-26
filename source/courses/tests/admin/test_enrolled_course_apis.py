@@ -72,8 +72,8 @@ def test_enrolled_course_list(enrolled_course_list_data, api_client):
                 "course",
                 "user",
                 "plan",
-                "expire_at",
                 "is_active",
+                "amount",
             ]
         )
         assert resp_json["results"][0]["course"]["id"] is not None
@@ -142,11 +142,11 @@ def test_enrolled_course_get(enrolled_course_get_data, api_client):
                 "course",
                 "user",
                 "plan",
-                "expire_at",
                 "is_active",
                 "created_at",
                 "updated_at",
                 "created_by",
+                "amount",
             ]
         )
 
@@ -173,7 +173,6 @@ def enrolled_course_patch_data(
     plan = plan_factory.create()
 
     req_json = {
-        "expire_at": "2025-01-01 04:59:59",
         "is_active": False,
         "course_id": course.pk,
         "user_id": test_user.pk,
@@ -189,10 +188,6 @@ def enrolled_course_patch_data(
     def permission_denied():
         auth_user.permissions.clear()
         return 403, access, req_json, enrolled_course.pk
-
-    def invalid_data():
-        req_json["expire_at"] = "invalid_date"
-        return 400, access, req_json, enrolled_course.pk
 
     def invalid_course():
         req_json["course_id"] = 1000
@@ -222,7 +217,6 @@ def enrolled_course_patch_data(
         "valid_data": valid_data,
         "invalid_token": invalid_token,
         "permission_denied": permission_denied,
-        "invalid_data": invalid_data,
         "invalid_course": invalid_course,
         "invalid_user": invalid_user,
         "invalid_plan": invalid_plan,
@@ -240,7 +234,6 @@ def enrolled_course_patch_data(
         "valid_data",
         "invalid_token",
         "permission_denied",
-        "invalid_data",
         "invalid_course",
         "invalid_user",
         "invalid_plan",
@@ -269,14 +262,13 @@ def test_enrolled_course_update(enrolled_course_patch_data, api_client):
                 "course",
                 "user",
                 "plan",
-                "expire_at",
                 "is_active",
                 "created_at",
                 "updated_at",
                 "created_by",
+                "amount",
             ]
         )
-        assert resp_json["expire_at"] == data["expire_at"]
         assert resp_json["is_active"] == data["is_active"]
         assert resp_json["course"]["id"] == data["course_id"]
         assert resp_json["user"]["id"] == data["user_id"]
@@ -285,7 +277,7 @@ def test_enrolled_course_update(enrolled_course_patch_data, api_client):
 
 @pytest.fixture
 def enrolled_course_add_data(
-    request, user_factory, course_factory, plan_factory, enrolled_course_factory, tokens
+    request, user_factory, course_factory, plan_factory, installment_factory, tokens
 ):
     """Fixture for adding enrolled course data"""
     auth_user = user_factory.create()
@@ -298,13 +290,15 @@ def enrolled_course_add_data(
     course = course_factory.create()
     test_user = user_factory.create()
     plan = plan_factory.create()
+    installment = installment_factory.create()
 
     req_json = {
-        "expire_at": "2025-01-01 04:59:59",
         "is_active": True,
         "course_id": course.pk,
         "user_id": test_user.pk,
         "plan_id": plan.pk,
+        "amount": 1_000_000,
+        "installment_id": installment.pk,
     }
 
     def valid_data():
@@ -316,10 +310,6 @@ def enrolled_course_add_data(
     def permission_denied():
         auth_user.permissions.clear()
         return 403, access, req_json
-
-    def invalid_data():
-        req_json["expire_at"] = "invalid_date"
-        return 400, access, req_json
 
     def invalid_course():
         req_json["course_id"] = 1000
@@ -349,7 +339,6 @@ def enrolled_course_add_data(
         "valid_data": valid_data,
         "invalid_token": invalid_token,
         "permission_denied": permission_denied,
-        "invalid_data": invalid_data,
         "invalid_course": invalid_course,
         "invalid_user": invalid_user,
         "invalid_plan": invalid_plan,
@@ -367,7 +356,6 @@ def enrolled_course_add_data(
         "valid_data",
         "invalid_token",
         "permission_denied",
-        "invalid_data",
         "invalid_course",
         "invalid_user",
         "invalid_plan",
@@ -392,14 +380,13 @@ def test_enrolled_course_add(enrolled_course_add_data, api_client):
                 "course",
                 "user",
                 "plan",
-                "expire_at",
                 "is_active",
                 "created_at",
                 "updated_at",
                 "created_by",
+                "amount",
             ]
         )
-        assert resp_json["expire_at"] == data["expire_at"]
         assert resp_json["is_active"] == data["is_active"]
         assert resp_json["course"]["id"] == data["course_id"]
         assert resp_json["user"]["id"] == data["user_id"]

@@ -1,0 +1,79 @@
+""" This module contains the serializers for the payments app """
+
+from drf_writable_nested import WritableNestedModelSerializer
+from rest_framework import serializers
+
+from payments.models import Plan, Promocode, PlanFeature, Discount
+
+
+class PlanFeatureSerializer(serializers.ModelSerializer):
+    """This class will serialize the plan feature data"""
+
+    class Meta:
+        """Metaclass to map serializer's fields with the model fields.'"""
+
+        model = PlanFeature
+        fields = ["id", "name", "sort"]
+
+
+class PlanShortSerializer(serializers.ModelSerializer):
+    """This class will serialize the plan data"""
+
+    percent = serializers.FloatField(required=True)
+    """This class will serialize the plan data"""
+
+    class Meta:
+        model = Plan
+        fields = ["id", "name", "percent", "sort"]
+
+
+class PlanSerializer(WritableNestedModelSerializer, PlanShortSerializer):
+    """This class will serialize the plan data"""
+
+    features = PlanFeatureSerializer(many=True)
+
+    class Meta(PlanShortSerializer.Meta):
+        model = PlanShortSerializer.Meta.model
+        fields = PlanShortSerializer.Meta.fields + [
+            "is_current",
+            "description",
+            "features",
+        ]
+
+
+class PromocodeShortSerializer(serializers.ModelSerializer):
+    """This class will serialize the promocode data"""
+
+    class Meta:
+        """This class will serialize the promocode data"""
+
+        model = Promocode
+        fields = ["id", "code", "percent"]
+
+
+class PromocodeSerializer(PromocodeShortSerializer):
+    """This class will serialize the promocode data"""
+
+    class Meta(PromocodeShortSerializer.Meta):
+        """Metaclass to map serializer's fields with the model fields."""
+
+        fields = PromocodeShortSerializer.Meta.fields
+
+
+class DiscountShortSerializer(serializers.ModelSerializer):
+    """This class will serialize the discount data"""
+
+    class Meta:
+        """Metaclass to map serializer's fields with the model fields."""
+
+        model = Discount
+        fields = ["id", "name", "percent"]
+
+
+class DiscountSerializer(DiscountShortSerializer):
+    """This class will serialize the discount data"""
+
+    class Meta(DiscountShortSerializer.Meta):
+        """Metaclass to map serializer's fields with the model fields."""
+
+        fields = DiscountShortSerializer.Meta.fields

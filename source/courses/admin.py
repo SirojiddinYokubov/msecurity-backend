@@ -11,17 +11,13 @@ from courses.models import (
     TextBlock,
     Topic,
     CourseGroup,
-    PlanFeature,
-    Plan,
-    Discount,
     CompletedLesson,
-    EnrolledCourse,
     CourseAdvantageBlock,
     CourseGoalBlock,
     CourseAboutProfessionBlock,
     CourseWhatLearnBlock,
-    Promocode,
     Review,
+    EnrolledCourse,
 )
 
 
@@ -132,32 +128,6 @@ class CourseGroupAdmin(admin.ModelAdmin):
     list_filter = ("id", "is_main")
 
 
-@admin.register(PlanFeature)
-class PlanFeatureAdmin(admin.ModelAdmin):
-    """Admin class for the PlanFeature."""
-
-    list_filter = ("id", "name")
-
-
-@admin.register(Plan)
-class PlanAdmin(admin.ModelAdmin):
-    """Admin class for the Plan."""
-
-    list_filter = ("id", "name")
-
-
-class DiscountAdmin(admin.ModelAdmin):
-    """Admin class for the discount"""
-
-    list_display = ("id", "name", "percent")
-    list_filter = ("created_at", "name")
-    search_fields = ("name", "percent")
-    model = Discount
-
-
-admin.site.register(Discount, DiscountAdmin)
-
-
 @admin.register(CompletedLesson)
 class CompletedLessonAdmin(admin.ModelAdmin):
     """Admin class for the CompletedLesson."""
@@ -170,15 +140,6 @@ class EnrolledCourseAdmin(admin.ModelAdmin):
     """Admin class for the EnrolledCourse."""
 
     list_display = ["id", "course", "user", "plan"]
-
-
-@admin.register(Promocode)
-class PromocodeAdmin(admin.ModelAdmin):
-    """Admin class for the Promocode."""
-
-    list_display = ("id", "code", "percent")
-    list_filter = ("created_at", "code")
-    search_fields = ("code", "percent")
 
 
 @admin.register(CourseAdvantageBlock)

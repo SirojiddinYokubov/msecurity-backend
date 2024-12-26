@@ -11,8 +11,9 @@ from django.contrib.postgres.indexes import BrinIndex
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.db.models.constraints import UniqueConstraint
-from django.utils import timezone
 from django.utils.text import slugify
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 
 from shares.enums import (
     VisibilityEnum,
@@ -79,7 +80,9 @@ class BaseLessonBlock(BaseModel):
         related_name="%(class)ss",
         limit_choices_to={"is_active": True},
     )
-    duration = models.PositiveSmallIntegerField(blank=True, default=0)
+    duration = models.PositiveSmallIntegerField(
+        blank=True, default=0, help_text="Write in minutes"
+    )
 
     class Meta:
         """Metaclass for the BaseLessonBlock model."""
@@ -127,10 +130,22 @@ class Course(CourseBaseModel):
         choices=DifficultyLevelEnum.choices(),
         default=DifficultyLevelEnum.BEGINNER.value,
     )
-    plans = models.ManyToManyField("Plan", related_name="course", blank=True)
-    discounts = models.ManyToManyField("Discount", related_name="courses", blank=True)
-    promocodes = models.ManyToManyField("Promocode", related_name="courses", blank=True)
+    plans = models.ManyToManyField("payments.Plan", related_name="course", blank=True)
+    discount = models.ForeignKey(
+        "payments.Discount",
+        on_delete=models.PROTECT,
+        related_name="courses",
+        blank=True,
+        null=True,
+    )
+    promocodes = models.ManyToManyField(
+        "payments.Promocode", related_name="courses", blank=True
+    )
     is_free = models.BooleanField(default=False)
+    price = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+    )
 
     class Meta:
         """Metaclass for the Course model."""
@@ -167,6 +182,7 @@ class Course(CourseBaseModel):
         return Lesson.objects.filter(module__course__id=self.id, is_active=True).count()
 
     @property
+    @extend_schema_field(OpenApiTypes.INT)
     def duration(self):
         """Get the total duration of the course"""
         return sum(module.duration for module in self.modules.all())
@@ -200,6 +216,7 @@ class Module(CourseBaseModel):
         return self.lessons.filter(is_active=True).count()
 
     @property
+    @extend_schema_field(OpenApiTypes.INT)
     def duration(self):
         """Get the total duration of the module"""
         return sum(lesson.duration for lesson in self.lessons.all())
@@ -235,6 +252,8 @@ class Lesson(CourseBaseModel):
     def __str__(self):
         return f"{self.module.name}: {self.name}"
 
+    @property
+    @extend_schema_field(OpenApiTypes.INT)
     def duration(self):
         """Get the duration of the lesson"""
         return sum(
@@ -244,6 +263,26 @@ class Lesson(CourseBaseModel):
                 *self.textblocks.all(),
                 *self.fileblocks.all(),
             )
+        )
+
+    @property
+    def prev_lesson(self):
+        """Get the previous lesson in the module"""
+        return (
+            Lesson.objects.filter(module=self.module)
+            .filter(sort__lt=self.sort)
+            .order_by("-sort")
+            .first()
+        )
+
+    @property
+    def next_lesson(self):
+        """Get the next lesson in the module"""
+        return (
+            Lesson.objects.filter(module=self.module)
+            .filter(sort__gt=self.sort)
+            .order_by("sort")
+            .first()
         )
 
 
@@ -293,6 +332,7 @@ class Topic(CourseBaseModel):
         return Lesson.objects.filter(module__topics__id=self.id, is_active=True).count()
 
     @property
+    @extend_schema_field(OpenApiTypes.INT)
     def duration(self):
         """Get the total duration of the topic"""
         return sum(module.duration for module in self.modules.all())
@@ -446,152 +486,6 @@ class CourseGroup(BaseModel):
         return f"{self.name} - {self.course.name}"
 
 
-class CoursePrice(BaseModel):
-    """
-    Represents the price of a course over a specific time period.
-    """
-
-    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="prices")
-    price = models.DecimalField(max_digits=12, decimal_places=2)
-    start_date = models.DateTimeField(null=True, blank=True)
-    stop_date = models.DateTimeField(null=True, blank=True)
-    is_current = models.BooleanField(default=False)
-
-    class Meta:
-        """Metaclass for the CoursePrice model."""
-
-        db_table = "course_prices"
-        verbose_name = "Course Price"
-        verbose_name_plural = "Course Prices"
-
-    def __str__(self):
-        return (
-            f"{self.course.name} - {self.price} ({self.start_date} - {self.stop_date})"
-        )
-
-
-class PlanFeature(BaseModel):
-    """
-    Represents a feature associated with a plan
-    """
-
-    name = models.CharField(max_length=50)
-    sort = models.PositiveIntegerField(default=1)
-
-    class Meta:
-        """Metaclass for the PlanFeature model."""
-
-        db_table = "plan_features"
-        verbose_name = "Plan Feature"
-        verbose_name_plural = "Plan Features"
-
-    def __str__(self):
-        return self.name
-
-
-class Plan(BaseModel):
-    """
-    Represents a pricing plan for a course (e.g., 'Basic', 'Premium').
-    """
-
-    is_current = models.BooleanField(default=False)
-    name = models.CharField(max_length=45)
-    description = models.TextField(null=True, blank=True)
-    features = models.ManyToManyField(PlanFeature, related_name="plans", blank=True)
-    percent = models.PositiveSmallIntegerField(
-        default=100,
-        help_text="Discount percentage applied to the course price for this plan.",
-    )
-    sort = models.PositiveIntegerField(default=1)
-
-    class Meta:
-        """Metaclass for the Plan model."""
-
-        db_table = "plans"
-        verbose_name = "Plan"
-        verbose_name_plural = "Plans"
-
-    def __str__(self):
-        return str(self.name)
-
-
-class EnrolledCourse(BaseModel):
-    """
-    Represents a user's enrollment in a course.
-    """
-
-    user = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name="enrolled_courses"
-    )
-    course = models.ForeignKey(
-        Course, on_delete=models.CASCADE, related_name="enrolled_courses"
-    )
-    plan = models.ForeignKey(Plan, on_delete=models.SET_NULL, null=True, blank=True)
-    expire_at = models.DateTimeField(
-        validators=[MinValueValidator(limit_value=timezone.now)], blank=True, null=True
-    )
-
-    class Meta:
-        """Metaclass for the EnrollCourse model."""
-
-        db_table = "enrolled_courses"
-        verbose_name = "Enrolled Course"
-        verbose_name_plural = "Enrolled Courses"
-
-        constraints = [
-            UniqueConstraint(
-                fields=["course", "user", "is_active"],
-                name="%(class)s_unique_course_user_is_active",
-            ),
-        ]
-
-    def __str__(self):
-        return f"{self.user} - {self.course.name}"
-
-
-class Discount(BaseModel):
-    """
-    Represents a discount applied to a course.
-    """
-
-    name = models.CharField(max_length=45)
-    description = models.CharField(max_length=255, null=True, blank=True)
-    percent = models.PositiveSmallIntegerField()
-    start_date = models.DateTimeField(null=True, blank=True)
-    end_date = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        """Metaclass for the Discount model."""
-
-        db_table = "discounts"
-        verbose_name = "Discount"
-        verbose_name_plural = "Discounts"
-
-    def __str__(self):
-        return f"{self.name} ({self.percent}%)"
-
-
-class Promocode(BaseModel):
-    """
-    Represents a promo code that can be applied to courses.
-    """
-
-    code = models.CharField(max_length=20, unique=True)
-    percent = models.PositiveSmallIntegerField()
-    start_date = models.DateTimeField(null=True, blank=True)
-    end_date = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        """Metaclass for the PromoCode model."""
-
-        db_table = "promocodes"
-        verbose_name = "Promocode"
-        verbose_name_plural = "Promocodes"
-
-    def __str__(self):
-        return f"{self.code} ({self.percent}%)"
-
-
 class CourseAdvantageBlock(BaseModel):
     """
     Represents a block that highlights the advantages or benefits of a course.
@@ -668,9 +562,7 @@ class CourseWhatLearnBlock(BaseModel):
     """
 
     name = models.CharField(max_length=255)
-    description = models.TextField(
-        help_text="Iltimos list holatida qo'shing ma'lumotlarni"
-    )
+    description = models.TextField()
     sort = models.PositiveIntegerField(default=1)
     course = models.ForeignKey(
         Course, on_delete=models.CASCADE, related_name="what_learn"
@@ -686,3 +578,75 @@ class CourseWhatLearnBlock(BaseModel):
 
     def __str__(self):
         return f"{self.name} - {self.course.name}"
+
+
+class EnrolledCourse(BaseModel):
+    """
+    Represents a user's enrollment in a course.
+    """
+
+    user = models.ForeignKey(
+        "users.User", on_delete=models.CASCADE, related_name="enrolled_courses"
+    )
+    course = models.ForeignKey(
+        Course, on_delete=models.CASCADE, related_name="enrolled_courses"
+    )
+    plan = models.ForeignKey(
+        "payments.Plan",
+        on_delete=models.PROTECT,
+    )
+    installment = models.ForeignKey("payments.Installment", on_delete=models.PROTECT)
+    promocode = models.ForeignKey(
+        "payments.Promocode",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    discount = models.ForeignKey(
+        "payments.Discount",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        help_text="Amount after Plan, Discount, Promocode is applied. "
+        "Course.price - Discount - Promocode",
+    )
+
+    class Meta:
+        """Metaclass for the EnrollCourse model."""
+
+        db_table = "enrolled_courses"
+        verbose_name = "Enrolled Course"
+        verbose_name_plural = "Enrolled Courses"
+
+        constraints = [
+            UniqueConstraint(
+                fields=["course", "user", "is_active"],
+                name="%(class)s_unique_course_user_is_active",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} - {self.course.name}"
+
+    # def is_immutable(self):
+    #     """
+    #     If the user has completed the payment, the enrollment is immutable.
+    #
+    #     We also can open the course for the user if is_immutable is True,
+    #     because the user has completed the payment.
+    #     """
+    #     return self.payments.filter(is_active=True, paid_at__isnull=False).exists()
+    #
+    # def is_paid(self):
+    #     """
+    #     This method checks if the user paid all the installments,
+    #     because we create all installment payments at once.
+    #     """
+    #     return (
+    #         self.installment.parts
+    #         == self.payments.filter(is_active=True, paid_at__isnull=False).count()
+    #     )

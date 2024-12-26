@@ -5,7 +5,10 @@ from rest_framework import serializers
 from custom_auth.models import TemporaryPassword
 
 # pylint: disable=abstract-method
-from custom_auth.serializers.base_serializers import LoginSerializer
+from custom_auth.serializers.base_serializers import (
+    LoginSerializer,
+    RoleShortSerializer,
+)
 from shares.utils import generate_random_password, send_email_password
 from users.models import User
 
@@ -89,3 +92,11 @@ class SResetPasswordSerializer(serializers.Serializer):
             )
         send_email_password(instance.email, random_password)
         return instance
+
+
+class SRoleShortSerializer(RoleShortSerializer):
+    """This class will serialize the role data"""
+
+    class Meta(RoleShortSerializer.Meta):
+        model = RoleShortSerializer.Meta.model
+        fields = RoleShortSerializer.Meta.fields

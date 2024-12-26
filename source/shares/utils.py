@@ -13,6 +13,9 @@ from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.mail import send_mail
 
+from custom_auth.models import Role, Policy
+from users.models import User
+
 logger = logging.getLogger(__name__)
 logger.setLevel(settings.LOG_LEVEL)
 
@@ -32,9 +35,6 @@ def get_perm(perm: str) -> list:
         logger.error("Error while getting permission: %s", exc)
         raise exc
     return permission
-
-
-from users.models import User, Role, Policy  # pylint: disable=wrong-import-position
 
 
 def add_permissions(obj: Union[User, Role, Policy], permissions: list[str]):

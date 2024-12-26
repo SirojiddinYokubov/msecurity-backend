@@ -12,6 +12,8 @@ def course_list_data(
     course_factory,
     module_factory,
     lesson_factory,
+    installment_factory,
+    plan_factory,
     tokens,
 ):
     """Fixture for module list data"""
@@ -21,30 +23,39 @@ def course_list_data(
 
     def valid_data():
         course_factory.create_batch(2, visibility=VisibilityEnum.PUBLIC.value)
-        return 200, access, False, 0
+        return 200, access, 2, False, 0, None
 
-    def valid_data_with_myself():
-        course = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
-        module = module_factory.create(course=course)
-        lessons = lesson_factory.create_batch(2, module=module)
-        EnrolledCourse.objects.create(user=auth_user, course=course)
+    def valid_data_with_is_enrolled():
+        courses = course_factory.create_batch(2, visibility=VisibilityEnum.PUBLIC.value)
+        installment = installment_factory.create()
+        plan = plan_factory.create()
+        EnrolledCourse.objects.create(
+            user=auth_user,
+            course=courses[0],
+            installment=installment,
+            amount=1_000_000,
+            plan=plan,
+        )
+
+        # data for progress
+        module = module_factory.create(course=courses[0])
+        lessons = lesson_factory.create_batch(3, module=module)
         CompletedLesson.objects.create(user=auth_user, lesson=lessons[0])
+        CompletedLesson.objects.create(user=auth_user, lesson=lessons[1])
+        return 200, access, 1, True, 66, None
 
-        return 200, access, course.id, 50
-
-    def valid_data_without_myself():
-        course1 = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
-        course2 = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
-        return 200, False, course1.id, 0
+    def valid_data_with_course_id():
+        courses = course_factory.create_batch(2, visibility=VisibilityEnum.PUBLIC.value)
+        return 200, access, 1, False, 0, courses[0].id
 
     def invalid_token():
-        return 401, "fake_token", True, 0
+        return 401, "fake_token", 0, True, 0, None
 
     data = {
         "valid_data": valid_data,
         "invalid_token": invalid_token,
-        "valid_data_with_myself": valid_data_with_myself,
-        "valid_data_without_myself": valid_data_without_myself,
+        "valid_data_with_is_enrolled": valid_data_with_is_enrolled,
+        "valid_data_with_course_id": valid_data_with_course_id,
     }
     return data[request.param]
 
@@ -54,34 +65,29 @@ def course_list_data(
     "course_list_data",
     [
         "valid_data",
-        "valid_data_with_myself",
+        "valid_data_with_is_enrolled",
         "invalid_token",
-        "valid_data_without_myself",
+        "valid_data_with_course_id",
     ],
     indirect=True,
 )
 def test_course_list_data(course_list_data, api_client):
     """Test module list"""
-    expected_status_code, access, course_id, progress = course_list_data()
+    expected_status_code, access, count, is_enrolled, progress, course_id = (
+        course_list_data()
+    )
     if access:
         client = api_client(token=access)
     else:
         client = api_client()
-    query_param = (
-        f"course_id={course_id}"
-        if course_id
-        else (
-            "is_enrolled=False"
-            if not hasattr(course_list_data, "__call__")
-            or course_list_data.__name__ == "valid_data"
-            else "is_enrolled=True"
-        )
-    )
-    resp = client.get(f"/api/site/courses/?{query_param}", format="json")
+    url = "/api/site/courses/"
+    if is_enrolled:
+        url += f"?is_enrolled={is_enrolled}"
+    if course_id:
+        url += f"?course_id={course_id}"
+    resp = client.get(url, format="json")
     assert resp.status_code == expected_status_code
     if resp.status_code == 200:
-        count = 2 if query_param.startswith("is_enrolled") else 1
-
         resp_json = resp.json()
         assert resp_json["count"] == count
 

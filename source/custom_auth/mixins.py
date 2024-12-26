@@ -1,4 +1,4 @@
-""" Mixins for the users app. """
+""" Mixins for the custom auth app. """
 
 from django.contrib.auth.models import PermissionsMixin
 from django.db import models
@@ -14,14 +14,14 @@ class CustomPermissionsMixin(PermissionsMixin):
     """
 
     policies = models.ManyToManyField(
-        "users.Policy",
+        "custom_auth.Policy",
         blank=True,
         related_name="users",
         related_query_name="user",
         limit_choices_to={"is_active": True},
     )
     roles = models.ManyToManyField(
-        "users.Role",
+        "custom_auth.Role",
         blank=True,
         related_name="users",
         related_query_name="user",
@@ -37,6 +37,6 @@ class CustomPermissionsMixin(PermissionsMixin):
     user_permissions = None
 
     class Meta:
-        """Meta class for the CustomPermissionsMixin model."""
+        """Metaclass for the CustomPermissionsMixin model."""
 
         abstract = True

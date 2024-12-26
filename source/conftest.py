@@ -1,7 +1,5 @@
 """ Pytest configuration file """
 
-# pylint: disable=redefined-outer-name
-
 import pytest
 from django.core.management import call_command
 from faker import Faker
@@ -9,18 +7,17 @@ from pytest_factoryboy import register
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from courses.tests.factories.courses_factory import (
-    ModuleFactory,
-    CourseFactory,
-    LessonFactory,
-    TopicFactory,
-    CourseGroupFactory,
-    PlanFactory,
-    DiscountFactory,
-    ReviewFactory,
-    EnrolledCourseFactory,
-    PromocodeFactory,
-)
+from courses.tests.factories.course_factory import CourseFactory
+from courses.tests.factories.course_group_factory import CourseGroupFactory
+from courses.tests.factories.enrolled_course_factory import EnrolledCourseFactory
+from courses.tests.factories.lesson_factory import LessonFactory
+from courses.tests.factories.module_factory import ModuleFactory
+from courses.tests.factories.review_factory import ReviewFactory
+from courses.tests.factories.topic_factory import TopicFactory
+from payments.tests.factories.discount_factory import DiscountFactory
+from payments.tests.factories.installment_factory import InstallmentFactory
+from payments.tests.factories.plan_factory import PlanFactory
+from payments.tests.factories.promocode_factory import PromocodeFactory
 from users.tests.factories.user_factory import UserFactory
 
 fake = Faker()
@@ -35,10 +32,13 @@ register(DiscountFactory)
 register(ReviewFactory)
 register(EnrolledCourseFactory)
 register(PromocodeFactory)
+register(InstallmentFactory)
 
 
 @pytest.fixture(scope="session")
-def django_db_setup(django_db_setup, django_db_blocker):
+def django_db_setup(
+    django_db_setup, django_db_blocker
+):  # pylint: disable=unused-argument
     """This fixture is used to setup the database before running tests."""
     with django_db_blocker.unblock():
         call_command("initial_data")
@@ -69,17 +69,3 @@ def tokens():
         return access, refresh
 
     return _tokens
-
-
-@pytest.fixture
-def fake_number():
-    """This fixture will create a fake phone number"""
-
-    def fake_number():
-        """This function will create a fake phone number"""
-        country_code = "+99890"
-        national_number = fake.numerify(text="#######")
-        full_number = country_code + national_number
-        return full_number
-
-    return fake_number

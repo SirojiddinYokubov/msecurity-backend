@@ -4,9 +4,10 @@ import yaml
 from django.core.management.base import BaseCommand
 
 from core.settings import config
+from custom_auth.models import Role, Policy
 from shares.enums import UserRoleEnum, PolicyEnum
 from shares.utils import add_permissions
-from users.models import Policy, User, Role
+from users.models import User
 
 
 class Command(BaseCommand):

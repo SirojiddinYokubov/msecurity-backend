@@ -63,12 +63,6 @@ urlpatterns = [
         admin_views.ACourseGroupRetrieveUpdateDestroyView.as_view(),
         name="admin_course_groups_detail",
     ),
-    path("plans/", admin_views.APlanListCreateView.as_view(), name="admin_plan_list"),
-    path(
-        "plans/<int:pk>/",
-        admin_views.APlanRetrieveUpdateDestroyView.as_view(),
-        name="admin_plan_detail",
-    ),
     path(
         "reviews/",
         admin_views.AReviewListCreateView.as_view(),
@@ -80,16 +74,6 @@ urlpatterns = [
         name="admin_review_detail",
     ),
     path(
-        "discounts/",
-        view=admin_views.ADiscountListCreateView.as_view(),
-        name="admin_discounts_list",
-    ),
-    path(
-        "discounts/<int:pk>/",
-        view=admin_views.ADiscountRetrieveUpdateDestroyView.as_view(),
-        name="admin_discount_detail",
-    ),
-    path(
         "enrolls/",
         view=admin_views.AEnrolledCourseListCreateView.as_view(),
         name="admin_enrolled_course_list",
@@ -98,15 +82,5 @@ urlpatterns = [
         "enrolls/<int:pk>/",
         view=admin_views.AEnrolledCourseRetrieveUpdateDestroyView.as_view(),
         name="admin_enrolled_course_detail",
-    ),
-    path(
-        "promocodes/",
-        view=admin_views.APromocodeListCreateView.as_view(),
-        name="admin_promocodes_list",
-    ),
-    path(
-        "promocodes/<int:pk>/",
-        view=admin_views.APromocodeRetrieveUpdateDestroyView.as_view(),
-        name="admin_promocode_detail",
     ),
 ]

@@ -7,9 +7,6 @@ from rest_framework import serializers
 from courses.models import (
     Course,
     Category,
-    Plan,
-    Discount,
-    Promocode,
     Topic,
     Review,
     Module,
@@ -22,19 +19,19 @@ from courses.serializers.base_serializers import (
     TopicSerializer,
     CourseGroupSerializer,
     CourseGroupShortSerializer,
-    PlanSerializer,
-    PlanShortSerializer,
     CourseShortSerializer,
     CourseSerializer,
     UserShortSerializer,
     TopicShortSerializer,
     CourseBaseSerializer,
     ReviewSerializer,
-    DiscountShortSerializer,
-    DiscountSerializer,
     EnrolledCourseSerializer,
-    PromocodeShortSerializer,
-    PromocodeSerializer,
+)
+from payments.models import Plan, Discount, Promocode
+from payments.serializers.admin_serializers import (
+    APlanDetailSerializer,
+    ADiscountSerializer,
+    APromocodeSerializer,
 )
 from shares.enums import UserRoleEnum
 from users.models import User
@@ -195,27 +192,6 @@ class ACourseGroupDetailSerializer(CourseGroupSerializer):
         ]
 
 
-class APlanListSerializer(PlanShortSerializer):
-    """Serializer for the admin plan list"""
-
-    class Meta(PlanShortSerializer.Meta):
-        model = PlanShortSerializer.Meta.model
-        fields = PlanShortSerializer.Meta.fields
-
-
-class APlanDetailSerializer(PlanSerializer):
-    """Serializer for the admin plan model"""
-
-    class Meta(PlanSerializer.Meta):
-        model = PlanSerializer.Meta.model
-        fields = PlanSerializer.Meta.fields + [
-            "is_active",
-            "created_by",
-            "created_at",
-            "updated_at",
-        ]
-
-
 class ACourseListSerializer(CourseShortSerializer):
     """This class will serialize the course data for the admin user list view"""
 
@@ -232,22 +208,6 @@ class ACategorySerializer(CourseBaseSerializer):
     class Meta(CourseBaseSerializer.Meta):
         model = Category
         fields = CourseBaseSerializer.Meta.fields
-
-
-class ADiscountSerializer(serializers.ModelSerializer):
-    """Base serializer for discounts."""
-
-    class Meta:
-        model = Discount
-        fields = ["id", "name", "description", "percent", "start_date", "end_date"]
-
-
-class APromocodeSerializer(serializers.ModelSerializer):
-    """Base serializer for promo codes."""
-
-    class Meta:
-        model = Promocode
-        fields = ["id", "code", "percent", "start_date", "end_date"]
 
 
 class AReviewSerializer(ReviewSerializer):
@@ -297,11 +257,10 @@ class ACourseDetailSerializer(CourseSerializer):
         many=True,
         required=True,
     )
-    discount_ids = serializers.PrimaryKeyRelatedField(
+    discount_id = serializers.PrimaryKeyRelatedField(
         queryset=Discount.objects.all(),
         write_only=True,
-        source="discounts",
-        many=True,
+        source="discount",
         required=False,
     )
     promocode_ids = serializers.PrimaryKeyRelatedField(
@@ -335,7 +294,7 @@ class ACourseDetailSerializer(CourseSerializer):
 
     categories = ACategorySerializer(many=True, read_only=True)
     plans = APlanDetailSerializer(many=True, read_only=True)
-    discounts = ADiscountSerializer(many=True, read_only=True)
+    discount = ADiscountSerializer(read_only=True)
     promocodes = APromocodeSerializer(many=True, read_only=True)
     topics = ATopicSerializer(many=True, read_only=True)
     reviews = AReviewSerializer(many=True, read_only=True)
@@ -346,7 +305,7 @@ class ACourseDetailSerializer(CourseSerializer):
         fields = CourseSerializer.Meta.fields + [
             "categories",
             "plans",
-            "discounts",
+            "discount",
             "promocodes",
             "topics",
             "reviews",
@@ -354,50 +313,16 @@ class ACourseDetailSerializer(CourseSerializer):
             "mentor_ids",
             "category_ids",
             "plan_ids",
-            "discount_ids",
+            "discount_id",
             "promocode_ids",
             "topic_ids",
             "module_ids",
             "review_ids",
+            "price",
         ]
         extra_kwargs = {
             "slug": {"required": False},
         }
-
-
-class ADiscountListSerializer(DiscountShortSerializer):
-    """Serializer for the admin discount model"""
-
-    class Meta(DiscountShortSerializer.Meta):
-        """Metaclass for the admin discount serializer"""
-
-        model = DiscountShortSerializer.Meta.model
-        fields = DiscountShortSerializer.Meta.fields
-
-
-class ADiscountDetailSerializer(DiscountSerializer):
-    """Serializer for the admin discount model"""
-
-    class Meta(DiscountSerializer.Meta):
-        """Metaclass for the admin discount serializer"""
-
-        model = DiscountSerializer.Meta.model
-        fields = DiscountSerializer.Meta.fields + [
-            "description",
-            "start_date",
-            "end_date",
-            "created_by",
-            "created_at",
-            "updated_at",
-            "is_active",
-        ]
-
-        read_only_fields = (
-            "created_by",
-            "created_at",
-            "updated_at",
-            "is_active",
-        )
 
 
 class AEnrolledCourseSerializer(EnrolledCourseSerializer):
@@ -411,36 +336,3 @@ class AEnrolledCourseSerializer(EnrolledCourseSerializer):
             "created_at",
             "updated_at",
         ]
-
-
-class APromocodeListSerializer(PromocodeShortSerializer):
-    """Serializer for the admin promocode model"""
-
-    class Meta(PromocodeShortSerializer.Meta):
-        """Metaclass for the admin promocode serializer"""
-
-        model = PromocodeShortSerializer.Meta.model
-        fields = PromocodeShortSerializer.Meta.fields
-
-
-class APromocodeDetailSerializer(PromocodeSerializer):
-    """Serializer for the admin promocode model"""
-
-    class Meta(PromocodeSerializer.Meta):
-        """Metaclass for the admin promocode serializer"""
-
-        model = PromocodeSerializer.Meta.model
-        fields = PromocodeSerializer.Meta.fields + [
-            "start_date",
-            "end_date",
-            "created_by",
-            "created_at",
-            "updated_at",
-            "is_active",
-        ]
-
-        read_only_fields = (
-            "created_by",
-            "created_at",
-            "updated_at",
-        )

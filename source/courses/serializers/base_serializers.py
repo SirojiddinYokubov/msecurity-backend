@@ -16,11 +16,9 @@ from courses.models import (
     Review,
     CourseGroup,
     EnrolledCourse,
-    Plan,
-    PlanFeature,
-    Discount,
-    Promocode,
 )
+from payments.models import Plan, Installment
+from payments.serializers.base_serializers import PlanShortSerializer
 from users.models import SocialAccount, User
 from users.serializers.base_serializers import UserShortSerializer
 
@@ -189,41 +187,6 @@ class CourseGroupSerializer(CourseGroupShortSerializer):
         read_only_fields = ["course"]
 
 
-class PlanFeatureSerializer(serializers.ModelSerializer):
-    """This class will serialize the plan feature data"""
-
-    class Meta:
-        """Metaclass to map serializer's fields with the model fields.'"""
-
-        model = PlanFeature
-        fields = ["id", "name", "sort"]
-
-
-class PlanShortSerializer(serializers.ModelSerializer):
-    """This class will serialize the plan data"""
-
-    percent = serializers.FloatField(required=True)
-    """This class will serialize the plan data"""
-
-    class Meta:
-        model = Plan
-        fields = ["id", "name", "percent", "sort"]
-
-
-class PlanSerializer(WritableNestedModelSerializer, PlanShortSerializer):
-    """This class will serialize the plan data"""
-
-    features = PlanFeatureSerializer(many=True)
-
-    class Meta(PlanShortSerializer.Meta):
-        model = PlanShortSerializer.Meta.model
-        fields = PlanShortSerializer.Meta.fields + [
-            "is_current",
-            "description",
-            "features",
-        ]
-
-
 class SocialAccountSerializer(serializers.ModelSerializer):
     """Base serializer for social account model."""
 
@@ -305,25 +268,6 @@ class CourseBaseSerializer(serializers.ModelSerializer):
         ]
 
 
-class DiscountShortSerializer(serializers.ModelSerializer):
-    """This class will serialize the discount data"""
-
-    class Meta:
-        """Metaclass to map serializer's fields with the model fields."""
-
-        model = Discount
-        fields = ["id", "name", "percent"]
-
-
-class DiscountSerializer(DiscountShortSerializer):
-    """This class will serialize the discount data"""
-
-    class Meta(DiscountShortSerializer.Meta):
-        """Metaclass to map serializer's fields with the model fields."""
-
-        fields = DiscountShortSerializer.Meta.fields
-
-
 class EnrolledCourseSerializer(serializers.ModelSerializer):
     """This class will serialize the enrolled course data"""
 
@@ -340,6 +284,12 @@ class EnrolledCourseSerializer(serializers.ModelSerializer):
     plan_id = serializers.PrimaryKeyRelatedField(
         queryset=Plan.objects.all(), write_only=True, required=True, source="plan"
     )
+    installment_id = serializers.PrimaryKeyRelatedField(
+        queryset=Installment.objects.all(),
+        write_only=True,
+        required=False,
+        source="installment",
+    )
 
     class Meta:
         model = EnrolledCourse
@@ -352,26 +302,8 @@ class EnrolledCourseSerializer(serializers.ModelSerializer):
             "is_active",
             "course",
             "plan",
-            "expire_at",
             "user",
+            "amount",
+            "installment_id",
         ]
         read_only_fields = ["id", "course", "user", "plan"]
-
-
-class PromocodeShortSerializer(serializers.ModelSerializer):
-    """This class will serialize the promocode data"""
-
-    class Meta:
-        """This class will serialize the promocode data"""
-
-        model = Promocode
-        fields = ["id", "code", "percent"]
-
-
-class PromocodeSerializer(PromocodeShortSerializer):
-    """This class will serialize the promocode data"""
-
-    class Meta(PromocodeShortSerializer.Meta):
-        """Metaclass to map serializer's fields with the model fields."""
-
-        fields = PromocodeShortSerializer.Meta.fields

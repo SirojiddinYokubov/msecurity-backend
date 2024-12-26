@@ -39,7 +39,7 @@ class CourseFilter(filters.FilterSet):
 
     def filter_is_enrolled(self, queryset, name, value):
         """Filter courses based on the logged-in user's enrollment."""
-
+        print(42, value)
         if value:
             if self.request.user.is_authenticated:
                 return queryset.filter(enrolled_courses__user=self.request.user)

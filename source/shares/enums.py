@@ -88,3 +88,9 @@ class VisibilityEnum(BaseEnum):
 
     PUBLIC = "public"
     PRIVATE = "private"
+
+
+class PaymentProviderEnum(BaseEnum):
+    """Enum representing different payment providers."""
+
+    ANORBANK = "anorbank"

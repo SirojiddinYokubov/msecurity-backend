@@ -2,13 +2,13 @@ import pytest
 from django.contrib.auth.models import Permission
 
 from shares.utils import add_permissions
-from users.models import Policy
+from custom_auth.models import Policy
 
 
 @pytest.fixture
 def policy_add_data(request, user_factory, tokens):
     auth_user = user_factory.create()
-    add_permissions(auth_user, ["users.add_policy"])
+    add_permissions(auth_user, ["custom_auth.add_policy"])
     access, _ = tokens(auth_user)
 
     req_json = {
@@ -65,7 +65,7 @@ def policy_add_data(request, user_factory, tokens):
 def test_policy_add(policy_add_data, api_client):
     expected_status_code, access, data = policy_add_data()
     client = api_client(token=access)
-    resp = client.post(f"/api/admin/users/policies/", data=data, format="json")
+    resp = client.post(f"/api/admin/auth/policies/", data=data, format="json")
 
     assert resp.status_code == expected_status_code
     if resp.status_code == 201:
@@ -131,7 +131,7 @@ def policy_get_data(request, user_factory, tokens):
 def test_policy_get(policy_get_data, api_client):
     expected_status_code, access, policy = policy_get_data()
     client = api_client(token=access)
-    resp = client.get(f"/api/admin/users/policies/{policy.id}/")
+    resp = client.get(f"/api/admin/auth/policies/{policy.id}/")
 
     assert resp.status_code == expected_status_code
     if resp.status_code == 200:
@@ -160,7 +160,7 @@ def policy_delete_data(request, user_factory, tokens):
     policy = Policy.objects.create(name="Sample Policy")
     permission = Permission.objects.get(codename="view_policy")
     policy.permissions.set([permission])
-    add_permissions(auth_user, ["users.delete_policy"])
+    add_permissions(auth_user, ["custom_auth.delete_policy"])
     access, _ = tokens(auth_user)
 
     def valid_data():
@@ -179,7 +179,7 @@ def policy_delete_data(request, user_factory, tokens):
 
     def policy_with_partial_permissions():
         auth_user.permissions.clear()
-        add_permissions(auth_user, ["users.add_policy"])
+        add_permissions(auth_user, ["custom_auth.add_policy"])
         return 403, access, policy.id
 
     data = {
@@ -207,7 +207,7 @@ def policy_delete_data(request, user_factory, tokens):
 def test_policy_delete(policy_delete_data, api_client):
     expected_status_code, access, policy_id = policy_delete_data()
     client = api_client(token=access)
-    resp = client.delete(f"/api/admin/users/policies/{policy_id}/")
+    resp = client.delete(f"/api/admin/auth/policies/{policy_id}/")
     assert resp.status_code == expected_status_code
 
 
@@ -242,7 +242,7 @@ def policy_patch_data(request, user_factory, tokens):
 
     def policy_with_partial_permissions():
         auth_user.permissions.clear()
-        add_permissions(auth_user, ["users.add_policy"])
+        add_permissions(auth_user, ["custom_auth.add_policy"])
         return 403, access, req_json, policy
 
     data = {
@@ -271,7 +271,7 @@ def test_policy_patch(policy_patch_data, api_client):
     expected_status_code, access, data, policy = policy_patch_data()
     client = api_client(token=access)
     resp = client.patch(
-        f"/api/admin/users/policies/{policy.id}/", data=data, format="json"
+        f"/api/admin/auth/policies/{policy.id}/", data=data, format="json"
     )
 
     assert resp.status_code == expected_status_code

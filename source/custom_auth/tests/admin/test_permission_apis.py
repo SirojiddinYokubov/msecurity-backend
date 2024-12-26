@@ -60,7 +60,7 @@ def permission_list_data(request, user_factory, tokens):
 def test_permission_list(permission_list_data, api_client):
     expected_status_code, access, permission, user_id = permission_list_data()
     client = api_client(token=access)
-    resp = client.get("/api/admin/users/permissions/")
+    resp = client.get("/api/admin/auth/permissions/")
     assert resp.status_code == expected_status_code
 
     if expected_status_code == 200:

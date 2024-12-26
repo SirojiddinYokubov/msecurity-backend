@@ -5,7 +5,8 @@ from unittest.mock import MagicMock
 import pytest
 
 from shares.utils import add_permissions, get_perm, upload_to
-from users.models import User, Role, Policy
+from users.models import User
+from custom_auth.models import Role, Policy
 
 
 @pytest.fixture

@@ -80,6 +80,7 @@ def course_add_data(request, user_factory, tokens):
         "description": "Short description",
         "long_description": "Long description",
         "category_ids": [category.pk],
+        "price": 3_000_000,
     }
 
     def valid_data():
@@ -136,12 +137,13 @@ def test_course_add(course_add_data, api_client):
                 "photo",
                 "categories",
                 "plans",
-                "discounts",
+                "discount",
                 "promocodes",
                 "topics",
                 "reviews",
                 "modules",
                 "duration",
+                "price",
             ]
         )
         assert resp_json["name"] == data["name"]
@@ -212,12 +214,13 @@ def test_course_get(course_get_data, api_client):
                 "photo",
                 "categories",
                 "plans",
-                "discounts",
+                "discount",
                 "promocodes",
                 "topics",
                 "reviews",
                 "modules",
                 "duration",
+                "price",
             ]
         )
         assert resp_json["id"] == course_pk
@@ -286,12 +289,13 @@ def test_course_update(course_patch_data, api_client):
                 "photo",
                 "categories",
                 "plans",
-                "discounts",
+                "discount",
                 "promocodes",
                 "topics",
                 "reviews",
                 "modules",
                 "duration",
+                "price",
             ]
         )
         assert resp_json["name"] == data["name"]

@@ -8,7 +8,7 @@ def discount_create_data(request, user_factory, tokens):
     """Fixture for discount create data"""
     auth_user = user_factory.create()
 
-    add_permissions(auth_user, ["courses.add_discount"])
+    add_permissions(auth_user, ["payments.add_discount"])
     access, _ = tokens(auth_user)
 
     req_json = {
@@ -63,7 +63,7 @@ def test_discount_create(discount_create_data, api_client):
     """Test discount creation"""
     expected_status_code, access, data = discount_create_data()
     client = api_client(token=access)
-    resp = client.post("/api/admin/courses/discounts/", data=data, format="json")
+    resp = client.post("/api/admin/payments/discounts/", data=data, format="json")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 201:
@@ -95,7 +95,7 @@ def test_discount_create(discount_create_data, api_client):
 def discount_list_data(request, user_factory, discount_factory, tokens):
     """Fixture for discount list data"""
     auth_user = user_factory.create()
-    add_permissions(auth_user, ["courses.list_discount"])
+    add_permissions(auth_user, ["payments.list_discount"])
     access, _ = tokens(auth_user)
     discount_factory.create_batch(2)
 
@@ -131,7 +131,7 @@ def test_discount_list(discount_list_data, api_client):
     """Test discount list"""
     expected_status_code, access = discount_list_data()
     client = api_client(token=access)
-    resp = client.get("/api/admin/courses/discounts/", format="json")
+    resp = client.get("/api/admin/payments/discounts/", format="json")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 200:
@@ -157,7 +157,7 @@ def discount_get_data(request, user_factory, discount_factory, tokens):
     """Fixture for discount get data"""
     auth_user = user_factory.create()
 
-    add_permissions(auth_user, ["courses.view_discount"])
+    add_permissions(auth_user, ["payments.view_discount"])
     access, _ = tokens(auth_user)
     discount = discount_factory.create()
 
@@ -200,7 +200,7 @@ def test_discount_get(discount_get_data, api_client):
     """Test discount get"""
     expected_status_code, access, discount_pk = discount_get_data()
     client = api_client(token=access)
-    resp = client.get(f"/api/admin/courses/discounts/{discount_pk}/", format="json")
+    resp = client.get(f"/api/admin/payments/discounts/{discount_pk}/", format="json")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 200:
@@ -227,7 +227,7 @@ def discount_patch_data(request, user_factory, discount_factory, tokens):
     """Fixture for discount patch data"""
     auth_user = user_factory.create()
 
-    add_permissions(auth_user, ["courses.change_discount"])
+    add_permissions(auth_user, ["payments.change_discount"])
     access, _ = tokens(auth_user)
     discount = discount_factory.create()
 
@@ -269,7 +269,7 @@ def test_discount_update(discount_patch_data, api_client):
     expected_status_code, access, data, discount_pk = discount_patch_data()
     client = api_client(token=access)
     resp = client.patch(
-        f"/api/admin/courses/discounts/{discount_pk}/", data=data, format="json"
+        f"/api/admin/payments/discounts/{discount_pk}/", data=data, format="json"
     )
     assert resp.status_code == expected_status_code
 
@@ -303,7 +303,7 @@ def discount_delete_data(request, user_factory, discount_factory, tokens):
     """Fixture for discount delete data"""
     auth_user = user_factory.create()
 
-    add_permissions(auth_user, ["courses.delete_discount", "courses.view_discount"])
+    add_permissions(auth_user, ["payments.delete_discount", "payments.view_discount"])
     access, _ = tokens(auth_user)
     discount = discount_factory.create()
 
@@ -346,11 +346,11 @@ def test_discount_delete(discount_delete_data, api_client):
     """Test discount delete"""
     expected_status_code, access, discount_pk = discount_delete_data()
     client = api_client(token=access)
-    resp = client.delete(f"/api/admin/courses/discounts/{discount_pk}/", format="json")
+    resp = client.delete(f"/api/admin/payments/discounts/{discount_pk}/", format="json")
     assert resp.status_code == expected_status_code
 
     if expected_status_code == 204:
         get_resp = client.get(
-            f"/api/admin/courses/discounts/{discount_pk}/", format="json"
+            f"/api/admin/payments/discounts/{discount_pk}/", format="json"
         )
         assert get_resp.status_code == 404

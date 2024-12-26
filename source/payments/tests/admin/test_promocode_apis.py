@@ -1,10 +1,5 @@
 """
-Test cases for admin API endpoints related to courses and modules.
-
-This file contains test cases for CRUD operations on modules
-within the courses, including create, update, delete, retrieve,
-and list operations. It utilizes pytest fixtures and parameterized
-tests for comprehensive test coverage.
+Test cases for admin API endpoints for promocodes
 """
 
 import pytest
@@ -17,7 +12,7 @@ def promocode_create_data(request, user_factory, promocode_factory, tokens):
     """Fixture for promocode create data"""
     auth_user = user_factory.create()
 
-    add_permissions(auth_user, ["courses.add_promocode"])
+    add_permissions(auth_user, ["payments.add_promocode"])
     access, _ = tokens(auth_user)
     code_d = "AAGGR57LL"
     req_json = {
@@ -77,7 +72,7 @@ def test_promocode_create(promocode_create_data, api_client):
     """Test promocode creation"""
     expected_status_code, access, data = promocode_create_data()
     client = api_client(token=access)
-    resp = client.post("/api/admin/courses/promocodes/", data=data, format="json")
+    resp = client.post("/api/admin/payments/promocodes/", data=data, format="json")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 201:
@@ -102,7 +97,7 @@ def test_promocode_create(promocode_create_data, api_client):
         assert resp_json["start_date"] == data["start_date"]
         assert resp_json["end_date"] == data["end_date"]
 
-        resp = client.post("/api/admin/courses/promocodes/", data=data, format="json")
+        resp = client.post("/api/admin/payments/promocodes/", data=data, format="json")
         assert resp.status_code == 400
 
 
@@ -110,7 +105,7 @@ def test_promocode_create(promocode_create_data, api_client):
 def promocode_list_data(request, user_factory, promocode_factory, tokens):
     """Fixture for promocode list data"""
     auth_user = user_factory.create()
-    add_permissions(auth_user, ["courses.list_promocode"])
+    add_permissions(auth_user, ["payments.list_promocode"])
     access, _ = tokens(auth_user)
     promocode_factory.create_batch(2)
 
@@ -146,7 +141,7 @@ def test_promocode_list(promocode_list_data, api_client):
     """Test promocode list"""
     expected_status_code, access = promocode_list_data()
     client = api_client(token=access)
-    resp = client.get("/api/admin/courses/promocodes/", format="json")
+    resp = client.get("/api/admin/payments/promocodes/", format="json")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 200:
@@ -172,7 +167,7 @@ def promocode_get_data(request, user_factory, promocode_factory, tokens):
     """Fixture for promocode get data"""
     auth_user = user_factory.create()
 
-    add_permissions(auth_user, ["courses.view_promocode"])
+    add_permissions(auth_user, ["payments.view_promocode"])
     access, _ = tokens(auth_user)
     promocode = promocode_factory.create()
 
@@ -215,7 +210,7 @@ def test_promocode_get(promocode_get_data, api_client):
     """Test promocode get"""
     expected_status_code, access, promocode_pk = promocode_get_data()
     client = api_client(token=access)
-    resp = client.get(f"/api/admin/courses/promocodes/{promocode_pk}/", format="json")
+    resp = client.get(f"/api/admin/payments/promocodes/{promocode_pk}/", format="json")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 200:
@@ -241,7 +236,7 @@ def promocode_patch_data(request, user_factory, promocode_factory, tokens):
     """Fixture for promocode patch data"""
     auth_user = user_factory.create()
 
-    add_permissions(auth_user, ["courses.change_promocode"])
+    add_permissions(auth_user, ["payments.change_promocode"])
     access, _ = tokens(auth_user)
     promocode = promocode_factory.create()
 
@@ -305,7 +300,7 @@ def test_promocode_update(promocode_patch_data, api_client):
     expected_status_code, access, data, promocode_pk = promocode_patch_data()
     client = api_client(token=access)
     resp = client.patch(
-        f"/api/admin/courses/promocodes/{promocode_pk}/", data=data, format="json"
+        f"/api/admin/payments/promocodes/{promocode_pk}/", data=data, format="json"
     )
     assert resp.status_code == expected_status_code
 
@@ -337,7 +332,7 @@ def promocode_delete_data(request, user_factory, promocode_factory, tokens):
     """Fixture for promocode delete data"""
     auth_user = user_factory.create()
 
-    add_permissions(auth_user, ["courses.delete_promocode", "courses.view_promocode"])
+    add_permissions(auth_user, ["payments.delete_promocode", "payments.view_promocode"])
     access, _ = tokens(auth_user)
     promocode = promocode_factory.create()
 
@@ -381,12 +376,12 @@ def test_promocode_delete(promocode_delete_data, api_client):
     expected_status_code, access, promocode_pk = promocode_delete_data()
     client = api_client(token=access)
     resp = client.delete(
-        f"/api/admin/courses/promocodes/{promocode_pk}/", format="json"
+        f"/api/admin/payments/promocodes/{promocode_pk}/", format="json"
     )
     assert resp.status_code == expected_status_code
 
     if expected_status_code == 204:
         get_resp = client.get(
-            f"/api/admin/courses/promocodes/{promocode_pk}/", format="json"
+            f"/api/admin/payments/promocodes/{promocode_pk}/", format="json"
         )
         assert get_resp.status_code == 404
