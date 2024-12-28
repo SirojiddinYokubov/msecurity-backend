@@ -4,9 +4,12 @@ It includes definitions for courses, lessons, modules, categories, users, pricin
 discounts, and other related entities.
 """
 
+import logging
 import random
 import string
+from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.postgres.indexes import BrinIndex
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
@@ -15,6 +18,7 @@ from django.utils.text import slugify
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 
+from payments.services import PaymentService
 from shares.enums import (
     VisibilityEnum,
     DifficultyLevelEnum,
@@ -23,6 +27,9 @@ from shares.enums import (
 from shares.models import BaseModel
 from shares.utils import upload_to
 from users.models import User
+
+logger = logging.getLogger(__name__)
+logger.setLevel(settings.LOG_LEVEL)
 
 
 class CourseBaseModel(BaseModel):
@@ -145,6 +152,7 @@ class Course(CourseBaseModel):
     price = models.DecimalField(
         max_digits=12,
         decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
     )
 
     class Meta:
@@ -177,6 +185,7 @@ class Course(CourseBaseModel):
             return 0
 
     @property
+    @extend_schema_field(OpenApiTypes.INT)
     def lessons_count(self):
         """Get the total number of lessons in the course"""
         return Lesson.objects.filter(module__course__id=self.id, is_active=True).count()
@@ -211,6 +220,7 @@ class Module(CourseBaseModel):
         return f"{self.course.name}: {self.name}"
 
     @property
+    @extend_schema_field(OpenApiTypes.INT)
     def lessons_count(self):
         """Get the total number of lessons in the module"""
         return self.lessons.filter(is_active=True).count()
@@ -327,6 +337,7 @@ class Topic(CourseBaseModel):
             return 0
 
     @property
+    @extend_schema_field(OpenApiTypes.INT)
     def lessons_count(self):
         """Get the total number of lessons in the topic"""
         return Lesson.objects.filter(module__topics__id=self.id, is_active=True).count()
@@ -593,7 +604,9 @@ class EnrolledCourse(BaseModel):
     )
     plan = models.ForeignKey(
         "payments.Plan",
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
     )
     installment = models.ForeignKey("payments.Installment", on_delete=models.PROTECT)
     promocode = models.ForeignKey(
@@ -612,7 +625,8 @@ class EnrolledCourse(BaseModel):
         max_digits=12,
         decimal_places=2,
         help_text="Amount after Plan, Discount, Promocode is applied. "
-        "Course.price - Discount - Promocode",
+        "Course.price + Plan - Discount - Promocode",
+        validators=[MinValueValidator(Decimal("0.01"))],
     )
 
     class Meta:
@@ -632,15 +646,17 @@ class EnrolledCourse(BaseModel):
     def __str__(self):
         return f"{self.user} - {self.course.name}"
 
-    # def is_immutable(self):
-    #     """
-    #     If the user has completed the payment, the enrollment is immutable.
-    #
-    #     We also can open the course for the user if is_immutable is True,
-    #     because the user has completed the payment.
-    #     """
-    #     return self.payments.filter(is_active=True, paid_at__isnull=False).exists()
-    #
+    @property
+    @extend_schema_field(OpenApiTypes.BOOL)
+    def is_immutable(self):
+        """
+        If the user has completed the payment, the enrollment is immutable.
+
+        We also can open the course for the user if is_immutable is True,
+        because the user has completed the payment.
+        """
+        return self.payments.filter(is_active=True, paid_at__isnull=False).exists()
+
     # def is_paid(self):
     #     """
     #     This method checks if the user paid all the installments,
@@ -650,3 +666,28 @@ class EnrolledCourse(BaseModel):
     #         self.installment.parts
     #         == self.payments.filter(is_active=True, paid_at__isnull=False).count()
     #     )
+
+    def save(self, *args, **kwargs):
+        """Override the save method to calculate the amount."""
+        logger.info(
+            "EnrolledCourse save method is called. instance: %s",
+            self,
+        )
+        if not self.id or (self.id and not self.is_immutable):
+            logger.info("Calculate amount")
+            amount = PaymentService.calculate_amount(
+                course=self.course,
+                plan=self.plan,
+                promocode=self.promocode,
+            )
+            self.amount = amount
+
+            if self.course.discount:
+                self.discount = self.course.discount
+
+            if "update_fields" in kwargs:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {
+                    "amount",
+                    "discount",
+                }
+        super().save(*args, **kwargs)

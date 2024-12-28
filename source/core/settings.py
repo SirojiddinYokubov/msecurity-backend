@@ -245,22 +245,33 @@ EMAIL_PORT = config("EMAIL_PORT")
 EMAIL_USE_SSL = True
 
 CORS_ALLOWED_ORIGINS = [
-    "http://127.0.0.1:8000",
     "http://localhost:3000",
+    "http://localhost:5000",
 ]
-CORS_ORIGIN_ALLOW_ALL = True
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^https://\w+\.msecurity\.pro$",
+    r"^https://\w+\.msecurity\.website$",
+]
 
-CORS_ALLOWED_METHODS = [
+CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOW_CREDENTIALS = True
+
+CORS_ALLOW_METHODS = [
+    "DELETE",
     "GET",
+    "OPTIONS",
+    "PATCH",
     "POST",
     "PUT",
-    "PATCH",
-    "DELETE",
-    "OPTIONS",
 ]
-
-CORS_ALLOW_CREDENTIALS = True
-CORS_ALLOW_HEADERS = ["*"]
+CORS_ALLOW_HEADERS = [
+    "accept",
+    "authorization",
+    "content-type",
+    "user-agent",
+    "x-csrftoken",
+    "x-requested-with",
+]
 
 # CSRF
 CSRF_TRUSTED_ORIGINS = [
@@ -283,13 +294,9 @@ ALLOWED_HOSTS = [
     "api-qa.msecurity.pro",
     "api-prod.msecurity.pro",
     "msecurity.pro",
+    "*",
 ]
 CSRF_ALLOWED_ORIGINS = [
-    "https://api-dev.msecurity.pro",
-    "https://api-qa.msecurity.pro",
-    "https://api-prod.msecurity.pro",
-]
-CORS_ORIGINS_WHITELIST = [
     "https://api-dev.msecurity.pro",
     "https://api-qa.msecurity.pro",
     "https://api-prod.msecurity.pro",
@@ -303,3 +310,6 @@ DRF_NESTED_MULTIPART_PARSER = {
     "assign_duplicate": False,
     "querydict": False,
 }
+
+ANORBANK_MERCHANT_ID = config("ANORBANK_MERCHANT_ID")
+ANORBANK_MERCHANT_SECRET = config("ANORBANK_MERCHANT_SECRET")

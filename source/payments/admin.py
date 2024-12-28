@@ -2,7 +2,7 @@
 
 from django.contrib import admin
 
-from payments.models import Plan, Promocode, Discount, PlanFeature
+from payments.models import Plan, Promocode, Discount, PlanFeature, Installment, Payment
 
 
 @admin.register(PlanFeature)
@@ -38,3 +38,36 @@ class PromocodeAdmin(admin.ModelAdmin):
     list_display = ("id", "code", "percent")
     list_filter = ("created_at", "code")
     search_fields = ("code", "percent")
+
+
+@admin.register(Installment)
+class InstallmentAdmin(admin.ModelAdmin):
+    """Admin class for the Installment."""
+
+    list_display = ["id", "name", "parts"]
+    list_filter = ("id", "name")
+    search_fields = ("name", "parts")
+    list_display_links = (
+        "id",
+        "name",
+    )
+    model = Installment
+
+
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    """Admin class for the Payment."""
+
+    list_display = [
+        "id",
+        "enrolled_course",
+        "charge_date",
+        "amount",
+        "paid_at",
+        "provider",
+        "created_at",
+    ]
+    list_filter = ("created_at", "charge_date", "paid_at", "provider")
+    search_fields = ("amount",)
+    list_display_links = ("id", "enrolled_course")
+    model = Payment

@@ -1,16 +1,23 @@
 """ Models for payments """
 
+from decimal import Decimal
+
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import JSONField
 from django.db.models import UniqueConstraint
+from django.utils import timezone
 
-from shares.enums import PaymentProviderEnum
+from payments.managers import PromocodeManager
+from shares.enums import PaymentProviderEnum, PaymentStatusEnum
 from shares.models import BaseModel
 
 
 class Installment(BaseModel):
     """Model for installments"""
 
+    name = models.CharField(max_length=50, blank=True, null=True)
+    description = models.TextField(blank=True, null=True)
     parts = models.PositiveSmallIntegerField()
     is_archive = models.BooleanField(default=False)
 
@@ -81,27 +88,32 @@ class Payment(BaseModel):
         on_delete=models.CASCADE,
         related_name="payments",
     )
+    status = models.CharField(
+        max_length=50,
+        choices=PaymentStatusEnum.choices(),
+        default=PaymentStatusEnum.CREATED.value,
+        help_text="Status of the payment",
+    )
     provider = models.CharField(
         max_length=50,
         choices=PaymentProviderEnum.choices(),
         help_text="Payment provider",
+        blank=True,
+        null=True,
     )
     amount = models.DecimalField(
         max_digits=12,
         decimal_places=2,
         help_text="Amount of the payment",
+        validators=[MinValueValidator(Decimal("0.01"))],
     )
     detail = models.TextField(
         null=True,
         blank=True,
         help_text="Detail of the payment. E.g. Bo'lib to'lash #1",
     )
-    error_detail = models.TextField(
-        null=True,
-        blank=True,
-        help_text="Error detail of the payment",
-    )
     extra_data = JSONField(
+        default=dict,
         null=True,
         blank=True,
         help_text="Extra data for the payment provider",
@@ -112,8 +124,6 @@ class Payment(BaseModel):
         help_text="When the payment is paid",
     )
     charge_date = models.DateField(
-        null=True,
-        blank=True,
         help_text="Celery will filter by this field and charge the payment",
     )
 
@@ -126,6 +136,14 @@ class Payment(BaseModel):
     def is_paid(self):
         """Check if the payment is paid"""
         return self.paid_at is not None
+
+    def set_status(self, status, detail=None):
+        """Set the status of the payment"""
+        self.detail = detail
+        self.status = status
+        if status == PaymentStatusEnum.SUCCESS.value:
+            self.paid_at = timezone.now()
+        self.save(update_fields=["status", "detail", "paid_at"])
 
 
 class Discount(BaseModel):
@@ -155,10 +173,12 @@ class Promocode(BaseModel):
     Represents a promo code that can be applied to courses.
     """
 
-    code = models.CharField(max_length=20, unique=True)
+    code = models.CharField(max_length=20)
     percent = models.PositiveSmallIntegerField()
     start_date = models.DateTimeField(null=True, blank=True)
     end_date = models.DateTimeField(null=True, blank=True)
+
+    objects = PromocodeManager()
 
     class Meta:
         """Metaclass for the PromoCode model."""
@@ -166,6 +186,16 @@ class Promocode(BaseModel):
         db_table = "promocodes"
         verbose_name = "Promocode"
         verbose_name_plural = "Promocodes"
+        constraints = [
+            UniqueConstraint(
+                fields=["code", "is_active"],
+                name="%(class)s_unique_code_is_active",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.code} ({self.percent}%)"
+
+    def is_valid(self):
+        """Check if the promocode is valid"""
+        return self in self.objects.valid()

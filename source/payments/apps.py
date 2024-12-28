@@ -8,3 +8,7 @@ class PaymentsConfig(AppConfig):
 
     default_auto_field = "django.db.models.BigAutoField"
     name = "payments"
+
+    def ready(self):
+        """Import signals on app ready."""
+        import payments.signals  # pylint: disable=unused-import, import-outside-toplevel

@@ -94,3 +94,13 @@ class PaymentProviderEnum(BaseEnum):
     """Enum representing different payment providers."""
 
     ANORBANK = "anorbank"
+
+
+class PaymentStatusEnum(BaseEnum):
+    """Enum representing different payment statuses."""
+
+    CREATED = "created"
+    PENDING = "pending"
+    SUCCESS = "success"
+    FAILED = "failed"
+    CANCEL = "cancel"

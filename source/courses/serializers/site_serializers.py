@@ -1,5 +1,7 @@
 """Serializers for Site Module"""
 
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from courses.models import (
@@ -86,6 +88,7 @@ class STopicListSerializer(TopicShortSerializer):
             "lessons_count",
         ]
 
+    @extend_schema_field(OpenApiTypes.INT)
     def get_progress(self, instance):
         """Calculate progress for the authenticated user."""
         request = self.context.get("request")
@@ -169,8 +172,10 @@ class SCourseListSerializer(CourseShortSerializer):
             "goals",
             "about_profession",
             "what_learn",
+            "price",
         ]
 
+    @extend_schema_field(OpenApiTypes.INT)
     def get_progress(self, instance):
         """Calculate progress for the authenticated user."""
         request = self.context.get("request")

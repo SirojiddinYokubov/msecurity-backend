@@ -3,7 +3,7 @@
 from drf_writable_nested import WritableNestedModelSerializer
 from rest_framework import serializers
 
-from payments.models import Plan, Promocode, PlanFeature, Discount
+from payments.models import Plan, Promocode, PlanFeature, Discount, Installment
 
 
 class PlanFeatureSerializer(serializers.ModelSerializer):
@@ -77,3 +77,13 @@ class DiscountSerializer(DiscountShortSerializer):
         """Metaclass to map serializer's fields with the model fields."""
 
         fields = DiscountShortSerializer.Meta.fields
+
+
+class InstallmentShortSerializer(serializers.ModelSerializer):
+    """This class will serialize the installment data"""
+
+    class Meta:
+        """Metaclass to map serializer's fields with the model fields."""
+
+        model = Installment
+        fields = ["id", "name", "parts"]

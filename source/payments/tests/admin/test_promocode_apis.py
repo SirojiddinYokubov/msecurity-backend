@@ -180,6 +180,7 @@ def promocode_get_data(request, user_factory, promocode_factory, tokens):
 
     def permission_denied():
         auth_user.permissions.clear()
+        auth_user.roles.clear()
         return 403, access, promocode.pk
 
     def fake_token():

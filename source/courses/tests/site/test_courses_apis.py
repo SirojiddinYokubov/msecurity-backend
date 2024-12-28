@@ -113,6 +113,7 @@ def test_course_list_data(course_list_data, api_client):
                 "goals",
                 "about_profession",
                 "what_learn",
+                "price",
             ]
         )
 
