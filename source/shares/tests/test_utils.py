@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from shares.utils import add_permissions, get_perm, upload_to
+from shares.utils import add_permissions, get_perm, upload_to, generate_random_password
 from users.models import User
 from custom_auth.models import Role, Policy
 
@@ -130,3 +130,18 @@ def test_upload_to(mock_instance, filename, expected_path):
 
         result = upload_to(mock_instance, filename)
         assert result == expected_path
+
+
+def test_generate_random_password():
+    """Test for generate_random_password"""
+    default_password = generate_random_password()
+    assert len(default_password) == 12
+
+    custom_length_100 = 100
+    custom_password_100 = generate_random_password(custom_length_100)
+
+    assert len(custom_password_100) == custom_length_100
+
+    custom_length = 0
+    custom_password = generate_random_password(custom_length)
+    assert len(custom_password) == custom_length
