@@ -11,6 +11,7 @@ from courses.models import (
     CourseWhatLearnBlock,
     Review,
     EnrolledCourse,
+    CompletedLesson,
 )
 from courses.serializers.base_serializers import (
     ModuleShortSerializer,
@@ -63,12 +64,24 @@ class SLessonDetailSerializer(LessonSerializer):
 
     prev_lesson = LessonShortSerializer(read_only=True)
     next_lesson = LessonShortSerializer(read_only=True)
+    is_completed = serializers.SerializerMethodField()
 
     class Meta(LessonSerializer.Meta):
         """Metaclass for Site Lesson"""
 
         model = LessonSerializer.Meta.model
-        fields = LessonSerializer.Meta.fields + ["prev_lesson", "next_lesson"]
+        fields = LessonSerializer.Meta.fields + [
+            "prev_lesson",
+            "next_lesson",
+            "is_completed",
+        ]
+
+    def get_is_completed(self, instance):
+        """Method to check if the lesson is completed"""
+        request = self.context.get("request")
+        if hasattr(request, "user") and request.user.is_authenticated:
+            return instance.get_is_completed(request.user)
+        return False
 
 
 class STopicListSerializer(TopicShortSerializer):
@@ -214,3 +227,16 @@ class SReviewStatsSerializer(serializers.Serializer):
     course = CourseShortSerializer(source="*")
     avg_rating = serializers.FloatField()
     count = serializers.IntegerField()
+
+
+class SCompleteLessonsSerializer(serializers.ModelSerializer):
+    """Serializer for completed lessons"""
+
+    lesson = LessonShortSerializer(required=False)
+    user = UserShortSerializer(required=False)
+
+    class Meta:
+        """Metaclass for Site Review"""
+
+        model = CompletedLesson
+        fields = ["lesson", "user"]

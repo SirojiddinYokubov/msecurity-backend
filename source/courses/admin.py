@@ -132,7 +132,7 @@ class CourseGroupAdmin(admin.ModelAdmin):
 class CompletedLessonAdmin(admin.ModelAdmin):
     """Admin class for the CompletedLesson."""
 
-    list_display = ("id", "lesson", "user")
+    list_display = ("id", "lesson", "created_at", "user")
 
 
 @admin.register(EnrolledCourse)

@@ -259,6 +259,9 @@ class Lesson(CourseBaseModel):
         verbose_name = "Lesson"
         verbose_name_plural = "Lessons"
 
+    def get_is_completed(self, user):
+        return CompletedLesson.objects.filter(lesson=self, user=user).exists()
+
     def __str__(self):
         return f"{self.module.name}: {self.name}"
 

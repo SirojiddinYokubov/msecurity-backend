@@ -39,7 +39,7 @@ register(InstallmentFactory)
 def django_db_setup(
     django_db_setup, django_db_blocker
 ):  # pylint: disable=redefined-outer-name
-    """This fixture is used to setup the database before running tests."""
+    """This fixture is used to set up the database before running tests."""
     with django_db_blocker.unblock():
         call_command("initial_data")
 

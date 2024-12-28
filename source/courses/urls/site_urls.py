@@ -25,4 +25,9 @@ urlpatterns = [
         site_views.SLessonDetailView.as_view(),
         name="site_lesson_detail",
     ),
+    path(
+        "lessons/<str:slug>/complete/",
+        site_views.SLessonCompleteView.as_view(),
+        name="site_lesson_complete",
+    ),
 ]

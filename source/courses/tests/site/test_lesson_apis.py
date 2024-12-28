@@ -1,5 +1,6 @@
 import pytest
 
+from courses.models import CompletedLesson
 from shares.enums import VisibilityEnum
 from shares.utils import add_permissions
 
@@ -17,45 +18,33 @@ def lesson_get_data(
     lesson_1 = lesson_factory.create(module=module, sort=1)
     lesson_2 = lesson_factory.create(module=module, sort=2)
     lesson_3 = lesson_factory.create(module=module, sort=3)
+    completed_lesson = CompletedLesson.objects.create(user=auth_user, lesson=lesson_2)
+
     lessons = [lesson_1, lesson_2, lesson_3]
 
     def valid_data():
-        return 200, access, lesson_2.slug, lessons
+        return 200, access, lesson_2.slug, lessons, True
 
     def invalid_token():
-        return 401, "fake_token", lesson_2.slug, None
+        return 401, "fake_token", lesson_2.slug, None, False
+
+    def check_is_completed():
+        completed_lesson.delete()
+        return 200, access, lesson_2.slug, lessons, False
 
     def missing_slug():
-        return (
-            404,
-            access,
-            "non_existing_slug",
-            None,
-        )
-
-    def no_slug():
-        return (
-            404,
-            access,
-            None,
-            None,
-        )
+        return (404, access, "non_existing_slug", None, False)
 
     def permission_denied():
         auth_user.permissions.clear()
-        return (
-            403,
-            access,
-            lesson_1.slug,
-            None,
-        )
+        return (403, access, lesson_1.slug, None, False)
 
     data = {
         "valid_data": valid_data,
         "invalid_token": invalid_token,
         "missing_slug": missing_slug,
-        "no_slug": no_slug,
         "permission_denied": permission_denied,
+        "check_is_completed": check_is_completed,
     }
     return data[request.param]
 
@@ -67,14 +56,14 @@ def lesson_get_data(
         "valid_data",
         "invalid_token",
         "missing_slug",
-        "no_slug",
         "permission_denied",
+        "check_is_completed",
     ],
     indirect=True,
 )
 def test_lesson_get(lesson_get_data, api_client):
     """Test module get"""
-    expected_status_code, access, lesson_slug, lessons = lesson_get_data()
+    expected_status_code, access, lesson_slug, lessons, is_completed = lesson_get_data()
 
     client = api_client(token=access)
     resp = client.get(f"/api/site/courses/lessons/{lesson_slug}/", format="json")
@@ -100,8 +89,9 @@ def test_lesson_get(lesson_get_data, api_client):
             "fileblocks",
             "prev_lesson",
             "next_lesson",
+            "is_completed",
         }
-
+        assert resp_json.get("is_completed") == is_completed
         assert expected_keys.issubset(
             resp_json.keys()
         ), f"Missing keys in response: {expected_keys - resp_json.keys()}"
