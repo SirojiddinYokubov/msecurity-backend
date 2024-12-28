@@ -1,5 +1,6 @@
 """ Views for site auth. """
 
+from django.contrib.auth.hashers import make_password
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import generics, serializers
 from rest_framework.response import Response
@@ -12,6 +13,7 @@ from custom_auth.serializers.site_serializers import (
 )
 from custom_auth.views import base_views
 from shares.schemas import COMMON_RESPONSES
+from shares.utils import send_email_password, generate_random_password
 from users.models import User
 from users.permissions import check_perm
 
@@ -119,14 +121,24 @@ class SResetPasswordView(generics.GenericAPIView):
 
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = User.objects.filter(email=serializer.validated_data["email"]).first()
-        if user:
-            serializer.create_temp_password(
-                instance=user, validated_data=serializer.validated_data
+        email = serializer.validated_data["email"]
+        user = User.objects.filter(email=email).first()
+
+        if not user:
+            raise serializers.ValidationError(
+                {"email": "User with this email does not exist."}
             )
+
+        random_password = generate_random_password()
+        user.password = make_password(random_password)
+        user.save(update_fields=["password"])
+
+        send_email_password(user.email, random_password)
+
         return Response(
             data={
                 "detail": "Password reset successfully, "
                 "check your email for new password"
-            }
+            },
+            status=200,
         )

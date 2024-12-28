@@ -1,6 +1,6 @@
 import pytest
 
-from custom_auth.models import TemporaryPassword
+
 from users.models import User
 
 
@@ -189,15 +189,6 @@ def user_update_password_data(request, user_factory, tokens):
         del credentials["new_password"]
         return 400, access, credentials, user
 
-    def with_temp_password():
-        TemporaryPassword.objects.create(
-            user=user,
-            hashed_password="temp_password",
-        )
-        credentials["current_password"] = "temp_password"
-
-        return 200, access, credentials, user
-
     def inactive_user():
         user.is_active = False
         user.save()
@@ -212,7 +203,6 @@ def user_update_password_data(request, user_factory, tokens):
         "same_password": same_password,
         "invalid_new_password": invalid_new_password,
         "without_new_password": without_new_password,
-        "with_temp_password": with_temp_password,
         "inactive_user": inactive_user,
         "unauthorized_user": unauthorized_user,
     }
@@ -229,7 +219,6 @@ def user_update_password_data(request, user_factory, tokens):
         "same_password",
         "invalid_new_password",
         "without_new_password",
-        "with_temp_password",
         "inactive_user",
         "unauthorized_user",
     ],
@@ -263,9 +252,7 @@ def user_reset_password_data(request, user_factory, tokens):
 
     def non_existing_email():
         credentials["email"] = "nsuehesug@gmail.com"
-
-        # We don't want to give hint that email doesn't exist
-        return 200, access, credentials, user
+        return 400, access, credentials, user
 
     def inactive_user():
         user.is_active = False
@@ -302,28 +289,27 @@ def test_reset_password(api_client, user_reset_password_data, mocker):
     """Test reset password API with different scenarios."""
     expected_status_code, access, data, user = user_reset_password_data()
     client = api_client(token=access)
-    mock_send_email = mocker.patch(
-        "custom_auth.serializers.site_serializers.send_email_password"
-    )
+    mock_send_email = mocker.patch("custom_auth.views.site_views.send_email_password")
     mock_generate_password = mocker.patch(
-        "custom_auth.serializers.site_serializers.generate_random_password",
+        "custom_auth.views.site_views.generate_random_password",
         return_value="TemporaryPassword123",
     )
     response = client.post("/api/site/auth/password/users/reset/", data)
+    print(response.json())
     assert response.status_code == expected_status_code
 
-    if (
-        response.status_code == 200
-        and user_reset_password_data.__name__ != "non_existing_email"
-    ):
+    if response.status_code == 200:
         assert "detail" in response.data
+
+        user = User.objects.filter(email=data["email"]).first()
+        assert user is not None
 
         mock_generate_password.assert_called_once()
         mock_send_email.assert_called_once_with(data["email"], "TemporaryPassword123")
 
-        # Check if the temporary password is created and sent to user
-        temp_password = TemporaryPassword.objects.get(user=user)
-        assert temp_password.is_valid("TemporaryPassword123")
+        user.refresh_from_db()
+        assert user.check_password("TemporaryPassword123")
+
     elif response.status_code == 400:
         assert "email" in response.data
     elif response.status_code == 401:

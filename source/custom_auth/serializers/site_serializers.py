@@ -2,8 +2,6 @@
 
 from rest_framework import serializers
 
-from custom_auth.models import TemporaryPassword
-
 # pylint: disable=abstract-method
 from custom_auth.serializers.base_serializers import (
     LoginSerializer,
@@ -42,13 +40,11 @@ class SUpdatePasswordSerializer(serializers.Serializer):
     def validate_current_password(self, value):
         """Check if the current password is correct"""
         user = self.context["request"].user
-        temp_password = TemporaryPassword.objects.filter(user=user).first()
 
         # Check user password
         if not user.check_password(value):
             # If there's no temp password or it's invalid, raise the error
-            if not temp_password or not temp_password.is_valid(value):
-                raise serializers.ValidationError("The current password is incorrect")
+            raise serializers.ValidationError("The current password is incorrect")
         return value
 
     def validate_new_password(self, value):
@@ -76,22 +72,6 @@ class SResetPasswordSerializer(serializers.Serializer):
     """This serializer is used to reset the user's password"""
 
     email = serializers.EmailField()
-
-    def create_temp_password(self, instance, validated_data):
-        """Create a temporary password and send it to the user's email"""
-
-        random_password = generate_random_password()
-        # check if user already has a temporary password, if so, update it
-        temp_password = TemporaryPassword.objects.filter(user=instance).first()
-        if temp_password:
-            temp_password.hashed_password = random_password
-            temp_password.save()
-        else:
-            TemporaryPassword.objects.create(
-                user=instance, hashed_password=random_password
-            )
-        send_email_password(instance.email, random_password)
-        return instance
 
 
 class SRoleShortSerializer(RoleShortSerializer):
