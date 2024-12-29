@@ -1,10 +1,17 @@
 import os
+import smtplib
 import uuid
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, ANY
 
 import pytest
 
-from shares.utils import add_permissions, get_perm, upload_to, generate_random_password
+from shares.utils import (
+    add_permissions,
+    get_perm,
+    upload_to,
+    generate_random_password,
+    send_email_password,
+)
 from users.models import User
 from custom_auth.models import Role, Policy
 
@@ -145,3 +152,31 @@ def test_generate_random_password():
     custom_length = 0
     custom_password = generate_random_password(custom_length)
     assert len(custom_password) == custom_length
+
+
+def test_send_email_password(mocker, caplog):
+    """Test for send_email_password..."""
+    test_email = "test_email@test.com"
+    test_password = "test"
+    mock_send_mail = MagicMock()
+    mocker.patch("shares.utils.send_mail", mock_send_mail)
+    send_email_password(test_email, test_password)
+    mock_send_mail.assert_called_once_with(
+        "Your password for MSecurity",
+        f"This is your password for MSecurity:\n {test_password}",
+        ANY,
+        [test_email],
+        fail_silently=False,
+    )
+    mock_send_mail.reset_mock()
+    mock_send_mail.side_effect = smtplib.SMTPException("SMTP Error")
+
+    send_email_password(test_email, test_password)
+    mock_send_mail.assert_called_once_with(
+        "Your password for MSecurity",
+        f"This is your password for MSecurity:\n {test_password}",
+        ANY,
+        [test_email],
+        fail_silently=False,
+    )
+    assert "Error while sending email: SMTP Error" in caplog.text
