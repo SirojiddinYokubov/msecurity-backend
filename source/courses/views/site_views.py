@@ -5,6 +5,9 @@ It supports optional filtering by user's enrollment and
 leverages DRF Spectacular for schema extensions.
 """
 
+import logging
+
+from django.conf import settings
 from django.db import models
 from django.utils.timezone import now
 from django_filters import rest_framework as filters
@@ -13,7 +16,15 @@ from rest_framework import generics
 from rest_framework.response import Response
 
 from courses.filters import CourseFilter, TopicFilter, ModuleFilter
-from courses.models import Course, Topic, Module, Review, Lesson, CompletedLesson
+from courses.models import (
+    Course,
+    Topic,
+    Module,
+    Review,
+    Lesson,
+    CompletedLesson,
+    EnrolledCourse,
+)
 from courses.serializers.site_serializers import (
     SCourseListSerializer,
     STopicListSerializer,
@@ -22,11 +33,15 @@ from courses.serializers.site_serializers import (
     SReviewStatsSerializer,
     SLessonDetailSerializer,
     SCompleteLessonsSerializer,
+    SEnrolledCourseListCreateSerializer,
 )
 from shares.enums import VisibilityEnum, ErrorCodeEnum
 from shares.exceptions import CustomAPIException
 from shares.schemas import COMMON_RESPONSES
 from users.permissions import GeneratePermissions
+
+logger = logging.getLogger(__name__)
+logger.setLevel(settings.LOG_LEVEL)
 
 
 @extend_schema_view(
@@ -192,3 +207,18 @@ class SLessonCompleteView(GeneratePermissions, generics.CreateAPIView):
             status_code=409,
             error_code=ErrorCodeEnum.ALREADY_EXISTS,
         )
+
+
+class SEnrolledCourseListCreateView(GeneratePermissions, generics.ListCreateAPIView):
+    """Create enrolled course view"""
+
+    serializer_class = SEnrolledCourseListCreateSerializer
+
+    def get_queryset(self):
+        if self.request.user.is_authenticated:
+            return EnrolledCourse.objects.filter(user=self.request.user)
+        return EnrolledCourse.objects.none()
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        serializer.save(user=user, created_by=user)

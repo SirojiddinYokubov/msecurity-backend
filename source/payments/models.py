@@ -1,5 +1,6 @@
 """ Models for payments """
 
+import uuid
 from decimal import Decimal
 
 from django.core.validators import MinValueValidator
@@ -9,6 +10,7 @@ from django.db.models import UniqueConstraint
 from django.utils import timezone
 
 from payments.managers import PromocodeManager
+from payments.providers.anorbank.enums import CardTokenStatusEnum
 from shares.enums import PaymentProviderEnum, PaymentStatusEnum
 from shares.models import BaseModel
 
@@ -83,6 +85,11 @@ class Payment(BaseModel):
 
     """
 
+    id = models.UUIDField(
+        primary_key=True,
+        default=uuid.uuid4,
+        editable=False,
+    )
     enrolled_course = models.ForeignKey(
         "courses.EnrolledCourse",
         on_delete=models.CASCADE,
@@ -199,3 +206,40 @@ class Promocode(BaseModel):
     def is_valid(self):
         """Check if the promocode is valid"""
         return self in self.objects.valid()
+
+
+class CardToken(BaseModel):
+    """
+    Represents a card token for user
+    """
+
+    last4 = models.CharField(max_length=4)
+    method = models.CharField(max_length=255)
+    provider = models.CharField(max_length=255)
+    exp = models.CharField(max_length=4)
+    cardholder_name = models.CharField(max_length=255)
+    token = models.CharField(max_length=255)
+    status = models.CharField(
+        choices=CardTokenStatusEnum.choices(),
+        max_length=50,
+    )
+    users = models.ManyToManyField(
+        "users.User",
+        related_name="card_tokens",
+    )
+    extra_data = JSONField(
+        default=dict,
+        null=True,
+        blank=True,
+        help_text="Extra data for the card token",
+    )
+
+    class Meta:
+        """Metaclass for the CardToken model"""
+
+        db_table = "card_tokens"
+        verbose_name = "Card Token"
+        verbose_name_plural = "Card Tokens"
+
+    def __str__(self):
+        return self.cardholder_name

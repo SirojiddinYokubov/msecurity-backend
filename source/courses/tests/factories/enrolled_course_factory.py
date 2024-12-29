@@ -23,7 +23,6 @@ class EnrolledCourseFactory(factory.django.DjangoModelFactory):
     course = factory.SubFactory(CourseFactory)
     user = factory.SubFactory(UserFactory)
     plan = factory.SubFactory(PlanFactory)
-    # expire_at = factory.Faker("future_datetime", end_date="+30d")
     installment = factory.SubFactory(InstallmentFactory)
     amount = fake.random_int(1_000_000, 3_000_000)
     is_active = True

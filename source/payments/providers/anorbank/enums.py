@@ -52,3 +52,21 @@ class AnorbankErrorCodeEnum(BaseEnum):
     FREQUENT_REQUEST_ERROR = 11
     MERCHANT_BLOCKED_ERROR = 12
     TSP_ID_ERROR = 13
+
+
+class CardTokenStatusEnum(BaseEnum):
+    """
+    Статус платежного токена,
+    возможные значения
+    active - активный( рабочий токен)
+    blocked - заблокирован по инициативе мерчанта
+    init - токен находится в обработке
+    failed - не удалось создать токен(например
+    если сумма на карте меньше чем запрошено к
+    списанию)
+    """
+
+    ACTIVE = "active"
+    BLOCKED = "blocked"
+    INIT = "init"
+    FAILED = "failed"

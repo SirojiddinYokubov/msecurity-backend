@@ -18,4 +18,4 @@ class InstallmentFactory(factory.django.DjangoModelFactory):
 
         model = Installment
 
-    parts = factory.Faker("random_int")
+    parts = 2

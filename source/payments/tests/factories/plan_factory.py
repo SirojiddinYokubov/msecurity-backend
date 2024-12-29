@@ -20,7 +20,7 @@ class PlanFactory(factory.django.DjangoModelFactory):
         model = Plan
 
     name = factory.Faker("word")
-    percent = factory.Faker("random_int")
+    percent = 10
     sort = factory.Faker("random_int")
     description = factory.Faker("text", max_nb_chars=100)
     features = factory.RelatedFactoryList(

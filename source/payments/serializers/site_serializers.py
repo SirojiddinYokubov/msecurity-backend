@@ -5,99 +5,16 @@ import hashlib
 from django.conf import settings
 from rest_framework import serializers
 
-from courses.models import EnrolledCourse, Course
-from courses.serializers.base_serializers import CourseShortSerializer
-from payments.models import Promocode, Plan, Installment
+from payments.models import CardToken
 from payments.providers.anorbank.enums import AnorbankPaymentStatusEnum
-from payments.serializers.base_serializers import (
-    PlanShortSerializer,
-    InstallmentShortSerializer,
-    DiscountShortSerializer,
-)
-from shares.enums import ErrorCodeEnum, VisibilityEnum, PaymentProviderEnum
+from shares.enums import ErrorCodeEnum, PaymentProviderEnum
 from shares.exceptions import CustomAPIException
-
-
-class SEnrolledCourseCreateSerializer(serializers.ModelSerializer):
-    """Serializer for creating an enrolled course"""
-
-    course_id = serializers.PrimaryKeyRelatedField(
-        queryset=Course.objects.filter(
-            is_active=True, visibility=VisibilityEnum.PUBLIC.value
-        ),
-        write_only=True,
-        required=True,
-        source="course",
-    )
-    course = CourseShortSerializer(read_only=True)
-    promocode = serializers.SlugRelatedField(
-        queryset=Promocode.objects.valid(),
-        slug_field="code",
-        write_only=True,
-        required=False,
-    )
-    plan_id = serializers.PrimaryKeyRelatedField(
-        queryset=Plan.objects.filter(is_archive=False, is_active=True),
-        write_only=True,
-        required=False,
-        source="plan",
-    )
-    plan = PlanShortSerializer(read_only=True)
-    installment_id = serializers.PrimaryKeyRelatedField(
-        queryset=Installment.objects.filter(is_archive=False, is_active=True),
-        write_only=True,
-        required=False,
-        source="installment",
-    )
-    installment = InstallmentShortSerializer(read_only=True)
-    discount = DiscountShortSerializer(read_only=True)
-    provider = serializers.ChoiceField(
-        choices=PaymentProviderEnum.choices(),
-        default=PaymentProviderEnum.ANORBANK.value,
-        required=False,
-        write_only=True,
-    )
-
-    class Meta:
-        model = EnrolledCourse
-        fields = [
-            "id",
-            "course_id",
-            "course",
-            "promocode",
-            "plan_id",
-            "plan",
-            "installment_id",
-            "installment",
-            "discount",
-            "amount",
-            "provider",
-        ]
-        read_only_fields = ["id", "amount"]
-
-    def validate(self, attrs):
-        promocode = attrs.get("promocode")
-        plan = attrs.get("plan")
-        course = attrs["course"]
-        if promocode and promocode not in course.promocodes.valid():
-            raise CustomAPIException(
-                status_code=404,
-                detail="Promocode not found",
-                error_code=ErrorCodeEnum.NOT_FOUND,
-            )
-        if plan and plan not in course.plans.filter(is_archive=False, is_active=True):
-            raise CustomAPIException(
-                status_code=404,
-                detail="Plan not found",
-                error_code=ErrorCodeEnum.NOT_FOUND,
-            )
-        return attrs
 
 
 class SAnorbankCallbackSerializer(serializers.Serializer):
     """Serializer for Anorbank callback"""
 
-    shop_transaction_id = serializers.CharField()
+    shop_transaction_id = serializers.UUIDField()
     payment_UUID = serializers.UUIDField()
     status = serializers.ChoiceField(choices=AnorbankPaymentStatusEnum.choices())
     signature = serializers.CharField(max_length=255)
@@ -150,3 +67,36 @@ class SAnorbankCallbackSerializer(serializers.Serializer):
             )
 
         return value
+
+
+class SPaymentCompleteSerializer(serializers.Serializer):
+    """Serializer for payment retrieve and update"""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        if hasattr(request, "user") and request.user.is_authenticated:
+            self.fields["card_token_id"].queryset = CardToken.objects.filter(
+                users__in=[request.user]
+            )
+
+    provider = serializers.ChoiceField(
+        choices=PaymentProviderEnum.choices(),
+        write_only=True,
+    )
+    card_token_id = serializers.PrimaryKeyRelatedField(
+        queryset=CardToken.objects.none(),
+        write_only=True,
+        required=False,
+        source="card_token",
+    )
+    detail = serializers.CharField(read_only=True)
+    pay_url = serializers.CharField(read_only=True, required=False)
+
+    class Meta:
+        fields = [
+            "provider",
+            "card_token_id",
+            "detail",
+            "pay_url",
+        ]

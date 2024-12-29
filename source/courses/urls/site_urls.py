@@ -30,4 +30,9 @@ urlpatterns = [
         site_views.SLessonCompleteView.as_view(),
         name="site_lesson_complete",
     ),
+    path(
+        "enrolls/",
+        site_views.SEnrolledCourseListCreateView.as_view(),
+        name="site_enrolled_course_create",
+    ),
 ]

@@ -1,19 +1,25 @@
 """ This module defines the URL patterns for the payments app. """
 
 from django.urls import path
+
 from payments.views import site_views
 
 urlpatterns = [
     path(
-        "enrolls/",
-        site_views.SEnrolledCourseCreateView.as_view(),
-        name="site_enroll_create",
+        "complete/<int:enrolled_course_id>/",
+        site_views.SPaymentCompleteView.as_view(),
+        name="site_payment_retrieve_update",
     ),
-    path(
-        "anorbank/callback/",
-        site_views.SAnorbankCallbackView.as_view(),
-        name="site_anorbank_callback",
-    ),
+    # path(
+    #     "anorbank/callback/payment/",
+    #     site_views.SAnorbankCallbackPaymentView.as_view(),
+    #     name="site_anorbank_callback_payment",
+    # ),
+    # path(
+    #     "anorbank/callback/card-token/",
+    #     site_views.SAnorbankCallbackCardTokenView.as_view(),
+    #     name="site_anorbank_callback_card_token",
+    # ),
     path(
         "promocodes/<str:code>/",
         site_views.SPromocodeRetrieveView.as_view(),

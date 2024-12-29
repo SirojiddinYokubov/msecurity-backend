@@ -24,3 +24,6 @@ student_policy:
   - users.view_user_me
   - users.change_user_me
   - payments.view_promocode
+  - courses.add_enrolledcourse
+  - courses.list_enrolledcourse
+  - payments.add_payment

@@ -2,7 +2,15 @@
 
 from django.contrib import admin
 
-from payments.models import Plan, Promocode, Discount, PlanFeature, Installment, Payment
+from payments.models import (
+    Plan,
+    Promocode,
+    Discount,
+    PlanFeature,
+    Installment,
+    Payment,
+    CardToken,
+)
 
 
 @admin.register(PlanFeature)
@@ -64,10 +72,27 @@ class PaymentAdmin(admin.ModelAdmin):
         "charge_date",
         "amount",
         "paid_at",
+        "status",
         "provider",
         "created_at",
     ]
-    list_filter = ("created_at", "charge_date", "paid_at", "provider")
+    list_filter = (
+        "created_at",
+        "status",
+        "charge_date",
+        "paid_at",
+        "provider",
+    )
     search_fields = ("amount",)
     list_display_links = ("id", "enrolled_course")
     model = Payment
+
+
+@admin.register(CardToken)
+class CardTokenAdmin(admin.ModelAdmin):
+    """Admin class for the CardToken."""
+
+    list_display = ["id", "cardholder_name", "token", "status", "created_at"]
+    list_filter = ("created_at", "status")
+    search_fields = ("token",)
+    list_display_links = ("id", "cardholder_name")

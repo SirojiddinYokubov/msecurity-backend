@@ -1,5 +1,5 @@
 """
-URL configurations for admin views in the courses app.
+URL configurations for admin views in the payments app.
 """
 
 from django.urls import path

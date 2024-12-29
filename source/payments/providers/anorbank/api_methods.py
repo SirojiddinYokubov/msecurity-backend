@@ -25,7 +25,7 @@ class AnorbankAPI:
         req_json = {
             "merchant_shop_id": cls.merchant_id,
             "merchant_secret": cls.merchant_secret,
-            "shop_transaction_id": payment.id,
+            "shop_transaction_id": str(payment.id),
             "auto_capture": True,
             "test": True,
             "init_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -70,3 +70,8 @@ class AnorbankAPI:
                 "detail": "Anorbank API prepare_payment request failed",
                 "error_code": ErrorCodeEnum.VALIDATION_ERROR,
             }
+
+    @classmethod
+    def payment_by_card(cls, payment, transaction_id, card_token):
+        """Make payment by card in Anorbank API."""
+        return 200, {"detail": "Success"}

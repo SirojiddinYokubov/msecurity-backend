@@ -73,6 +73,7 @@ class ErrorCodeEnum(StrEnum):
     PERMISSION_DENIED = "permission_denied"
     NOT_FOUND = "not_found"
     ALREADY_EXISTS = "already_exists"
+    ALREADY_PAID = "already_paid"
 
 
 class DifficultyLevelEnum(BaseEnum):

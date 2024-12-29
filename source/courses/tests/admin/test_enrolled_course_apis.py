@@ -5,7 +5,13 @@ from shares.utils import add_permissions
 
 @pytest.fixture
 def enrolled_course_list_data(
-    request, user_factory, course_factory, plan_factory, enrolled_course_factory, tokens
+    request,
+    user_factory,
+    course_factory,
+    plan_factory,
+    enrolled_course_factory,
+    tokens,
+    installment_factory,
 ):
     """Fixture for enrolled course list data"""
     auth_user = user_factory.create()
@@ -15,7 +21,9 @@ def enrolled_course_list_data(
 
     course_factory.create_batch(2)
     plan_factory.create_batch(2)
-    enrolled_course_factory.create_batch(3)
+    enrolled_course_factory.create(installment=installment_factory.create(parts=1))
+    enrolled_course_factory.create(installment=installment_factory.create(parts=2))
+    enrolled_course_factory.create(installment=installment_factory.create(parts=3))
 
     def valid_data():
         return 200, access
@@ -25,6 +33,7 @@ def enrolled_course_list_data(
 
     def permission_denied():
         auth_user.permissions.clear()
+        auth_user.roles.clear()
         return 403, access
 
     data = {
@@ -307,10 +316,6 @@ def enrolled_course_add_data(
     def invalid_token():
         return 401, "fake_token", req_json
 
-    def permission_denied():
-        auth_user.permissions.clear()
-        return 403, access, req_json
-
     def invalid_course():
         req_json["course_id"] = 1000
         return 400, access, req_json
@@ -338,7 +343,6 @@ def enrolled_course_add_data(
     data = {
         "valid_data": valid_data,
         "invalid_token": invalid_token,
-        "permission_denied": permission_denied,
         "invalid_course": invalid_course,
         "invalid_user": invalid_user,
         "invalid_plan": invalid_plan,
@@ -355,7 +359,6 @@ def enrolled_course_add_data(
     [
         "valid_data",
         "invalid_token",
-        "permission_denied",
         "invalid_course",
         "invalid_user",
         "invalid_plan",

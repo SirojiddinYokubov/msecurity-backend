@@ -6,6 +6,7 @@ from faker import Faker
 from courses.models import (
     Course,
 )
+from shares.enums import VisibilityEnum
 
 fake = Faker()
 
@@ -22,4 +23,5 @@ class CourseFactory(factory.django.DjangoModelFactory):
     photo = factory.django.ImageField()
     sort = factory.Faker("random_int")
     price = factory.Faker("pydecimal", left_digits=5, right_digits=2, positive=True)
+    visibility = VisibilityEnum.PUBLIC.value
     is_active = True

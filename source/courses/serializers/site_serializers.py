@@ -12,6 +12,7 @@ from courses.models import (
     Review,
     EnrolledCourse,
     CompletedLesson,
+    Course,
 )
 from courses.serializers.base_serializers import (
     ModuleShortSerializer,
@@ -23,7 +24,16 @@ from courses.serializers.base_serializers import (
     CourseShortSerializer,
     UserAvatarSerializer,
     ReviewSerializer,
+    PaymentSerializer,
 )
+from payments.models import Installment, Plan, Promocode
+from payments.serializers.base_serializers import (
+    DiscountShortSerializer,
+    InstallmentShortSerializer,
+    PlanShortSerializer,
+)
+from shares.enums import ErrorCodeEnum, VisibilityEnum
+from shares.exceptions import CustomAPIException
 from users.serializers.base_serializers import UserShortSerializer
 
 
@@ -240,3 +250,103 @@ class SCompleteLessonsSerializer(serializers.ModelSerializer):
 
         model = CompletedLesson
         fields = ["lesson", "user"]
+
+
+class SEnrolledCourseListCreateSerializer(serializers.ModelSerializer):
+    """Serializer for creating an enrolled course"""
+
+    course_id = serializers.PrimaryKeyRelatedField(
+        queryset=Course.objects.filter(
+            is_active=True, visibility=VisibilityEnum.PUBLIC.value
+        ),
+        write_only=True,
+        required=True,
+        source="course",
+    )
+    course = CourseShortSerializer(read_only=True)
+    promocode = serializers.SlugRelatedField(
+        queryset=Promocode.objects.valid(),
+        slug_field="code",
+        write_only=True,
+        required=False,
+    )
+    plan_id = serializers.PrimaryKeyRelatedField(
+        queryset=Plan.objects.filter(is_archive=False, is_active=True),
+        write_only=True,
+        required=False,
+        source="plan",
+    )
+    plan = PlanShortSerializer(read_only=True)
+    installment_id = serializers.PrimaryKeyRelatedField(
+        queryset=Installment.objects.filter(is_archive=False, is_active=True),
+        write_only=True,
+        required=False,
+        source="installment",
+    )
+    installment = InstallmentShortSerializer(read_only=True)
+    discount = DiscountShortSerializer(read_only=True)
+    payments = PaymentSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = EnrolledCourse
+        fields = [
+            "id",
+            "course_id",
+            "course",
+            "promocode",
+            "plan_id",
+            "plan",
+            "installment_id",
+            "installment",
+            "discount",
+            "amount",
+            "is_immutable",
+            "payments",
+        ]
+        read_only_fields = ["id", "amount"]
+
+    def create(self, validated_data):
+        course = validated_data.pop("course")
+        promocode = validated_data.pop("promocode", None)
+        plan = validated_data.pop("plan", None)
+        user = validated_data.pop("user")
+
+        enrolled_course = EnrolledCourse.objects.filter(
+            user=user, course=course
+        ).first()
+        if enrolled_course and enrolled_course.is_immutable:
+            raise CustomAPIException(
+                status_code=409,
+                detail="Kurs allaqachon sotib olingan",
+                error_code=ErrorCodeEnum.ALREADY_EXISTS,
+            )
+
+        enrolled_course, _ = EnrolledCourse.objects.update_or_create(
+            user=user,
+            course=course,
+            defaults={
+                "created_by": user,
+                "plan": plan,
+                "promocode": promocode,
+                **validated_data,
+            },
+        )
+        return enrolled_course
+
+    def validate(self, attrs):
+        promocode = attrs.get("promocode")
+        plan = attrs.get("plan")
+        course = attrs["course"]
+        if promocode and promocode not in course.promocodes.valid():
+            raise CustomAPIException(
+                status_code=404,
+                detail="Kursga biriktirilgan promocode topilmadi",
+                error_code=ErrorCodeEnum.NOT_FOUND,
+            )
+        if plan and plan not in course.plans.filter(is_archive=False, is_active=True):
+            raise CustomAPIException(
+                status_code=404,
+                detail="Plan topilmadi",
+                error_code=ErrorCodeEnum.NOT_FOUND,
+            )
+        return attrs

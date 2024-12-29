@@ -23,6 +23,7 @@ from shares.enums import (
     VisibilityEnum,
     DifficultyLevelEnum,
     UserRoleEnum,
+    PaymentStatusEnum,
 )
 from shares.models import BaseModel
 from shares.utils import upload_to
@@ -260,6 +261,7 @@ class Lesson(CourseBaseModel):
         verbose_name_plural = "Lessons"
 
     def get_is_completed(self, user):
+        """Check if the lesson is completed by the user"""
         return CompletedLesson.objects.filter(lesson=self, user=user).exists()
 
     def __str__(self):
@@ -658,17 +660,26 @@ class EnrolledCourse(BaseModel):
         We also can open the course for the user if is_immutable is True,
         because the user has completed the payment.
         """
-        return self.payments.filter(is_active=True, paid_at__isnull=False).exists()
+        return self.payments.filter(
+            is_active=True,
+            status=PaymentStatusEnum.SUCCESS.value,
+            paid_at__isnull=False,
+        ).exists()
 
-    # def is_paid(self):
-    #     """
-    #     This method checks if the user paid all the installments,
-    #     because we create all installment payments at once.
-    #     """
-    #     return (
-    #         self.installment.parts
-    #         == self.payments.filter(is_active=True, paid_at__isnull=False).count()
-    #     )
+    @property
+    def is_paid(self):
+        """
+        This method checks if the user paid all the installments,
+        because we create all installment payments at once.
+        """
+        return (
+            self.installment.parts
+            == self.payments.filter(
+                is_active=True,
+                status=PaymentStatusEnum.SUCCESS.value,
+                paid_at__isnull=False,
+            ).count()
+        )
 
     def save(self, *args, **kwargs):
         """Override the save method to calculate the amount."""
