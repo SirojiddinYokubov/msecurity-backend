@@ -72,9 +72,6 @@ class CourseBaseModel(BaseModel):
                     self.slug = f"{self.slug}-{random_suffix}"
         super().save(*args, **kwargs)
 
-    def __str__(self):
-        return self.name
-
 
 class BaseLessonBlock(BaseModel):
     """
@@ -113,6 +110,9 @@ class Category(CourseBaseModel):
         db_table = "categories"
         verbose_name = "Category"
         verbose_name_plural = "Categories"
+
+    def __str__(self):
+        return self.name
 
 
 class Course(CourseBaseModel):
@@ -196,6 +196,9 @@ class Course(CourseBaseModel):
     def duration(self):
         """Get the total duration of the course"""
         return sum(module.duration for module in self.modules.all())
+
+    def __str__(self):
+        return self.name
 
 
 class Module(CourseBaseModel):
@@ -442,6 +445,9 @@ class Review(BaseModel):
                 name="%(class)s_unique_course_user_is_active",
             ),
         ]
+
+    def __str__(self):
+        return f"{self.course.name}: {self.rating}"
 
 
 class CompletedLesson(BaseModel):
