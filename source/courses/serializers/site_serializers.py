@@ -98,7 +98,7 @@ class STopicListSerializer(TopicShortSerializer):
     """Serializer for Site Topic"""
 
     mentors = UserShortSerializer(many=True, read_only=True)
-    progress = serializers.IntegerField(read_only=True, default=0)
+    progress = serializers.SerializerMethodField(read_only=True)
 
     class Meta(TopicShortSerializer.Meta):
         """Metaclass for Site Topic"""

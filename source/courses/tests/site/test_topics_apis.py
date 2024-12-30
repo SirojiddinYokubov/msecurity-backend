@@ -1,5 +1,6 @@
 import pytest
 
+from courses.models import CompletedLesson
 from shares.enums import VisibilityEnum
 from shares.utils import add_permissions
 
@@ -38,7 +39,7 @@ def topic_list_data(
         topic3.modules.add(module3)
         lesson_factory.create(module=module3)
 
-        return 200, access, None, None
+        return 200, access, None, None, 0
 
     def valid_data_with_course_id():
         course = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
@@ -51,7 +52,7 @@ def topic_list_data(
         lesson_factory.create_batch(5, module=module1)
         lesson_factory.create(module=module2)
 
-        return 200, access, course.id, None
+        return 200, access, course.id, None, 0
 
     def valid_data_with_topic_id():
         course = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
@@ -60,16 +61,39 @@ def topic_list_data(
         topic.modules.add(module)
         lesson_factory.create_batch(4, module=module)
 
-        return 200, access, None, topic.id
+        return 200, access, None, topic.id, 0
 
     def invalid_token():
-        return 401, "fake_token", None, None
+        return 401, "fake_token", None, None, 0
+
+    def check_progress():
+        course = course_factory.create(
+            visibility=VisibilityEnum.PUBLIC.value, is_active=True
+        )
+        module = module_factory.create(course=course)
+        topic = topic_factory.create(course=course, modules=[module])
+        lessons = lesson_factory.create_batch(2, module=module)
+        cl = CompletedLesson.objects.create(user=auth_user, lesson=lessons[0])
+        return 200, access, None, None, 50
+
+    def check_progress_without_auth():
+        course = course_factory.create(
+            visibility=VisibilityEnum.PUBLIC.value, is_active=True
+        )
+        module = module_factory.create(course=course)
+        topic = topic_factory.create(course=course, modules=[module])
+        lessons = lesson_factory.create_batch(2, module=module)
+        cl = CompletedLesson.objects.create(user=auth_user, lesson=lessons[0])
+
+        return 200, None, None, None, 0
 
     data = {
         "valid_data": valid_data,
         "valid_data_with_course_id": valid_data_with_course_id,
         "valid_data_with_topic_id": valid_data_with_topic_id,
         "invalid_token": invalid_token,
+        "check_progress": check_progress,
+        "check_progress_without_auth": check_progress_without_auth,
     }
     return data[request.param]
 
@@ -82,14 +106,20 @@ def topic_list_data(
         "valid_data_with_course_id",
         "valid_data_with_topic_id",
         "invalid_token",
+        "check_progress",
+        "check_progress_without_auth",
     ],
     indirect=True,
 )
 def test_topic_list_data(topic_list_data, api_client):
     """Test topic list"""
 
-    expected_status_code, access, course_id, topic_id = topic_list_data()
-    client = api_client(token=access)
+    expected_status_code, access, course_id, topic_id, progress = topic_list_data()
+    if access:
+        client = api_client(token=access)
+    else:
+        client = api_client()
+
     if course_id:
         query_param = f"?course_id={course_id}"
     elif topic_id:
@@ -121,3 +151,4 @@ def test_topic_list_data(topic_list_data, api_client):
                     ["id", "name", "sort", "slug", "photo", "progress", "lessons_count"]
                 )
                 assert isinstance(result["lessons_count"], int)
+        assert results[0]["progress"] == progress

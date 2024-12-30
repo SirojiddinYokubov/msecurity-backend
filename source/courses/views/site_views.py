@@ -67,7 +67,7 @@ class SCourseListView(generics.ListAPIView):
 @extend_schema_view(
     get=extend_schema(responses={200: STopicListSerializer, **COMMON_RESPONSES})
 )
-class STopicListView(GeneratePermissions, generics.ListAPIView):
+class STopicListView(generics.ListAPIView):
     """
     This view is used to list all the topics.
     """

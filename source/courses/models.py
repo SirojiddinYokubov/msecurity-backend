@@ -329,7 +329,6 @@ class Topic(CourseBaseModel):
         """
         Get the progress of the user for the topic.
         """
-
         try:
             completed_lessons_count = user.completed_lessons.filter(
                 lesson__module__topics__id=self.id,
@@ -340,7 +339,7 @@ class Topic(CourseBaseModel):
             lessons_count = Lesson.objects.filter(
                 module__topics__id=self.id, is_required=True
             ).count()
-            return round((completed_lessons_count / lessons_count) * 100, 2)
+            return int((completed_lessons_count / lessons_count) * 100)
         except ZeroDivisionError:
             return 0
 
