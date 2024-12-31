@@ -71,6 +71,8 @@ class SLessonListSerializer(LessonShortSerializer):
 
 
 class VdoCipherOTPSerializer(serializers.Serializer):
+    """Serializer for VdoCipher OTP"""
+
     otp = serializers.CharField()
     playbackInfo = serializers.CharField()
 
@@ -93,8 +95,7 @@ class SVideoBlockSerializer(serializers.ModelSerializer):
         if hasattr(request, "user") and request.user.is_authenticated:
             otp, playback_info = obj.get_vdocipher_otp(obj.video_id, request.user)
             return {"otp": otp, "playbackInfo": playback_info}
-
-        return dict(otp="", playbackInfo="")
+        return {"otp": None, "playbackInfo": None}
 
 
 class SLessonDetailSerializer(LessonSerializer):

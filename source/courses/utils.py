@@ -1,5 +1,8 @@
-import requests
+""" This module contains the utility functions for the courses app. """
+
 import json
+
+import requests
 
 from core.settings import config, logger
 
@@ -19,7 +22,7 @@ def vdocipher_otp(video_id, user):
     }
 
     data = {
-        "annotate": '[{"type":"rtext","text":"%s","alpha":0.60,"color":"0xFF0000","size":20,"interval":5000}]'
+        "annotate": '[{"type":"rtext","text":"%s","alpha":0.60,"color":"0xFF0000","size":20,"interval":5000}]'  # pylint: disable=line-too-long
         % user.username
     }
 

@@ -1,6 +1,7 @@
 """ This module will create fake data for discount model """
 
 import factory
+from django.utils import timezone
 from faker import Faker
 
 from payments.models import (
@@ -21,5 +22,5 @@ class DiscountFactory(factory.django.DjangoModelFactory):
     name = factory.Faker("word")
     percent = factory.Faker("random_int")
     description = factory.Faker("text", max_nb_chars=100)
-    start_date = factory.Faker("date")
-    end_date = factory.Faker("date")
+    start_date = factory.Faker("date_time", tzinfo=timezone.get_current_timezone())
+    end_date = factory.Faker("date_time", tzinfo=timezone.get_current_timezone())

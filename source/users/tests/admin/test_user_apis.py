@@ -299,7 +299,6 @@ def user_view_data(request, user_factory, tokens):
     user = user_factory.create()
 
     def valid_user():
-        print(auth_user.role)
         return 200, access, user.id
 
     def forbidden_user():
@@ -352,7 +351,6 @@ def test_user_view(user_view_data, api_client):
     assert resp.status_code == expected_status_code
     if resp.status_code == 200:
         resp_json = resp.json()
-        print(resp_json)
         assert sorted(resp_json.keys()) == sorted(
             [
                 "id",
@@ -528,7 +526,6 @@ def test_user_update(user_update_data, api_client):
     expected_status_code, access, data, user_id = user_update_data()
     client = api_client(token=access)
     resp = client.patch(f"/api/admin/users/{user_id}/", data=data)
-    print(resp.json())
     assert resp.status_code == expected_status_code
     if resp.status_code == 200:
         resp_json = resp.json()

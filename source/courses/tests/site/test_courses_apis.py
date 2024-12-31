@@ -134,7 +134,6 @@ def test_course_list_data(course_list_data, api_client):
         url += f"?course_id={course_id}"
 
     resp = client.get(url, format="json")
-    print(resp.json())
     assert resp.status_code == expected_status_code
     if resp.status_code == 200:
         resp_json = resp.json()

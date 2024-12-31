@@ -375,6 +375,7 @@ class VideoBlock(BaseLessonBlock):
         return f"{self.lesson.name}: {self.video_id}"
 
     def get_vdocipher_otp(self, video_id, user):
+        """Get the vdocipher OTP for the video block"""
         return vdocipher_otp(video_id, user)
 
 

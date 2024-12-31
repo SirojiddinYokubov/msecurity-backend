@@ -295,7 +295,6 @@ def test_reset_password(api_client, user_reset_password_data, mocker):
         return_value="TemporaryPassword123",
     )
     response = client.post("/api/site/auth/password/users/reset/", data)
-    print(response.json())
     assert response.status_code == expected_status_code
 
     if response.status_code == 200:
