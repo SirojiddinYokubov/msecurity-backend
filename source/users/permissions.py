@@ -33,6 +33,7 @@ class GeneratePermissions(generics.GenericAPIView):
         """This function will generate the permissions for the views"""
         logger.info("generate_permissions called: is_retrieve: %s", is_retrieve)
         queryset = self.get_queryset()
+
         codename = queryset.model.__name__.lower()
         app_name = getattr(queryset.model, "_meta").app_label
         if self.request.method == "POST":

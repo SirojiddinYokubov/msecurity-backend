@@ -1,6 +1,8 @@
+from unittest import mock
+
 import pytest
 
-from courses.models import CompletedLesson
+from courses.models import CompletedLesson, VideoBlock
 from shares.enums import VisibilityEnum
 from shares.utils import add_permissions
 
@@ -33,11 +35,15 @@ def lesson_get_data(
         return 200, access, lesson_2.slug, lessons, False
 
     def missing_slug():
-        return (404, access, "non_existing_slug", None, False)
+        return 404, access, "non_existing_slug", None, False
 
     def permission_denied():
         auth_user.permissions.clear()
-        return (403, access, lesson_1.slug, None, False)
+        return 403, access, lesson_1.slug, None, False
+
+    def valid_videoblock():
+        VideoBlock.objects.create(lesson=lesson_2, video_id="JxaksokX55as554sdsdasxx")
+        return 200, access, lesson_2.slug, lessons, True
 
     data = {
         "valid_data": valid_data,
@@ -45,6 +51,7 @@ def lesson_get_data(
         "missing_slug": missing_slug,
         "permission_denied": permission_denied,
         "check_is_completed": check_is_completed,
+        "valid_videoblock": valid_videoblock,
     }
     return data[request.param]
 
@@ -58,19 +65,24 @@ def lesson_get_data(
         "missing_slug",
         "permission_denied",
         "check_is_completed",
+        "valid_videoblock",
     ],
     indirect=True,
 )
-def test_lesson_get(lesson_get_data, api_client):
+def test_lesson_get(lesson_get_data, api_client, mocker):
     """Test module get"""
     expected_status_code, access, lesson_slug, lessons, is_completed = lesson_get_data()
 
     client = api_client(token=access)
+    mock_vdocipher_otp = mock.MagicMock()
+    mocker.patch("courses.models.vdocipher_otp", mock_vdocipher_otp)
+    mock_vdocipher_otp.return_value = "2016pelZ7pcuv", "eyJMmI3E3MTYifQ=="
     resp = client.get(f"/api/site/courses/lessons/{lesson_slug}/", format="json")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 200:
         resp_json = resp.json()
+
         expected_keys = {
             "id",
             "name",
@@ -103,10 +115,11 @@ def test_lesson_get(lesson_get_data, api_client):
 
         video_blocks_keys = {
             "id",
-            "video_id",
+            "vdocipher_otp",
             "sort",
             "duration",
         }
+
         if "videoblocks" in resp_json:
             for block in resp_json["videoblocks"]:
                 assert video_blocks_keys.issubset(block.keys())

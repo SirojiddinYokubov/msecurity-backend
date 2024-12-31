@@ -8,7 +8,7 @@ import logging
 import random
 import string
 from decimal import Decimal
-
+from courses.utils import vdocipher_otp
 from django.conf import settings
 from django.contrib.postgres.indexes import BrinIndex
 from django.core.validators import MinValueValidator, MaxValueValidator
@@ -17,6 +17,7 @@ from django.db.models.constraints import UniqueConstraint
 from django.utils.text import slugify
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
+
 
 from payments.services import PaymentService
 from shares.enums import (
@@ -372,6 +373,9 @@ class VideoBlock(BaseLessonBlock):
 
     def __str__(self):
         return f"{self.lesson.name}: {self.video_id}"
+
+    def get_vdocipher_otp(self, video_id, user):
+        return vdocipher_otp(video_id, user)
 
 
 class TextBlock(BaseLessonBlock):

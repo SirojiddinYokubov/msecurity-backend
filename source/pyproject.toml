@@ -33,6 +33,7 @@ black = "^24.10.0"
 pytest-django = "^4.9.0"
 pytest-env = "^1.1.5"
 pytest-cov = "^6.0.0"
+requests-mock = "^1.12.1"
 
 
 

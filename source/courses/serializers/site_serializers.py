@@ -13,6 +13,7 @@ from courses.models import (
     EnrolledCourse,
     CompletedLesson,
     Course,
+    VideoBlock,
 )
 from courses.serializers.base_serializers import (
     ModuleShortSerializer,
@@ -69,9 +70,37 @@ class SLessonListSerializer(LessonShortSerializer):
         fields = LessonShortSerializer.Meta.fields
 
 
+class VdoCipherOTPSerializer(serializers.Serializer):
+    otp = serializers.CharField()
+    playbackInfo = serializers.CharField()
+
+
+class SVideoBlockSerializer(serializers.ModelSerializer):
+    """This class will serialize the video block data"""
+
+    vdocipher_otp = serializers.SerializerMethodField(read_only=True)
+
+    class Meta:
+        """Metaclass to map serializer's fields with the model fields."""
+
+        model = VideoBlock
+        fields = ["id", "vdocipher_otp", "sort", "duration"]
+
+    @extend_schema_field(VdoCipherOTPSerializer)
+    def get_vdocipher_otp(self, obj):
+        """Method to get the vdocipher otp with proper structure."""
+        request = self.context.get("request")
+        if hasattr(request, "user") and request.user.is_authenticated:
+            otp, playback_info = obj.get_vdocipher_otp(obj.video_id, request.user)
+            return {"otp": otp, "playbackInfo": playback_info}
+
+        return dict(otp="", playbackInfo="")
+
+
 class SLessonDetailSerializer(LessonSerializer):
     """Serializer for Site Lesson"""
 
+    videoblocks = SVideoBlockSerializer(many=True, required=False)
     prev_lesson = LessonShortSerializer(read_only=True)
     next_lesson = LessonShortSerializer(read_only=True)
     is_completed = serializers.SerializerMethodField()

@@ -96,6 +96,7 @@ def test_lesson_add(lesson_add_data, api_client):
 
     if resp.status_code == 201:
         resp_json = resp.json()
+        print(resp_json)
         expected_keys = {
             "id",
             "name",
