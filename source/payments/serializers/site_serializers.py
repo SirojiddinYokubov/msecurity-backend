@@ -5,7 +5,7 @@ import hashlib
 from django.conf import settings
 from rest_framework import serializers
 
-from payments.models import CardToken
+from payments.models import CardToken, Payment
 from payments.providers.anorbank.enums import AnorbankPaymentStatusEnum
 from shares.enums import ErrorCodeEnum, PaymentProviderEnum
 from shares.exceptions import CustomAPIException
@@ -100,3 +100,52 @@ class SPaymentCompleteSerializer(serializers.Serializer):
             "detail",
             "pay_url",
         ]
+
+
+class SAnorbankCallbackCardTokenSerializer(serializers.ModelSerializer):
+    """Serializer for Anorbank callback card token"""
+
+    card_token = serializers.CharField(source="token", write_only=True)
+    cardHolderName = serializers.CharField(source="cardholder_name")
+    shop_transaction_id = serializers.PrimaryKeyRelatedField(
+        queryset=Payment.objects.all(),
+        source="payment",
+        write_only=True,
+    )
+    exp = serializers.RegexField(
+        regex=r"^(0[1-9]|1[0-2])(0[0-9]|[1-9][0-9])$",
+        error_messages={
+            "invalid": "Expiration date must be in MMYY format,"
+            " with a valid month (01-12) and year (>=2000)."
+        },
+    )
+
+    class Meta:
+        model = CardToken
+        fields = [
+            "last4",
+            "method",
+            "provider",
+            "exp",
+            "cardHolderName",
+            "status",
+            "card_token",
+            "shop_transaction_id",
+        ]
+
+    def create(self, validated_data):
+        """Create a new card token"""
+        payment = validated_data.pop("payment")
+        user = payment.enrolled_course.user
+        obj, _ = CardToken.objects.update_or_create(
+            last4=validated_data.pop("last4"),
+            exp=validated_data.pop("exp"),
+            method=validated_data.pop("method"),
+            provider=validated_data.pop("provider"),
+            defaults={
+                **validated_data,
+            },
+        )
+        obj.users.add(user)
+        obj.save()
+        return obj

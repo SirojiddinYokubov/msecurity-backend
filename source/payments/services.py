@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from dateutil.relativedelta import relativedelta
 from django.conf import settings
+from django.db.models import Q
 
 from payments.models import Payment
 from payments.providers.anorbank.api_methods import AnorbankAPI
@@ -90,9 +91,9 @@ class PaymentService:
         """
         Generate pay URL.
         """
-        logger.info("AnorbankAPI generate_pay_url is called.")
+        logger.info("AnorbankAPI payment_by_url is called.")
         logger.debug(
-            "generate_pay_url is called. payment: %s, provider: %s",
+            "payment_by_url is called. payment: %s, provider: %s",
             payment,
             provider,
         )
@@ -110,7 +111,7 @@ class PaymentService:
             payment.set_status(PaymentStatusEnum.PENDING.value)
             return resp
         logger.error(
-            "generate_pay_url func. status_code: %s; data: %s",
+            "payment_by_url func. status_code: %s; data: %s",
             status_code,
             data,
         )
@@ -126,14 +127,13 @@ class PaymentService:
         """Make payment by card token."""
         resp = cls.payment_by_url(payment, provider)
         transaction_id = resp.get("payment_UUID")
-        status_code, data = AnorbankAPI.payment_by_card(
+        status_code, data = AnorbankAPI.payment_by_token(
             payment, transaction_id, card_token
         )
         cls.check_response(status_code, data)
-        payment.set_status(
-            PaymentStatusEnum.SUCCESS.value, "To'lov muvaffaqiyatli amalga oshirildi"
-        )
-        return data
+        success_msg = "To'lov muvaffaqiyatli amalga oshirildi"
+        payment.set_status(PaymentStatusEnum.SUCCESS.value, success_msg)
+        return {"detail": success_msg}
 
     @classmethod
     def check_response(cls, status_code, response):
@@ -157,44 +157,36 @@ class PaymentService:
             )
         return response
 
-    # @classmethod
-    # def create_retry_payment(cls, payment, enrolled_course, provider):
-    #     """Create retry payment."""
-    #     return Payment.objects.create(
-    #         enrolled_course=enrolled_course,
-    #         status=PaymentStatusEnum.CREATED.value,
-    #         amount=payment.amount,
-    #         charge_date=payment.charge_date,
-    #         provider=provider,
-    #     )
+    @classmethod
+    def create_retry_payment(cls, payment, enrolled_course, provider):
+        """Create retry payment."""
+        return Payment.objects.create(
+            enrolled_course=enrolled_course,
+            status=PaymentStatusEnum.CREATED.value,
+            amount=payment.amount,
+            charge_date=payment.charge_date,
+            provider=provider,
+        )
 
-    # @classmethod
-    # def get_pending_payment(cls, enrolled_course, provider):
-    #     """Get pending payment."""
-    #     payment = (
-    #         enrolled_course.payments.filter(
-    #             ~Q(status=PaymentStatusEnum.SUCCESS.value)
-    #             & ~Q(
-    #                 charge_date__in=enrolled_course.payments.filter(
-    #                     status=PaymentStatusEnum.SUCCESS.value
-    #                 ).values_list("charge_date", flat=True)
-    #             )
-    #         )
-    #         .order_by("charge_date")
-    #         .first()
-    #     )
-    #
-    #     if not payment:
-    #         logger.error(
-    #             "Payment not found for enrolled course. enrolled_course_id: %s",
-    #             enrolled_course.id,
-    #         )
-    #         raise CustomAPIException(
-    #             status_code=404,
-    #             detail="To'lov topilmadi",
-    #             error_code=ErrorCodeEnum.NOT_FOUND,
-    #         )
-    #
-    #     if payment.status != PaymentStatusEnum.CREATED.value:
-    #         payment = cls.create_retry_payment(payment, enrolled_course, provider)
-    #     return payment
+    @classmethod
+    def get_pending_payment(cls, enrolled_course, provider):
+        """Get pending payment."""
+        payment = (
+            enrolled_course.payments.filter(
+                ~Q(status=PaymentStatusEnum.SUCCESS.value)
+                & ~Q(
+                    charge_date__in=enrolled_course.payments.filter(
+                        status=PaymentStatusEnum.SUCCESS.value
+                    ).values_list("charge_date", flat=True)
+                )
+            ).order_by("charge_date")
+        ).first()
+        if not payment:
+            raise CustomAPIException(
+                status_code=404,
+                detail="To'lash uchun to'lov topilmadi",
+                error_code=ErrorCodeEnum.NOT_FOUND,
+            )
+        if payment.status != PaymentStatusEnum.CREATED.value:
+            payment = cls.create_retry_payment(payment, enrolled_course, provider)
+        return payment

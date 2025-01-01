@@ -3,8 +3,10 @@
 from django.db import models
 from django.utils import timezone
 
+from shares.managers import BaseManager
 
-class PromocodeManager(models.Manager):
+
+class PromocodeManager(BaseManager):
     """Custom manager for the Promocode model."""
 
     def valid(self):

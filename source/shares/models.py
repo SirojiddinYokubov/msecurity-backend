@@ -4,6 +4,8 @@ from django.contrib.postgres.indexes import BrinIndex
 from django.db import models
 from django.db.models import Index
 
+from shares.managers import BaseManager
+
 
 class BaseModel(models.Model):
     """
@@ -30,8 +32,10 @@ class BaseModel(models.Model):
         limit_choices_to={"is_active": True},
     )
 
+    objects = BaseManager()
+
     class Meta:
-        """Meta class for the BaseModel model."""
+        """Metaclass for the BaseModel model."""
 
         abstract = True
         ordering = ["-created_at", "-updated_at"]

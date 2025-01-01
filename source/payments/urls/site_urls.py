@@ -10,16 +10,16 @@ urlpatterns = [
         site_views.SPaymentCompleteView.as_view(),
         name="site_payment_retrieve_update",
     ),
-    # path(
-    #     "anorbank/callback/payment/",
-    #     site_views.SAnorbankCallbackPaymentView.as_view(),
-    #     name="site_anorbank_callback_payment",
-    # ),
-    # path(
-    #     "anorbank/callback/card-token/",
-    #     site_views.SAnorbankCallbackCardTokenView.as_view(),
-    #     name="site_anorbank_callback_card_token",
-    # ),
+    path(
+        "anorbank/callback/payment/",
+        site_views.SAnorbankCallbackPaymentView.as_view(),
+        name="site_anorbank_callback_payment",
+    ),
+    path(
+        "anorbank/callback/card-token/",
+        site_views.SAnorbankCallbackCardTokenView.as_view(),
+        name="site_anorbank_callback_card_token",
+    ),
     path(
         "promocodes/<str:code>/",
         site_views.SPromocodeRetrieveView.as_view(),

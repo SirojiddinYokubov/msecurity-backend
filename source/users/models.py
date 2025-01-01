@@ -67,7 +67,7 @@ class User(AbstractBaseUser, CustomPermissionsMixin, BaseModel):
     USERNAME_FIELD = "email"  # This is because the USERNAME_FIELD is required,
 
     class Meta:
-        """Meta class for the User model."""
+        """Metaclass for the User model."""
 
         db_table = "users"
         verbose_name = "User"

@@ -8,8 +8,10 @@ password resets.
 from django.contrib.auth.base_user import BaseUserManager
 from django.core.validators import validate_email
 
+from shares.managers import BaseManager
 
-class UserManager(BaseUserManager):
+
+class UserManager(BaseUserManager, BaseManager):
     """
     CustomUserManager extends Django's BaseUserManager and BaseCRUDManager.
     It provides additional management functionalities such as retrieving
