@@ -58,7 +58,7 @@ class GeneratePermissions(generics.GenericAPIView):
             and AllowAny not in self.permission_classes
         ):
             return [permission() for permission in self.permission_classes]
-        is_retrieve = "pk" in self.kwargs
+        is_retrieve = any(key in ["slug", "pk"] for key in self.kwargs)
         perm = self.generate_permissions(is_retrieve, *args, **kwargs)
         if not perm:
             return self.permission_classes

@@ -2,7 +2,6 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from django.utils import timezone
 
 from courses.models import EnrolledCourse
 from shares.enums import PaymentStatusEnum
@@ -141,8 +140,7 @@ def create_enrolled_course_data(
             promocode=promocode,
         )
         payment = enrolled_course.payments.filter(charge_date=date.today()).first()
-        payment.status = PaymentStatusEnum.SUCCESS.value
-        payment.paid_at = timezone.now()
+        payment.set_status(PaymentStatusEnum.SUCCESS.value)
         payment.save()
         return 409, access, req_json
 

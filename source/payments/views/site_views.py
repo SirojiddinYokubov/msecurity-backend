@@ -36,6 +36,7 @@ class SPromocodeRetrieveView(GeneratePermissions, generics.RetrieveAPIView):
     lookup_field = "code"
     filter_backends = [filters.DjangoFilterBackend]
     filterset_class = PromocodeFilter
+    permission_classes = [check_perm("payments.view_promocode")]
 
 
 # class SAnorbankCallbackPaymentView(generics.CreateAPIView):

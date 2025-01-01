@@ -6,7 +6,6 @@ from decimal import Decimal
 
 from dateutil.relativedelta import relativedelta
 from django.conf import settings
-from django.utils import timezone
 
 from payments.models import Payment
 from payments.providers.anorbank.api_methods import AnorbankAPI
@@ -134,8 +133,6 @@ class PaymentService:
         payment.set_status(
             PaymentStatusEnum.SUCCESS.value, "To'lov muvaffaqiyatli amalga oshirildi"
         )
-        payment.paid_at = timezone.now()
-        payment.save(update_fields=["paid_at"])
         return data
 
     @classmethod
@@ -177,11 +174,9 @@ class PaymentService:
     #     payment = (
     #         enrolled_course.payments.filter(
     #             ~Q(status=PaymentStatusEnum.SUCCESS.value)
-    #             & Q(paid_at__isnull=True)
     #             & ~Q(
     #                 charge_date__in=enrolled_course.payments.filter(
-    #                     status=PaymentStatusEnum.SUCCESS.value,
-    #                     paid_at__isnull=False,
+    #                     status=PaymentStatusEnum.SUCCESS.value
     #                 ).values_list("charge_date", flat=True)
     #             )
     #         )

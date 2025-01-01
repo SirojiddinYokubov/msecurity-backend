@@ -374,9 +374,9 @@ class VideoBlock(BaseLessonBlock):
     def __str__(self):
         return f"{self.lesson.name}: {self.video_id}"
 
-    def get_vdocipher_otp(self, video_id, user):
+    def get_vdocipher_otp(self, user):
         """Get the vdocipher OTP for the video block"""
-        return vdocipher_otp(video_id, user)
+        return vdocipher_otp(self.video_id, user)
 
 
 class TextBlock(BaseLessonBlock):
@@ -671,9 +671,7 @@ class EnrolledCourse(BaseModel):
         because the user has completed the payment.
         """
         return self.payments.filter(
-            is_active=True,
-            status=PaymentStatusEnum.SUCCESS.value,
-            paid_at__isnull=False,
+            is_active=True, status=PaymentStatusEnum.SUCCESS.value
         ).exists()
 
     @property
@@ -685,9 +683,7 @@ class EnrolledCourse(BaseModel):
         return (
             self.installment.parts
             == self.payments.filter(
-                is_active=True,
-                status=PaymentStatusEnum.SUCCESS.value,
-                paid_at__isnull=False,
+                is_active=True, status=PaymentStatusEnum.SUCCESS.value
             ).count()
         )
 

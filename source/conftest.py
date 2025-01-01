@@ -14,8 +14,10 @@ from courses.tests.factories.lesson_factory import LessonFactory
 from courses.tests.factories.module_factory import ModuleFactory
 from courses.tests.factories.review_factory import ReviewFactory
 from courses.tests.factories.topic_factory import TopicFactory
+from payments.tests.factories.card_token_factory import CardTokenFactory
 from payments.tests.factories.discount_factory import DiscountFactory
 from payments.tests.factories.installment_factory import InstallmentFactory
+from payments.tests.factories.payment_factory import PaymentFactory
 from payments.tests.factories.plan_factory import PlanFactory
 from payments.tests.factories.promocode_factory import PromocodeFactory
 from users.tests.factories.user_factory import UserFactory
@@ -33,6 +35,8 @@ register(ReviewFactory)
 register(EnrolledCourseFactory)
 register(PromocodeFactory)
 register(InstallmentFactory)
+register(PaymentFactory)
+register(CardTokenFactory)
 
 
 @pytest.fixture(scope="session")

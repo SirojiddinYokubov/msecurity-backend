@@ -80,7 +80,6 @@ class PaymentAdmin(admin.ModelAdmin):
         "created_at",
         "status",
         "charge_date",
-        "paid_at",
         "provider",
     )
     search_fields = ("amount",)

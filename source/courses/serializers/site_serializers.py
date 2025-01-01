@@ -93,7 +93,7 @@ class SVideoBlockSerializer(serializers.ModelSerializer):
         """Method to get the vdocipher otp with proper structure."""
         request = self.context.get("request")
         if hasattr(request, "user") and request.user.is_authenticated:
-            otp, playback_info = obj.get_vdocipher_otp(obj.video_id, request.user)
+            otp, playback_info = obj.get_vdocipher_otp(request.user)
             return {"otp": otp, "playbackInfo": playback_info}
         return {"otp": None, "playbackInfo": None}
 

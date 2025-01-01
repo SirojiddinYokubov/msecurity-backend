@@ -19,10 +19,4 @@ class PromocodeFactory(factory.django.DjangoModelFactory):
         model = Promocode
 
     code = factory.Faker("word")
-    percent = factory.Faker("random_int")
-    start_date = factory.LazyFunction(
-        lambda: fake.date_time_between(start_date="-1d", end_date="-1d").date()
-    )
-    end_date = factory.LazyFunction(
-        lambda: fake.date_time_between(start_date="+1d", end_date="+1d").date()
-    )
+    percent = 10

@@ -7,7 +7,6 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import JSONField
 from django.db.models import UniqueConstraint
-from django.utils import timezone
 
 from payments.managers import PromocodeManager
 from payments.providers.anorbank.enums import CardTokenStatusEnum
@@ -33,6 +32,9 @@ class Installment(BaseModel):
                 name="%(class)s_unique_parts_is_active",
             ),
         ]
+
+    def __str__(self):
+        return f"{self.name} ({self.parts} parts)"
 
 
 class PlanFeature(BaseModel):
@@ -75,7 +77,7 @@ class Plan(BaseModel):
         verbose_name_plural = "Plans"
 
     def __str__(self):
-        return str(self.name)
+        return f"{self.name} ({self.percent}%)"
 
 
 class Payment(BaseModel):
@@ -125,11 +127,6 @@ class Payment(BaseModel):
         blank=True,
         help_text="Extra data for the payment provider",
     )
-    paid_at = models.DateTimeField(
-        null=True,
-        blank=True,
-        help_text="When the payment is paid",
-    )
     charge_date = models.DateField(
         help_text="Celery will filter by this field and charge the payment",
     )
@@ -142,15 +139,23 @@ class Payment(BaseModel):
     @property
     def is_paid(self):
         """Check if the payment is paid"""
-        return self.paid_at is not None
+        return self.status == PaymentStatusEnum.SUCCESS.value
 
     def set_status(self, status, detail=None):
         """Set the status of the payment"""
         self.detail = detail
         self.status = status
-        if status == PaymentStatusEnum.SUCCESS.value:
-            self.paid_at = timezone.now()
-        self.save(update_fields=["status", "detail", "paid_at"])
+        self.save(update_fields=["status", "detail"])
+
+    @property
+    def paid_at(self):
+        """Get the paid_at field"""
+        return (
+            self.updated_at if self.status == PaymentStatusEnum.SUCCESS.value else None
+        )
+
+    def __str__(self):
+        return f"{self.enrolled_course} - {self.amount} - {self.status}"
 
 
 class Discount(BaseModel):
@@ -203,9 +208,10 @@ class Promocode(BaseModel):
     def __str__(self):
         return f"{self.code} ({self.percent}%)"
 
+    @property
     def is_valid(self):
         """Check if the promocode is valid"""
-        return self in self.objects.valid()
+        return self in Promocode.objects.valid()
 
 
 class CardToken(BaseModel):
@@ -242,4 +248,4 @@ class CardToken(BaseModel):
         verbose_name_plural = "Card Tokens"
 
     def __str__(self):
-        return self.cardholder_name
+        return f"{self.cardholder_name} - {self.last4}"
