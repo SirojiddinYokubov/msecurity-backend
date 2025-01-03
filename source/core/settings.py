@@ -228,12 +228,12 @@ SPECTACULAR_SETTINGS = {
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
-if ENVIRONMENT == "local":
+if ENVIRONMENT in ["local", "test"]:
     MEDIA_ROOT = os.path.join(BASE_DIR, "media")
     # STATIC_ROOT = os.path.join(BASE_DIR, "static")
     STATICFILES_DIRS = (os.path.join(BASE_DIR, "static"),)
 else:
-    MEDIA_ROOT = (f"/home/cicd/data/{ENVIRONMENT}/media",)
+    MEDIA_ROOT = f"/home/cicd/data/{ENVIRONMENT}/media"
     # STATIC_ROOT = f"/home/cicd/data/{ENVIRONMENT}/static"
     STATICFILES_DIRS = (f"/home/cicd/data/{ENVIRONMENT}/static",)
 
