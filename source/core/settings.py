@@ -153,6 +153,15 @@ USE_I18N = True
 
 USE_TZ = True
 
+# Static files (CSS, JavaScript, Images)
+# https://docs.djangoproject.com/en/5.1/howto/static-files/
+
+STATIC_URL = "static/"
+# STATIC_ROOT = os.path.join(BASE_DIR, "static")
+STATICFILES_DIRS = [
+    os.path.join(BASE_DIR, "static"),
+]
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
@@ -225,20 +234,10 @@ SPECTACULAR_SETTINGS = {
     ],
 }
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/5.1/howto/static-files/
 
-if ENVIRONMENT in ["local", "test"]:
-    MEDIA_ROOT = os.path.join(BASE_DIR, "media")
-    # STATIC_ROOT = os.path.join(BASE_DIR, "static")
-    STATICFILES_DIRS = (os.path.join(BASE_DIR, "static"),)
-else:
-    MEDIA_ROOT = f"/home/cicd/data/{ENVIRONMENT}/media"
-    # STATIC_ROOT = f"/home/cicd/data/{ENVIRONMENT}/static"
-    STATICFILES_DIRS = (f"/home/cicd/data/{ENVIRONMENT}/static",)
-
+MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 MEDIA_URL = "/media/"
-STATIC_URL = "static/"
+
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = config("EMAIL_HOST")

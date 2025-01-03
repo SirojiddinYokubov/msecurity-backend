@@ -17,8 +17,8 @@ services:
     networks:
       network:
     volumes:
-      - ../source/static:/app/static
-      - ../source/media:/app/media
+      - /home/cicd/data/${ENVIRONMENT-dev}/static:/app/static
+      - /home/cicd/data/${ENVIRONMENT-dev}/media:/app/media
 
   db:
     container_name: ${ENVIRONMENT-dev}-db
