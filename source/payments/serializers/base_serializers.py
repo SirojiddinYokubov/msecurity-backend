@@ -3,7 +3,14 @@
 from drf_writable_nested import WritableNestedModelSerializer
 from rest_framework import serializers
 
-from payments.models import Plan, Promocode, PlanFeature, Discount, Installment
+from payments.models import (
+    Plan,
+    Promocode,
+    PlanFeature,
+    Discount,
+    Installment,
+    CardToken,
+)
 
 
 class PlanFeatureSerializer(serializers.ModelSerializer):
@@ -87,3 +94,21 @@ class InstallmentShortSerializer(serializers.ModelSerializer):
 
         model = Installment
         fields = ["id", "name", "parts"]
+
+
+class CardTokenSerializer(serializers.ModelSerializer):
+    """This class will serialize the card token data"""
+
+    class Meta:
+        """Metaclass to map serializer's fields with the model fields."""
+
+        model = CardToken
+        fields = [
+            "id",
+            "last4",
+            "method",
+            "provider",
+            "exp",
+            "cardholder_name",
+            "status",
+        ]

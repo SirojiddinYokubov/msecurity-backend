@@ -8,11 +8,10 @@ leverages DRF Spectacular for schema extensions.
 import logging
 
 from django.conf import settings
-from django.db import models
-from django.utils.timezone import now
+from django.db import models, IntegrityError
 from django_filters import rest_framework as filters
-from drf_spectacular.utils import extend_schema, extend_schema_view
-from rest_framework import generics
+from drf_spectacular.utils import extend_schema, extend_schema_view, inline_serializer
+from rest_framework import generics, status, serializers
 from rest_framework.response import Response
 
 from courses.filters import CourseFilter, TopicFilter, ModuleFilter
@@ -32,13 +31,17 @@ from courses.serializers.site_serializers import (
     SReviewListSerializer,
     SReviewStatsSerializer,
     SLessonDetailSerializer,
-    SCompleteLessonsSerializer,
     SEnrolledCourseListCreateSerializer,
 )
 from shares.enums import VisibilityEnum, ErrorCodeEnum
 from shares.exceptions import CustomAPIException
-from shares.schemas import COMMON_RESPONSES
-from users.permissions import GeneratePermissions
+from shares.schemas import (
+    COMMON_RESPONSES,
+    AlreadyExistsErrorSchema,
+    PermissionErrorSchema,
+    AuthErrorSchema,
+)
+from users.permissions import GeneratePermissions, check_perm
 
 logger = logging.getLogger(__name__)
 logger.setLevel(settings.LOG_LEVEL)
@@ -155,57 +158,55 @@ class SLessonDetailView(GeneratePermissions, generics.RetrieveAPIView):
     lookup_field = "slug"
     lookup_url_kwarg = "slug"
 
+    def check_object_permissions(self, request, obj):
+        obj.has_access(request.user)
+        return super().check_object_permissions(request, obj)
 
-class SLessonCompleteView(GeneratePermissions, generics.CreateAPIView):
+
+@extend_schema(
+    responses={
+        200: inline_serializer(
+            name="SLessonCompleteViewResponse",
+            fields={
+                "detail": serializers.CharField(
+                    default="Dars muvaffaqiyatli tugatildi"
+                ),
+            },
+        ),
+        401: AuthErrorSchema,
+        403: PermissionErrorSchema,
+        409: AlreadyExistsErrorSchema,
+    }
+)
+class SLessonCompleteView(generics.GenericAPIView):
     """API view to mark a lesson as completed by a user."""
 
-    queryset = CompletedLesson.objects.all()
-    serializer_class = SCompleteLessonsSerializer
+    queryset = Lesson.objects.filter(is_active=True)
     lookup_field = "slug"
     lookup_url_kwarg = "slug"
+    permission_classes = [check_perm("courses.add_completedlesson")]
 
-    def create(self, request, *args, **kwargs):
-        lesson_slug = self.kwargs.get("slug")
-        lesson = Lesson.objects.filter(slug=lesson_slug, is_active=True).first()
-        if not lesson.get_is_completed(request.user):
-            if lesson.sort > 1:
-                prev_lesson = (
-                    Lesson.objects.filter(module=lesson.module, sort__lt=lesson.sort)
-                    .order_by("-sort")
-                    .first()
-                )
-                complete_lesson = CompletedLesson.objects.filter(
-                    user=request.user, lesson=prev_lesson
-                ).first()
-                if prev_lesson and not prev_lesson.get_is_completed(request.user):
-                    raise CustomAPIException(
-                        detail="Previous lesson is not completed.",
-                        status_code=422,
-                        error_code=ErrorCodeEnum.VALIDATION_ERROR,
-                    )
+    def check_object_permissions(self, request, obj):
+        """Check if the user has access to the requested lesson."""
+        obj.has_access(request.user)
+        super().check_object_permissions(request, obj)
 
-                if (
-                    prev_lesson
-                    and complete_lesson
-                    and prev_lesson.block_time
-                    > int((now() - complete_lesson.created_at).total_seconds() / 60)
-                ):
-                    raise CustomAPIException(
-                        detail="Previous lesson block time has not passed.",
-                        status_code=422,
-                        error_code=ErrorCodeEnum.VALIDATION_ERROR,
-                    )
+    def get(self, request, *args, **kwargs):
+        """Handle the completion of a lesson by the user."""
+        lesson = self.get_object()
 
-            serializer = self.get_serializer(data=request.data)
-            serializer.is_valid(raise_exception=True)
-            serializer.save(lesson=lesson, user=request.user)
-            headers = self.get_success_headers(serializer.data)
-            return Response(serializer.data, status=201, headers=headers)
-
-        raise CustomAPIException(
-            detail="This lesson is already completed.",
-            status_code=409,
-            error_code=ErrorCodeEnum.ALREADY_EXISTS,
+        try:
+            CompletedLesson.objects.create(
+                user=request.user, lesson=lesson, created_by=request.user
+            )
+        except IntegrityError as exc:
+            raise CustomAPIException(
+                detail="Ushbu dars allaqachon tugatilgan.",
+                status_code=409,
+                error_code=ErrorCodeEnum.ALREADY_EXISTS,
+            ) from exc
+        return Response(
+            {"detail": "Dars muvaffaqiyatli tugatildi"}, status=status.HTTP_200_OK
         )
 
 

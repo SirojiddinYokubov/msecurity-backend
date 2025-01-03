@@ -25,4 +25,9 @@ urlpatterns = [
         site_views.SPromocodeRetrieveView.as_view(),
         name="site_promocode_retrieve",
     ),
+    path(
+        "card-tokens/",
+        site_views.SCardTokenListView.as_view(),
+        name="site_card_token_list",
+    ),
 ]

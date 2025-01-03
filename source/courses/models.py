@@ -8,24 +8,28 @@ import logging
 import random
 import string
 from decimal import Decimal
-from courses.utils import vdocipher_otp
+
 from django.conf import settings
 from django.contrib.postgres.indexes import BrinIndex
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
+from django.db.models import Q
 from django.db.models.constraints import UniqueConstraint
 from django.utils.text import slugify
+from django.utils.timezone import now
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 
-
+from courses.utils import vdocipher_otp
 from payments.services import PaymentService
 from shares.enums import (
     VisibilityEnum,
     DifficultyLevelEnum,
     UserRoleEnum,
     PaymentStatusEnum,
+    ErrorCodeEnum,
 )
+from shares.exceptions import CustomAPIException
 from shares.models import BaseModel
 from shares.utils import upload_to
 from users.models import User
@@ -240,6 +244,9 @@ class Module(CourseBaseModel):
 class Lesson(CourseBaseModel):
     """
     Represents a lesson within a module.
+    - block_time: the number of seconds to wait before the lesson is available
+    - is_required: Avvalgi darsni uyga vazifasi bajarilgan bo'lishi kerak
+    - is_free: Bunga true qilingan bo'lsa, ushbu dars bepul degani
     """
 
     module = models.ForeignKey(Module, on_delete=models.CASCADE, related_name="lessons")
@@ -247,9 +254,14 @@ class Lesson(CourseBaseModel):
         default=False, help_text="Bunga true qilingan bo'lsa, ushbu dars bepul degani"
     )
     is_required = models.BooleanField(
-        default=True, help_text="Bunga true qilingan bo'lsa, ushbu dars majburiy degani"
+        default=True,
+        help_text="Bunga true qilingan bo'lsa, ushbu dars keyingi dars ochilishi uchun majburiy. Bu faqat uyga vazifa uchun",
     )
-    block_time = models.PositiveIntegerField(default=0)
+    block_time = models.PositiveIntegerField(
+        default=0,
+        help_text="Bu ushbu dars oldingi dars tugatilganidan "
+        "so'ng qancha vaqtdan keyin ochilishini anglatadi.",
+    )
     level = models.CharField(
         max_length=20,
         choices=DifficultyLevelEnum.choices(),
@@ -263,6 +275,42 @@ class Lesson(CourseBaseModel):
         db_table = "lessons"
         verbose_name = "Lesson"
         verbose_name_plural = "Lessons"
+
+    def has_access(self, user):
+        """Check if the user has access to the lesson
+
+        - block_time (1-darsda block time inobatga olinmaydi)
+        - prev_lesson (keyingi dars ochilishi uchun majburiy)
+
+        """
+
+        if self.prev_lesson is None:
+            return True
+
+        if self.prev_lesson.is_required:
+            if not self.prev_lesson.get_is_completed(user):
+                raise CustomAPIException(
+                    detail=f'"{self.prev_lesson}" darsini to\'liq tugatmaganligingiz sababli, ushbu dars ochilmaydi.',
+                    status_code=403,
+                    error_code=ErrorCodeEnum.PERMISSION_DENIED,
+                )
+
+            complete_lesson = CompletedLesson.objects.filter(
+                user=user, lesson=self.prev_lesson
+            ).first()
+
+            if complete_lesson:
+                elapsed_time = int(
+                    (now() - complete_lesson.created_at).total_seconds() / 60
+                )
+                if elapsed_time < self.block_time:
+                    raise CustomAPIException(
+                        detail=f"Keyingi dars ochilishiga -{self.block_time - elapsed_time}- daqiqa qoldi",
+                        status_code=403,
+                        error_code=ErrorCodeEnum.PERMISSION_DENIED,
+                    )
+
+        return True
 
     def get_is_completed(self, user):
         """Check if the lesson is completed by the user"""
@@ -287,22 +335,30 @@ class Lesson(CourseBaseModel):
     @property
     def prev_lesson(self):
         """Get the previous lesson in the module"""
-        return (
+        previous_lessons = (
             Lesson.objects.filter(module=self.module)
-            .filter(sort__lt=self.sort)
-            .order_by("-sort")
-            .first()
+            .filter(
+                Q(sort__lt=self.sort)
+                | (Q(sort=self.sort) & Q(created_at__lt=self.created_at))
+            )
+            .order_by("-sort", "-created_at")
         )
+
+        return previous_lessons.exclude(id=self.id).first()
 
     @property
     def next_lesson(self):
         """Get the next lesson in the module"""
-        return (
+        next_lessons = (
             Lesson.objects.filter(module=self.module)
-            .filter(sort__gt=self.sort)
-            .order_by("sort")
-            .first()
+            .filter(
+                Q(sort__gt=self.sort)
+                | (Q(sort=self.sort) & Q(created_at__gt=self.created_at))
+            )
+            .order_by("sort", "created_at")
         )
+
+        return next_lessons.exclude(id=self.id).first()
 
 
 class Topic(CourseBaseModel):
@@ -470,6 +526,12 @@ class CompletedLesson(BaseModel):
         db_table = "completed_lessons"
         verbose_name = "Completed Lesson"
         verbose_name_plural = "Completed Lessons"
+        constraints = [
+            UniqueConstraint(
+                fields=["user", "lesson", "is_active"],
+                name="%(class)s_unique_user_lesson_is_active",
+            ),
+        ]
 
     def __str__(self):
         """Returns the string representation of the CompletedLesson object."""

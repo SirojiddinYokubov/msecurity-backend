@@ -11,13 +11,14 @@ from rest_framework.response import Response
 
 from courses.models import EnrolledCourse
 from payments.filters import PromocodeFilter
-from payments.models import Promocode, Payment
+from payments.models import Promocode, Payment, CardToken
 from payments.providers.anorbank.enums import AnorbankPaymentStatusEnum
 from payments.serializers.base_serializers import PromocodeShortSerializer
 from payments.serializers.site_serializers import (
     SPaymentCompleteSerializer,
     SAnorbankCallbackSerializer,
     SAnorbankCallbackCardTokenSerializer,
+    SCardTokenSerializer,
 )
 from payments.services import PaymentService
 from shares.enums import ErrorCodeEnum, PaymentStatusEnum
@@ -158,3 +159,14 @@ class SAnorbankCallbackCardTokenView(generics.CreateAPIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
+
+
+class SCardTokenListView(GeneratePermissions, generics.ListAPIView):
+    """Retrieve promocode by code"""
+
+    serializer_class = SCardTokenSerializer
+
+    def get_queryset(self):
+        if self.request.user.is_authenticated:
+            return CardToken.objects.filter(users=self.request.user)
+        return CardToken.objects.none()

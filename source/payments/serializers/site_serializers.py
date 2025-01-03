@@ -7,6 +7,7 @@ from rest_framework import serializers
 
 from payments.models import CardToken, Payment
 from payments.providers.anorbank.enums import AnorbankPaymentStatusEnum
+from payments.serializers.base_serializers import CardTokenSerializer
 from shares.enums import ErrorCodeEnum, PaymentProviderEnum
 from shares.exceptions import CustomAPIException
 
@@ -149,3 +150,9 @@ class SAnorbankCallbackCardTokenSerializer(serializers.ModelSerializer):
         obj.users.add(user)
         obj.save()
         return obj
+
+
+class SCardTokenSerializer(CardTokenSerializer):
+    class Meta(CardTokenSerializer.Meta):
+        model = CardTokenSerializer.Meta.model
+        fields = CardTokenSerializer.Meta.fields
