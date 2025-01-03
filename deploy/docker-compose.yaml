@@ -1,25 +1,27 @@
-version: "3.9"
 services:
   app:
-    container_name: ${ENVIRONMENT}-app
+    container_name: ${ENVIRONMENT-dev}-app
     restart: always
-    image: ${ENVIRONMENT}-app:latest
+    image: ${ENVIRONMENT-dev}-app:latest
     build:
         context: ..
         dockerfile: Dockerfile
     env_file:
-      - ../source/.env.${ENVIRONMENT}
+      - ../source/.env.${ENVIRONMENT-dev}
     environment:
-        - ENVIRONMENT=${ENVIRONMENT}
+        - ENVIRONMENT=${ENVIRONMENT-dev}
     ports:
       - "${SVC_PORT-8000}:${SVC_PORT-8000}"
     depends_on:
       - db
     networks:
       network:
+    volumes:
+      - ../source/static:/app/static
+      - ../source/media:/app/media
 
   db:
-    container_name: ${ENVIRONMENT}-db
+    container_name: ${ENVIRONMENT-dev}-db
     image: postgres:15-alpine
     restart: always
     expose:
