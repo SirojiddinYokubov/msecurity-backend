@@ -43,7 +43,7 @@ class AnorbankAPI:
             },
             "return_url": "https://edu.msecurity.pro",
             "language": "oz",
-            "notify_url": f"{cls.callback_base_url}/api/site/payments/anorbank/callback/",  # pylint: disable=line-too-long
+            "notify_url": f"{cls.callback_base_url}/api/site/payments/anorbank/callback/payment/",  # pylint: disable=line-too-long
             "tsp_id": 18,
             "ttl": 15,
             "payment_methods": [{"method": "uzcard"}, {"method": "humo"}],
