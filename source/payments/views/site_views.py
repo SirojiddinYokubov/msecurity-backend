@@ -155,10 +155,7 @@ class SAnorbankCallbackCardTokenView(generics.CreateAPIView):
             "Anorbank card token callback post is called. request data: %s",
             request.data,
         )
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response(serializer.data)
+        return super().post(request, *args, **kwargs)
 
 
 class SCardTokenListView(GeneratePermissions, generics.ListAPIView):

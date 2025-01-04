@@ -6,6 +6,7 @@ from django.conf import settings
 from rest_framework import serializers
 
 from payments.models import CardToken, Payment
+from payments.providers.anorbank.api_methods import AnorbankAPI
 from payments.providers.anorbank.enums import AnorbankPaymentStatusEnum
 from payments.serializers.base_serializers import CardTokenSerializer
 from shares.enums import ErrorCodeEnum, PaymentProviderEnum
@@ -109,9 +110,7 @@ class SAnorbankCallbackCardTokenSerializer(serializers.ModelSerializer):
     card_token = serializers.CharField(source="token", write_only=True)
     cardHolderName = serializers.CharField(source="cardholder_name")
     shop_transaction_id = serializers.PrimaryKeyRelatedField(
-        queryset=Payment.objects.all(),
-        source="payment",
-        write_only=True,
+        queryset=Payment.objects.all(), source="payment", write_only=True
     )
     exp = serializers.RegexField(
         regex=r"^(0[1-9]|1[0-2])(0[0-9]|[1-9][0-9])$",
@@ -150,6 +149,12 @@ class SAnorbankCallbackCardTokenSerializer(serializers.ModelSerializer):
         obj.users.add(user)
         obj.save()
         return obj
+
+    def validate_card_token(self, value):
+        """Validate the card token"""
+        payment_id = self.initial_data.get("shop_transaction_id")
+        AnorbankAPI.validate_card_token(value, payment_id)
+        return value
 
 
 class SCardTokenSerializer(CardTokenSerializer):

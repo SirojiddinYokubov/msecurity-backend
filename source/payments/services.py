@@ -97,28 +97,16 @@ class PaymentService:
             payment,
             provider,
         )
-        status_code, data = 200, {"detail": "Payment provider is not supported"}
         if provider == PaymentProviderEnum.ANORBANK.value:
             payment.provider = provider
             payment.save(update_fields=["provider"])
-            status_code, data = AnorbankAPI.prepare_payment(payment)
-            logger.debug(
-                "AnorbankAPI generate_pay_url response. status_code: %s; data: %s",
-                status_code,
-                data,
-            )
-            resp = cls.check_response(status_code, data)
+            resp = AnorbankAPI.prepare_payment(payment)
             payment.set_status(PaymentStatusEnum.PENDING.value)
             return resp
-        logger.error(
-            "payment_by_url func. status_code: %s; data: %s",
-            status_code,
-            data,
-        )
-        payment.set_status(PaymentStatusEnum.FAILED.value, data.get("detail"))
+        payment.set_status(PaymentStatusEnum.FAILED.value, "Xatolik yuz berdi")
         raise CustomAPIException(
-            status_code=status_code,
-            detail=data.get("detail"),
+            status_code=422,
+            detail="Bu to'lov turi hozircha qo'llanilmaydi",
             error_code=ErrorCodeEnum.VALIDATION_ERROR,
         )
 
@@ -127,35 +115,10 @@ class PaymentService:
         """Make payment by card token."""
         resp = cls.payment_by_url(payment, provider)
         transaction_id = resp.get("payment_UUID")
-        status_code, data = AnorbankAPI.payment_by_token(
-            payment, transaction_id, card_token
-        )
-        cls.check_response(status_code, data)
+        AnorbankAPI.payment_by_token(payment, transaction_id, card_token)
         success_msg = "To'lov muvaffaqiyatli amalga oshirildi"
         payment.set_status(PaymentStatusEnum.SUCCESS.value, success_msg)
         return {"detail": success_msg}
-
-    @classmethod
-    def check_response(cls, status_code, response):
-        """Check response from payment provider API."""
-        logger.debug(
-            "check_response func. status_code: %s; response: %s",
-            status_code,
-            response,
-        )
-
-        if status_code != 200:
-            logger.error(
-                "check_response func. status_code: %s; response: %s",
-                status_code,
-                response,
-            )
-            raise CustomAPIException(
-                status_code=status_code,
-                detail=response.get("detail", "Anorbank API request failed"),
-                error_code=response.get("error_code", ErrorCodeEnum.VALIDATION_ERROR),
-            )
-        return response
 
     @classmethod
     def create_retry_payment(cls, payment, enrolled_course, provider):
