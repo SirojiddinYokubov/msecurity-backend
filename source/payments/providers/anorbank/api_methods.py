@@ -142,7 +142,15 @@ class AnorbankAPI:
 
     @classmethod
     def validate_card_token(cls, value, payment_id):
-        """Validate card token in Anorbank API."""
+        """
+        Validate card token in Anorbank API.
+
+        Example Data:
+        {'error': 0, 'errMessage': '',
+        'data': {'error': 0, 'status': 'active',
+        'shop_transaction_id': 'f3ac6a0b-8c96-42e7-86ad-d201c3be40db',
+        'card_token': 'ac5331c1-f79e-4547-a4cf-a507e6dcc243'}}
+        """
         url = f"{cls.base_url}/check_bind_status"
         req_json = {
             "merchant_shop_id": cls.merchant_id,
@@ -165,9 +173,12 @@ class AnorbankAPI:
             resp.raise_for_status()
             res_json = resp.json()
             cls.check_resp(res_json)
-            if res_json.get("status") != "active":
-                raise ValueError
-            if res_json.get("card_token") != value:
+            if (
+                res_json.get("error") != 0
+                or res_json.get("data", {}).get("error") != 0
+                or res_json.get("data", {}).get("status") != "active"
+                or res_json.get("data", {}).get("card_token") != value
+            ):
                 raise ValueError
         except (requests.exceptions.RequestException, ValueError) as exc:
             logger.error(

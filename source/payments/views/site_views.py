@@ -117,6 +117,20 @@ class SPaymentCompleteView(generics.CreateAPIView):
     permission_classes = [check_perm("payments.add_payment")]
 
     def post(self, request, *args, **kwargs):
+        """
+        Example Data:
+         {'shop_transaction_id': 'f3ac6a0b-8c96-42e7-86ad-d201c3be40db',
+         'payment_UUID': 'c6dcc62d-a5a8-4dfa-a0a7-3d54749c55aa',
+         'status': 'succeeded',
+         'signature': '72EFBD2ACA1901F34D7B9F78B2F9CFF6BF451A4B',
+         'hash_key': 'fd3a047d-2f22-46aa-bbf3-b8443f4ecccb',
+         'total_sum': 2000.0, 'transfer_sum': 1960.0,
+         'refunded_sum': 0, 'card_country': 'UZ',
+          'masked_pan': '860057** **** 2246', 'rrn': '023288795878',
+          'risk_level': 0, 'payed_time': '2025-01-04 18:56:00',
+          'card_type': 'uzcard', 'processing_reference':
+          'EIGHT_1735998959723_1690671'}
+        """
         logger.debug(
             "Payment complete post is called. request data: %s",
             request.data,
@@ -179,6 +193,14 @@ class SAnorbankCallbackCardTokenView(generics.CreateAPIView):
     serializer_class = SAnorbankCallbackCardTokenSerializer
 
     def post(self, request, *args, **kwargs):
+        """
+        Example Data:
+        {'last4': '2246', 'method': 'uzcard', 'provider': 'UZCARD',
+         'exp': '2706', 'cardHolderName': 'YOQUBOV SIROJIDDIN',
+          'shop_transaction_id': 'f3ac6a0b-8c96-42e7-86ad-d201c3be40db',
+          'card_token': 'ac5331c1-f79e-4547-a4cf-a507e6dcc859',
+          'status': 'active'}
+        """
         logger.debug(
             "Anorbank card token callback post is called. request data: %s",
             request.data,
