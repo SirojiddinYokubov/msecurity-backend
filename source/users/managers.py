@@ -19,9 +19,9 @@ class UserManager(BaseUserManager, BaseManager):
     superusers.
     """
 
-    def get_active_verified_users(self):
-        """Retrieve a queryset of active and verified users."""
-        return self.filter(is_active=True, is_verified=True)
+    # def get_active_verified_users(self):
+    #     """Retrieve a queryset of active and verified users."""
+    #     return self.filter(is_active=True, is_verified=True)
 
     def create_user(self, email=None, password=None, **extra_fields):
         """
