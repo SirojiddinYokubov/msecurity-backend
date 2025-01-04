@@ -60,7 +60,12 @@ class SAnorbankCallbackPaymentView(generics.CreateAPIView):
             request.data,
         )
         serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
+        if not serializer.is_valid():
+            logger.error(
+                "Anorbank callback payment post failed. serializer errors: %s",
+                serializer.errors,
+            )
+            return Response(serializer.errors, status=400)
         payment_id = serializer.validated_data["shop_transaction_id"]
 
         logger.debug("Step 1. Get payment")
@@ -205,7 +210,16 @@ class SAnorbankCallbackCardTokenView(generics.CreateAPIView):
             "Anorbank card token callback post is called. request data: %s",
             request.data,
         )
-        return super().post(request, *args, **kwargs)
+        serializer = self.get_serializer(data=request.data)
+        if not serializer.is_valid():
+            logger.error(
+                "Anorbank card token callback post failed. serializer errors: %s",
+                serializer.errors,
+            )
+            return Response(serializer.errors, status=400)
+        self.perform_create(serializer)
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=201, headers=headers)
 
 
 class SCardTokenListView(GeneratePermissions, generics.ListAPIView):

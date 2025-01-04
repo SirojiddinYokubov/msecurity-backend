@@ -119,10 +119,10 @@ class SAnorbankCallbackCardTokenSerializer(serializers.ModelSerializer):
         queryset=Payment.objects.all(), source="payment", write_only=True
     )
     exp = serializers.RegexField(
-        regex=r"^(0[1-9]|1[0-2])(0[0-9]|[1-9][0-9])$",
+        regex=r"^(0[0-9]|[1-9][0-9])(0[1-9]|1[0-2])$",
         error_messages={
-            "invalid": "Expiration date must be in MMYY format,"
-            " with a valid month (01-12) and year (>=2000)."
+            "invalid": "Expiration date must be in YYMM format,"
+            " with a valid year (>=2000) and month (01-12)"
         },
     )
 
