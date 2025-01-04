@@ -11,6 +11,11 @@ urlpatterns = [
         name="site_course_list",
     ),
     path("topics/", site_views.STopicListView.as_view(), name="site_topic_list"),
+    path(
+        "topics/<str:slug>/",
+        site_views.STopicDetailView.as_view(),
+        name="site_topic_detail",
+    ),
     path("modules/", site_views.SModuleListView.as_view(), name="site_module_list"),
     path(
         "reviews/stats/",

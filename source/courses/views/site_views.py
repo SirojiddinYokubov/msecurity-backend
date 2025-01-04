@@ -32,6 +32,7 @@ from courses.serializers.site_serializers import (
     SReviewStatsSerializer,
     SLessonDetailSerializer,
     SEnrolledCourseListCreateSerializer,
+    STopicDetailSerializer,
 )
 from shares.enums import VisibilityEnum, ErrorCodeEnum
 from shares.exceptions import CustomAPIException
@@ -79,6 +80,13 @@ class STopicListView(generics.ListAPIView):
     serializer_class = STopicListSerializer
     filter_backends = [filters.DjangoFilterBackend]
     filterset_class = TopicFilter
+
+
+class STopicDetailView(GeneratePermissions, generics.RetrieveAPIView):
+    queryset = Topic.objects.filter(is_active=True)
+    serializer_class = STopicDetailSerializer
+    lookup_field = "slug"
+    lookup_url_kwarg = "slug"
 
 
 @extend_schema_view(

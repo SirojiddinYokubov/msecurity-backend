@@ -1,6 +1,8 @@
 import pytest
+from django.contrib.auth.models import AnonymousUser
 
 from courses.models import CompletedLesson
+from courses.serializers.site_serializers import STopicDetailSerializer
 from shares.enums import VisibilityEnum
 from shares.utils import add_permissions
 
@@ -152,3 +154,144 @@ def test_topic_list_data(topic_list_data, api_client):
                 )
                 assert isinstance(result["lessons_count"], int)
         assert results[0]["progress"] == progress
+
+
+@pytest.fixture
+def topic_get_data(
+    request,
+    user_factory,
+    course_factory,
+    module_factory,
+    topic_factory,
+    lesson_factory,
+    tokens,
+):
+    """Fixture for retrieving a topic data"""
+    auth_user = user_factory.create()
+    add_permissions(auth_user, ["courses.view_topic"])
+    access, _ = tokens(auth_user)
+
+    def valid_data():
+        course = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+        module = module_factory.create(course=course)
+        topic = topic_factory.create(course=course)
+        topic.modules.add(module)
+        lesson = lesson_factory.create(module=module)
+
+        return 200, access, topic.slug
+
+    def valid_data_with_course_id():
+        course = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+        module1 = module_factory.create(course=course)
+        module2 = module_factory.create(course=course)
+        topic1 = topic_factory.create(course=course)
+        topic2 = topic_factory.create(course=course)
+        topic1.modules.add(module1)
+        topic2.modules.add(module2)
+        lesson_factory.create_batch(5, module=module1)
+        lesson_factory.create(module=module2)
+
+        return 200, access, topic1.slug
+
+    def invalid_token():
+        return 401, "fake_token", None
+
+    def check_progress():
+        course = course_factory.create(
+            visibility=VisibilityEnum.PUBLIC.value, is_active=True
+        )
+        module = module_factory.create(course=course)
+        topic = topic_factory.create(course=course, modules=[module])
+        lessons = lesson_factory.create_batch(2, module=module)
+        cl = CompletedLesson.objects.create(user=auth_user, lesson=lessons[0])
+        return 200, access, topic.slug
+
+    def invalid_data():
+        course = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+        module = module_factory.create(course=course)
+        topic = topic_factory.create(course=course)
+        topic.modules.add(module)
+        lesson = lesson_factory.create(module=module)
+
+        return 401, None, topic.slug
+
+    data = {
+        "valid_data": valid_data,
+        "valid_data_with_course_id": valid_data_with_course_id,
+        "invalid_token": invalid_token,
+        "check_progress": check_progress,
+        "invalid_data": invalid_data,
+    }
+    return data[request.param]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "topic_get_data",
+    [
+        "valid_data",
+        "valid_data_with_course_id",
+        "invalid_token",
+        "check_progress",
+        "invalid_data",
+    ],
+    indirect=True,
+)
+def test_topic_get_data(topic_get_data, api_client):
+    """Test topic retrieve"""
+
+    expected_status_code, access, slug = topic_get_data()
+    if access:
+        client = api_client(token=access)
+    else:
+        client = api_client()
+
+    resp = client.get(f"/api/site/courses/topics/{slug}/", format="json")
+
+    assert resp.status_code == expected_status_code
+
+    if resp.status_code == 200:
+        resp_json = resp.json()
+
+        expected_keys = [
+            "id",
+            "name",
+            "sort",
+            "slug",
+            "description",
+            "long_description",
+            "photo",
+            "duration",
+            "continue_lesson",
+        ]
+
+        assert sorted(resp_json.keys()) == sorted(expected_keys)
+        missing_keys = expected_keys - resp_json.keys()
+        unexpected_keys = resp_json.keys() - expected_keys
+
+        assert missing_keys == set(), f"Missing keys: {missing_keys}"
+        assert unexpected_keys == set(), f"Unexpected keys: {unexpected_keys}"
+
+        if resp_json["continue_lesson"] is not None:
+            assert "id" in resp_json["continue_lesson"]
+            assert "name" in resp_json["continue_lesson"]
+            assert "sort" in resp_json["continue_lesson"]
+            assert "slug" in resp_json["continue_lesson"]
+
+        assert isinstance(resp_json["duration"], int)
+
+        assert resp_json["description"] is None or isinstance(
+            resp_json["description"], str
+        )
+        assert isinstance(resp_json["long_description"], str)
+
+
+@pytest.mark.django_db
+def test_is_ccontinue_lesson_auth(topic_factory, mocker):
+    """Test is continue lesson auth"""
+    topic = topic_factory.create()
+    user = AnonymousUser()
+    request = mocker.MagicMock(user=user)
+    serializer = STopicDetailSerializer(topic, context={"request": request})
+    result = serializer.get_continue_lesson(topic)
+    assert result is None

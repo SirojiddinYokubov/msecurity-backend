@@ -412,6 +412,17 @@ class Topic(CourseBaseModel):
         """Get the total duration of the topic"""
         return sum(module.duration for module in self.modules.all())
 
+    def continue_lesson(self, user):
+        """Get the next lesson in the topic"""
+        completed_lessons = user.completed_lessons.filter(
+            lesson__module__topics__id=self.id,
+            lesson__is_active=True,
+        ).order_by("lesson__sort", "-lesson__created_at")
+        if completed_lessons.exists():
+            last_completed_lesson = completed_lessons.first()
+            return last_completed_lesson.lesson.next_lesson
+        return None
+
 
 class VideoBlock(BaseLessonBlock):
     """

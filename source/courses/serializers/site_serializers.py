@@ -153,11 +153,21 @@ class STopicListSerializer(TopicShortSerializer):
 class STopicDetailSerializer(TopicSerializer):
     """Serializer for Site Topic"""
 
+    continue_lesson = serializers.SerializerMethodField(read_only=True)
+
     class Meta(TopicSerializer.Meta):
         """Metaclass for Site Topic"""
 
         model = TopicSerializer.Meta.model
-        fields = TopicSerializer.Meta.fields
+        fields = TopicSerializer.Meta.fields + ["continue_lesson"]
+
+    def get_continue_lesson(self, instance):
+        """Method to get next lesson for the authenticated user."""
+        request = self.context.get("request")
+        if hasattr(request, "user") and request.user.is_authenticated:
+            next_lesson = instance.continue_lesson(request.user)
+            return LessonShortSerializer(next_lesson).data if next_lesson else None
+        return None
 
 
 class SCourseAdvantageBlockSerializer(serializers.ModelSerializer):
