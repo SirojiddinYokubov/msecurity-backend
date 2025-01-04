@@ -19,17 +19,20 @@ class AnorbankAPI:
     base_url = "https://secure.eight.uz"
     merchant_id = settings.ANORBANK_MERCHANT_ID
     merchant_secret = settings.ANORBANK_MERCHANT_SECRET
+    test_mode = settings.ANORBANK_TEST_MODE
+    callback_base_url = settings.ANORBANK_CALLBACK_BASE_URL
 
     @classmethod
     def prepare_payment(cls, payment) -> dict:
         """Prepare payment in Anorbank API."""
+        init_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         req_json = {
             "merchant_shop_id": cls.merchant_id,
             "merchant_secret": cls.merchant_secret,
             "shop_transaction_id": str(payment.id),
             "auto_capture": True,
-            "test": True,
-            "init_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "test": cls.test_mode,
+            "init_time": init_time,
             "total_sum": float(payment.amount),
             "currency": "UZS",
             "description": "Msecurity kurs to'lov",
@@ -40,7 +43,7 @@ class AnorbankAPI:
             },
             "return_url": "https://edu.msecurity.pro",
             "language": "oz",
-            "notify_url": "https://api-prod.msecurity.pro/api/site/payments/anorbank/callback/",  # pylint: disable=line-too-long
+            "notify_url": f"{cls.callback_base_url}/api/site/payments/anorbank/callback/",  # pylint: disable=line-too-long
             "tsp_id": 18,
             "ttl": 15,
             "payment_methods": [{"method": "uzcard"}, {"method": "humo"}],
@@ -64,19 +67,26 @@ class AnorbankAPI:
             payment.extra_data["prepare_payment_res"] = res_json
             payment.save(update_fields=["extra_data"])
             return res_json
-        except requests.exceptions.RequestException as e:
+        except requests.exceptions.RequestException as exc:
             logger.error(
-                "Anorbank API prepare_payment request failed: %s", e, exc_info=True
+                "Anorbank API prepare_payment request failed: %s", exc, exc_info=True
             )
             raise CustomAPIException(
                 status_code=422,
                 detail="Anorbank API prepare_payment request failed",
                 error_code=ErrorCodeEnum.VALIDATION_ERROR,
-            )
+            ) from exc
 
     @classmethod
-    def payment_by_token(cls, payment, transaction_id, card_token):
+    def payment_by_token(cls, payment, transaction_id, card_token) -> dict:
         """Make payment by card token in Anorbank API."""
+        logger.debug(
+            "payment_by_token is called. payment: %s, "
+            "transaction_id: %s; card_token: %s",
+            payment,
+            transaction_id,
+            card_token,
+        )
         req_json = {
             "card_token": card_token.token,
             "exp": card_token.exp,
@@ -104,16 +114,16 @@ class AnorbankAPI:
             payment.extra_data["payment_by_token_req"] = req_json
             payment.extra_data["payment_by_token_res"] = res_json
             payment.save(update_fields=["extra_data"])
-            return 200, res_json
-        except requests.exceptions.RequestException as e:
+            return res_json
+        except requests.exceptions.RequestException as exc:
             logger.error(
-                "Anorbank API payment_by_token request failed: %s", e, exc_info=True
+                "Anorbank API payment_by_token request failed: %s", exc, exc_info=True
             )
             raise CustomAPIException(
                 status_code=422,
                 detail="Anorbank API payment_by_token request failed",
                 error_code=ErrorCodeEnum.VALIDATION_ERROR,
-            )
+            ) from exc
 
     @classmethod
     def check_resp(cls, resp: dict) -> dict:
@@ -132,6 +142,7 @@ class AnorbankAPI:
 
     @classmethod
     def validate_card_token(cls, value, payment_id):
+        """Validate card token in Anorbank API."""
         url = f"{cls.base_url}/check_bind_status"
         req_json = {
             "merchant_shop_id": cls.merchant_id,
@@ -140,7 +151,8 @@ class AnorbankAPI:
         }
         try:
             logger.debug(
-                "validate_card_token post request to Anorbank API: url: %s req_json: %s",
+                "validate_card_token post request to "
+                "Anorbank API: url: %s req_json: %s",
                 url,
                 req_json,
             )
@@ -157,12 +169,14 @@ class AnorbankAPI:
                 raise ValueError
             if res_json.get("card_token") != value:
                 raise ValueError
-        except (requests.exceptions.RequestException, ValueError) as e:
+        except (requests.exceptions.RequestException, ValueError) as exc:
             logger.error(
-                "Anorbank API validate_card_token request failed: %s", e, exc_info=True
+                "Anorbank API validate_card_token request failed: %s",
+                exc,
+                exc_info=True,
             )
             raise CustomAPIException(
                 status_code=422,
                 detail="Anorbank API validate_card_token request failed",
                 error_code=ErrorCodeEnum.VALIDATION_ERROR,
-            )
+            ) from exc

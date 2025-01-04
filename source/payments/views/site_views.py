@@ -63,16 +63,31 @@ class SAnorbankCallbackPaymentView(generics.CreateAPIView):
         serializer.is_valid(raise_exception=True)
         payment_id = serializer.validated_data["shop_transaction_id"]
 
+        logger.debug("Step 1. Get payment")
         payment = Payment.objects.get_obj(id=payment_id, quiet=False)
+
+        logger.debug("Step 2. Save serializer data to payment")
         payment.extra_data["callback_data"] = serializer.data
         payment.save(update_fields=["extra_data"])
+
         total_sum = serializer.validated_data.get("total_sum")
+        logger.debug(
+            "Step 3. Check if payment is succeeded and "
+            "total sum is equal to payment amount"
+        )
+        logger.debug(
+            "status: %s; total_sum: %s; payment.amount: %s",
+            serializer.validated_data["status"],
+            total_sum,
+            payment.amount,
+        )
         if (
             serializer.validated_data["status"]
             == AnorbankPaymentStatusEnum.SUCCEEDED.value
             and total_sum
             and Decimal(total_sum) == payment.amount
         ):
+            logger.debug("Step 4. Set payment status to success")
             payment.set_status(
                 PaymentStatusEnum.SUCCESS.value,
                 "To'lov muvaffaqiyatli amalga oshirildi",
@@ -85,6 +100,7 @@ class SAnorbankCallbackPaymentView(generics.CreateAPIView):
             payment_id,
             total_sum,
         )
+        logger.debug("Step 4. Set payment status to cancel")
         payment.set_status(PaymentStatusEnum.CANCEL.value, "To'lov bekor qilindi")
         return Response({"accept_status": "cancel", "final_amount": payment.amount})
 
@@ -101,18 +117,23 @@ class SPaymentCompleteView(generics.CreateAPIView):
     permission_classes = [check_perm("payments.add_payment")]
 
     def post(self, request, *args, **kwargs):
+        logger.debug(
+            "Payment complete post is called. request data: %s",
+            request.data,
+        )
+        logger.debug("Step 1. Validate data")
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         provider = serializer.validated_data.get("provider")
         enrolled_course_id = self.kwargs.get("enrolled_course_id")
 
-        # Fetch Enrolled Course
+        logger.debug("Step 2. Get enrolled course")
         enrolled_course = EnrolledCourse.objects.get_obj(
             id=enrolled_course_id, quiet=False
         )
 
-        # Check if course is fully paid
+        logger.debug("Step 3. Check if the course is paid")
         if enrolled_course.is_paid:
             raise CustomAPIException(
                 status_code=409,
@@ -120,21 +141,28 @@ class SPaymentCompleteView(generics.CreateAPIView):
                 error_code=ErrorCodeEnum.ALREADY_PAID,
             )
 
-        # get pending payment or create new one
+        logger.debug("Step 4. Get pending payment or create a new one")
         payment = PaymentService.get_pending_payment(enrolled_course, provider)
 
-        # Process Payment
+        logger.debug("Step 5. Process payment")
         return self._process_payment(serializer, payment, provider)
 
     @classmethod
     def _process_payment(cls, serializer, payment, provider):
         card_token = serializer.validated_data.pop("card_token", None)
-
+        logger.debug(
+            "process_payment is called with payment: %s; card_token: %s, provider: %s",
+            payment,
+            card_token,
+            provider,
+        )
         if card_token:
+            logger.debug("Step 5.1. Process payment by card token")
             PaymentService.payment_by_token(payment, provider, card_token)
             return Response(
                 {"detail": "To'lov muvaffaqiyatli amalga oshirildi"}, status=200
             )
+        logger.debug("Step 5.2. Process payment by url")
         resp = PaymentService.payment_by_url(payment, provider)
         return Response(
             {

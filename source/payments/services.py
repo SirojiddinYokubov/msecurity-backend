@@ -113,12 +113,19 @@ class PaymentService:
     @classmethod
     def payment_by_token(cls, payment, provider, card_token):
         """Make payment by card token."""
+        logger.debug(
+            "payment_by_token is called. payment: %s, provider: %s; card_token: %s",
+            payment,
+            provider,
+            card_token,
+        )
         resp = cls.payment_by_url(payment, provider)
+        logger.debug("payment_by_url response: %s", resp)
         transaction_id = resp.get("payment_UUID")
         AnorbankAPI.payment_by_token(payment, transaction_id, card_token)
-        success_msg = "To'lov muvaffaqiyatli amalga oshirildi"
-        payment.set_status(PaymentStatusEnum.SUCCESS.value, success_msg)
-        return {"detail": success_msg}
+        payment.set_status(
+            PaymentStatusEnum.SUCCESS.value, "To'lov muvaffaqiyatli amalga oshirildi"
+        )
 
     @classmethod
     def create_retry_payment(cls, payment, enrolled_course, provider):

@@ -290,7 +290,8 @@ class Lesson(CourseBaseModel):
         if self.prev_lesson.is_required:
             if not self.prev_lesson.get_is_completed(user):
                 raise CustomAPIException(
-                    detail=f'"{self.prev_lesson}" darsini to\'liq tugatmaganligingiz sababli, ushbu dars ochilmaydi.',
+                    detail=f"'{self.prev_lesson}' darsini to'liq "
+                    f"tugatmaganligingiz sababli, ushbu dars ochilmaydi.",
                     status_code=403,
                     error_code=ErrorCodeEnum.PERMISSION_DENIED,
                 )
@@ -305,7 +306,8 @@ class Lesson(CourseBaseModel):
                 )
                 if elapsed_time < self.block_time:
                     raise CustomAPIException(
-                        detail=f"Keyingi dars ochilishiga -{self.block_time - elapsed_time}- daqiqa qoldi",
+                        detail=f"Keyingi dars ochilishiga "
+                        f"-{self.block_time - elapsed_time}- daqiqa qoldi",
                         status_code=403,
                         error_code=ErrorCodeEnum.PERMISSION_DENIED,
                     )

@@ -1,6 +1,7 @@
 """ Serializers for the site API """
 
 import hashlib
+import logging
 
 from django.conf import settings
 from rest_framework import serializers
@@ -11,6 +12,9 @@ from payments.providers.anorbank.enums import AnorbankPaymentStatusEnum
 from payments.serializers.base_serializers import CardTokenSerializer
 from shares.enums import ErrorCodeEnum, PaymentProviderEnum
 from shares.exceptions import CustomAPIException
+
+logger = logging.getLogger(__name__)
+logger.setLevel(settings.LOG_LEVEL)
 
 
 class SAnorbankCallbackSerializer(serializers.Serializer):
@@ -48,19 +52,21 @@ class SAnorbankCallbackSerializer(serializers.Serializer):
         status = data["status"]
 
         secret = settings.ANORBANK_MERCHANT_SECRET
-        # Compute the signature
+
+        logger.debug("Step 1: Compute first SHA1")
         first_sha1 = (
             hashlib.sha1(f"yahont{secret}{hash_key}".encode("utf-8"))
             .hexdigest()
             .upper()
         )
+        logger.debug("Step 2: Compute second SHA1")
         computed_signature = (
             hashlib.sha1(f"{first_sha1}{uuid}{status}".encode("utf-8"))
             .hexdigest()
             .upper()
         )
 
-        # Compare computed signature with the one provided
+        logger.debug("Step 3: Compare computed signature with value")
         if computed_signature != value.upper():
             raise CustomAPIException(
                 status_code=422,
@@ -137,7 +143,11 @@ class SAnorbankCallbackCardTokenSerializer(serializers.ModelSerializer):
         """Create a new card token"""
         payment = validated_data.pop("payment")
         user = payment.enrolled_course.user
-        obj, _ = CardToken.objects.update_or_create(
+        logger.debug(
+            "Anorbank callback card token create is called with validated_data: %s",
+            validated_data,
+        )
+        obj, is_created = CardToken.objects.update_or_create(
             last4=validated_data.pop("last4"),
             exp=validated_data.pop("exp"),
             method=validated_data.pop("method"),
@@ -146,6 +156,11 @@ class SAnorbankCallbackCardTokenSerializer(serializers.ModelSerializer):
                 **validated_data,
             },
         )
+        logger.debug(
+            "Anorbank callback card token create returned obj: %s; is_created: %s",
+            obj,
+            is_created,
+        )
         obj.users.add(user)
         obj.save()
         return obj
@@ -153,11 +168,21 @@ class SAnorbankCallbackCardTokenSerializer(serializers.ModelSerializer):
     def validate_card_token(self, value):
         """Validate the card token"""
         payment_id = self.initial_data.get("shop_transaction_id")
+        logger.debug(
+            "Anorbank callback card token is called"
+            " with card_token: %s; payment_id: %s",
+            value,
+            payment_id,
+        )
         AnorbankAPI.validate_card_token(value, payment_id)
         return value
 
 
 class SCardTokenSerializer(CardTokenSerializer):
+    """Serializer for card token"""
+
     class Meta(CardTokenSerializer.Meta):
+        """Metaclass for the SCardTokenSerializer"""
+
         model = CardTokenSerializer.Meta.model
         fields = CardTokenSerializer.Meta.fields
