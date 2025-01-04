@@ -161,6 +161,7 @@ class STopicDetailSerializer(TopicSerializer):
         model = TopicSerializer.Meta.model
         fields = TopicSerializer.Meta.fields + ["continue_lesson"]
 
+    @extend_schema_field(LessonShortSerializer)
     def get_continue_lesson(self, instance):
         """Method to get next lesson for the authenticated user."""
         request = self.context.get("request")

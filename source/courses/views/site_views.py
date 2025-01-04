@@ -90,6 +90,16 @@ class STopicDetailView(GeneratePermissions, generics.RetrieveAPIView):
 
 
 @extend_schema_view(
+    get=extend_schema(responses={200: STopicDetailSerializer, **COMMON_RESPONSES})
+)
+class STopicDetailView(GeneratePermissions, generics.RetrieveAPIView):
+    queryset = Topic.objects.filter(is_active=True)
+    serializer_class = STopicDetailSerializer
+    lookup_field = "slug"
+    lookup_url_kwarg = "slug"
+
+
+@extend_schema_view(
     get=extend_schema(
         responses={200: SModuleListSerializer, **COMMON_RESPONSES},
         description="List all modules for a course.",
