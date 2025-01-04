@@ -1,8 +1,10 @@
 from unittest import mock
 
 import pytest
+from django.contrib.auth.models import AnonymousUser
 
 from courses.models import CompletedLesson
+from courses.serializers.site_serializers import SLessonDetailSerializer
 from shares.enums import VisibilityEnum
 from shares.utils import add_permissions
 
@@ -206,3 +208,14 @@ def test_lesson_get(lesson_get_data, api_client, mocker):
                 assert lesson_keys.issubset(resp_json["prev_lesson"].keys())
                 assert resp_json["prev_lesson"]["slug"] == lessons[0].slug
                 assert resp_json["prev_lesson"]["sort"] == lessons[0].sort
+
+
+@pytest.mark.django_db
+def test_is_completed_without_auth(user_factory, lesson_factory, mocker):
+    """Test `is_completed` method without authenticated user..."""
+    lesson = lesson_factory.create()
+    user = AnonymousUser()
+    request = mocker.MagicMock(user=user)
+    serializer = SLessonDetailSerializer(lesson, context={"request": request})
+    result = serializer.get_is_completed(lesson)
+    assert result is False
