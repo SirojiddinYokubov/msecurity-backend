@@ -34,7 +34,7 @@ class SUsersRetrieveUpdateSerializer(WritableNestedModelSerializer):
     role = SRoleShortSerializer(read_only=True)
     social_accounts = SSocialAccountSerializer(many=True)
     avatar = serializers.ImageField(
-        required=False, allow_empty_file=False, use_url=True
+        required=False, allow_empty_file=True, allow_null=True, use_url=True
     )
 
     class Meta:
