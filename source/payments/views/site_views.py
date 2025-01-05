@@ -55,6 +55,19 @@ class SAnorbankCallbackPaymentView(generics.CreateAPIView):
     serializer_class = SAnorbankCallbackSerializer
 
     def post(self, request, *args, **kwargs):
+        """
+        Example Data:
+        {'shop_transaction_id': 'adf434b8-00a7-4a13-83c8-bbff1b611f81',
+        'payment_UUID': '3098b361-ced7-4f70-9f0f-8031fbb3d5dc',
+        'status': 'succeeded',
+        'signature': 'F69362B439E29DA345C823B7795B64F9AAD988C4',
+        'hash_key': 'fd3a047d-2f22-46aa-bbf3-b8443f4ecccb',
+        'total_sum': 2000.0, 'transfer_sum': 1960.0, 'refunded_sum': 0,
+        'card_country': 'UZ', 'masked_pan': '986060** **** 1507',
+        'rrn': '500415879830', 'risk_level': 0,
+        'payed_time': '2025-01-04 20:18:47', 'card_type': 'humo',
+        'processing_reference': '1736003927015_1692581'}
+        """
         logger.debug(
             "Anorbank callback payment post is called. request data: %s",
             request.data,

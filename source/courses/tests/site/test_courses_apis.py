@@ -1,7 +1,7 @@
 import pytest
 
 from courses.models import EnrolledCourse, CompletedLesson
-from shares.enums import VisibilityEnum
+from shares.enums import VisibilityEnum, PaymentStatusEnum
 from shares.utils import add_permissions
 
 
@@ -22,20 +22,23 @@ def course_list_data(
     access, _ = tokens(auth_user)
 
     def valid_data():
-        course_factory.create_batch(2, visibility=VisibilityEnum.PUBLIC.value)
+        course_factory.create_batch(2)
         return 200, None, 2, False, 0, None
 
     def valid_data_with_is_enrolled():
-        courses = course_factory.create_batch(2, visibility=VisibilityEnum.PUBLIC.value)
+        courses = course_factory.create_batch(2)
         installment = installment_factory.create()
         plan = plan_factory.create()
-        EnrolledCourse.objects.create(
+        enrolled_course = EnrolledCourse.objects.create(
             user=auth_user,
             course=courses[0],
             installment=installment,
             amount=1_000_000,
             plan=plan,
         )
+        payment = enrolled_course.payments.first()
+        payment.status = PaymentStatusEnum.SUCCESS.value
+        payment.save()
 
         # data for progress
         module = module_factory.create(course=courses[0])

@@ -57,11 +57,9 @@ class AModuleListCreateView(GeneratePermissions, generics.ListCreateAPIView):
 
     def get_serializer_class(self):
         """Get the serializer class"""
-        if self.request.method == "GET":
-            return AModuleListSerializer
         if self.request.method == "POST":
             return AModuleDetailSerializer
-        return super().get_serializer_class()
+        return AModuleListSerializer
 
 
 @extend_schema_view(
@@ -106,11 +104,9 @@ class ALessonListCreateView(GeneratePermissions, generics.ListCreateAPIView):
 
     def get_serializer_class(self):
         """Get the serializer class"""
-        if self.request.method == "GET":
-            return LessonShortSerializer
         if self.request.method == "POST":
             return ALessonDetailSerializer
-        return super().get_serializer_class()
+        return LessonShortSerializer
 
 
 @extend_schema_view(
@@ -154,11 +150,9 @@ class ATopicListCreateView(GeneratePermissions, generics.ListCreateAPIView):
 
     def get_serializer_class(self):
         """Get the serializer class"""
-        if self.request.method == "GET":
-            return ATopicListSerializer
         if self.request.method == "POST":
             return ATopicDetailSerializer
-        return super().get_serializer_class()
+        return ATopicListSerializer
 
 
 @extend_schema_view(
@@ -202,11 +196,9 @@ class ACourseGroupListCreateView(GeneratePermissions, generics.ListCreateAPIView
 
     def get_serializer_class(self):
         """Get the serializer class"""
-        if self.request.method == "GET":
-            return ACourseGroupListSerializer
         if self.request.method == "POST":
             return ACourseGroupDetailSerializer
-        return super().get_serializer_class()
+        return ACourseGroupListSerializer
 
 
 @extend_schema_view(

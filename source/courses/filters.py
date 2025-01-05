@@ -6,6 +6,7 @@ courses based on whether they belong to the current logged-in user.
 from django_filters import rest_framework as filters
 
 from courses.models import Course, Topic, Module
+from shares.enums import PaymentStatusEnum
 from shares.exceptions import CustomAPIException
 
 
@@ -41,7 +42,10 @@ class CourseFilter(filters.FilterSet):
         """Filter courses based on the logged-in user's enrollment."""
         if value:
             if self.request.user.is_authenticated:
-                return queryset.filter(enrolled_courses__user=self.request.user)
+                return queryset.filter(
+                    enrolled_courses__user=self.request.user,
+                    enrolled_courses__payments__status=PaymentStatusEnum.SUCCESS.value,
+                )
             raise CustomAPIException(
                 status_code=401,
                 detail="Authentication failed",
