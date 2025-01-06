@@ -33,11 +33,9 @@ class SUsersMeView(
     parser_classes = (MultiPartParser, FormParser, JSONParser)
 
     def get_serializer_class(self):
-        if self.request.method == "GET":
-            return SUsersMeSerializer
         if self.request.method == "PATCH":
             return SUsersRetrieveUpdateSerializer
-        return super().get_serializer_class()
+        return SUsersMeSerializer
 
     def get_permissions(self):
         if self.request.method == "PATCH":
