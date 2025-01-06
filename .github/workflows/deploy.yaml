@@ -67,6 +67,7 @@ jobs:
       env:
         ENVIRONMENT: ${{ inputs.environment || 'dev' }}
         SVC_PORT: ${{ vars.SVC_PORT }}
+        DB_PASS: ${{ secrets.DB_PASS }}
 
     - name: Show containers
       run: docker ps -a
