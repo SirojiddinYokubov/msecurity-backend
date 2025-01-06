@@ -4,17 +4,21 @@ from shares.utils import add_permissions
 
 
 @pytest.fixture
-def card_token_get_data(request, user_factory, card_token_factory, tokens):
+def card_token_get_data(
+    request, user_factory, card_token_factory, tokens, enrolled_course_factory
+):
     """Fixture for card token get data"""
     user = user_factory.create()
     access, _ = tokens(user)
     add_permissions(user, ["payments.list_cardtoken"])
     card_tokens = card_token_factory.create_batch(3)
-    card_tokens[0].users.add(user)
-    card_tokens[2].users.add(user)
+    enrolled_course = enrolled_course_factory.create(user=user)
+    payment = enrolled_course.payments.first()
+    payment.card_token = card_tokens[0]
+    payment.save()
 
     def valid_data():
-        return 200, access, 2
+        return 200, access, 1
 
     def fake_token():
         return 401, "fake_token", 0

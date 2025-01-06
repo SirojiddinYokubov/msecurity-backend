@@ -85,7 +85,7 @@ class SPaymentCompleteSerializer(serializers.Serializer):
         request = self.context.get("request")
         if hasattr(request, "user") and request.user.is_authenticated:
             self.fields["card_token_id"].queryset = CardToken.objects.filter(
-                users__in=[request.user]
+                payments__enrolled_course__user=request.user
             )
 
     provider = serializers.ChoiceField(
@@ -142,7 +142,6 @@ class SAnorbankCallbackCardTokenSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         """Create a new card token"""
         payment = validated_data.pop("payment")
-        user = payment.enrolled_course.user
         logger.debug(
             "Anorbank callback card token create is called with validated_data: %s",
             validated_data,
@@ -161,8 +160,9 @@ class SAnorbankCallbackCardTokenSerializer(serializers.ModelSerializer):
             obj,
             is_created,
         )
-        obj.users.add(user)
-        obj.save()
+        logger.debug("Save card token to payment")
+        payment.card_token = obj
+        payment.save(update_fields=["card_token"])
         return obj
 
     def validate_card_token(self, value):

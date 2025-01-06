@@ -10,10 +10,12 @@ services:
       - ../source/.env.${ENVIRONMENT-dev}
     environment:
         - ENVIRONMENT=${ENVIRONMENT-dev}
+        - SERVICE_TYPE=app
     ports:
       - "${SVC_PORT-8000}:${SVC_PORT-8000}"
     depends_on:
       - db
+      - redis
     networks:
       network:
     volumes:
@@ -34,6 +36,53 @@ services:
       - db-data:/var/lib/postgresql/data:rw
     networks:
       network:
+
+  redis:
+    container_name: ${ENVIRONMENT-dev}-redis
+    image: redis:7-alpine
+    restart: always
+    expose:
+      - "6379"
+    networks:
+      network:
+
+  celery-worker:
+    container_name: ${ENVIRONMENT-dev}-celery-worker
+    image: ${ENVIRONMENT-dev}-celery-worker:latest
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: always
+    env_file:
+      - ../source/.env.${ENVIRONMENT-dev}
+    environment:
+      - ENVIRONMENT=${ENVIRONMENT-dev}
+      - SERVICE_TYPE=celery_worker
+    depends_on:
+      - app
+      - redis
+    networks:
+      network:
+
+  celery-beat:
+    container_name: ${ENVIRONMENT-dev}-celery-beat
+    image: ${ENVIRONMENT-dev}-celery-beat:latest
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: always
+    env_file:
+      - ../source/.env.${ENVIRONMENT-dev}
+    environment:
+      - ENVIRONMENT=${ENVIRONMENT-dev}
+      - SERVICE_TYPE=celery_beat
+    depends_on:
+      - app
+      - redis
+    networks:
+      network:
+
+
 
 networks:
   network:

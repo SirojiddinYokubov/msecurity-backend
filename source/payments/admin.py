@@ -71,18 +71,23 @@ class PaymentAdmin(admin.ModelAdmin):
         "enrolled_course",
         "charge_date",
         "amount",
+        "parent",
         "paid_at",
         "status",
         "provider",
         "created_at",
+        "updated_at",
+        "retry_count",
     ]
     list_filter = (
         "created_at",
         "status",
         "charge_date",
         "provider",
+        "updated_at",
+        "retry_count",
     )
-    search_fields = ("amount",)
+    search_fields = ("amount", "enrolled_course__id", "parent__id", "id")
     list_display_links = ("id", "enrolled_course")
     model = Payment
 

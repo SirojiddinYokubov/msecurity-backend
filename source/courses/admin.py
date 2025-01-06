@@ -140,6 +140,7 @@ class EnrolledCourseAdmin(admin.ModelAdmin):
     """Admin class for the EnrolledCourse."""
 
     list_display = ["id", "course", "user", "plan"]
+    list_display_links = ["id", "course"]
 
 
 @admin.register(CourseAdvantageBlock)

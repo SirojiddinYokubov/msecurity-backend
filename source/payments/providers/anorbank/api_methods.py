@@ -91,7 +91,7 @@ class AnorbankAPI:
             "card_token": card_token.token,
             # "exp": card_token.exp,
             # "cardHolderName": card_token.cardholder_name,
-            # "email": payment.enrolled_course.user.email,
+            "email": payment.enrolled_course.user.email,
             # "method": card_token.method,
         }
 

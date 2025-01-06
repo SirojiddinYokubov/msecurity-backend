@@ -53,7 +53,7 @@ def test_payment_str(payment_factory):
     payment = payment_factory.create()
     assert (
         str(payment)
-        == f"{payment.enrolled_course} - {payment.amount} - {payment.status}"
+        == f"ID: {payment.id} User: {payment.enrolled_course.user} Course: {payment.enrolled_course.course}"
     )
 
 

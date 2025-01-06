@@ -7,9 +7,11 @@ from decimal import Decimal
 from dateutil.relativedelta import relativedelta
 from django.conf import settings
 from django.db.models import Q
+from django.utils import timezone
 
-from payments.models import Payment
+from payments.models import Payment, CardToken
 from payments.providers.anorbank.api_methods import AnorbankAPI
+from payments.providers.anorbank.enums import CardTokenStatusEnum
 from shares.enums import ErrorCodeEnum, PaymentStatusEnum, PaymentProviderEnum
 from shares.exceptions import CustomAPIException
 
@@ -93,7 +95,7 @@ class PaymentService:
         """
         logger.info("AnorbankAPI payment_by_url is called.")
         logger.debug(
-            "payment_by_url is called. payment: %s, provider: %s",
+            "payment_by_url is called with payment: %s; provider: %s",
             payment,
             provider,
         )
@@ -103,10 +105,12 @@ class PaymentService:
             resp = AnorbankAPI.prepare_payment(payment)
             payment.set_status(PaymentStatusEnum.PENDING.value)
             return resp
-        payment.set_status(PaymentStatusEnum.FAILED.value, "Xatolik yuz berdi")
+        payment.set_status(
+            PaymentStatusEnum.FAILED.value, f"{provider} hozircha qo'llanilmaydi"
+        )
         raise CustomAPIException(
             status_code=422,
-            detail="Bu to'lov turi hozircha qo'llanilmaydi",
+            detail=f"{provider} hozircha qo'llanilmaydi",
             error_code=ErrorCodeEnum.VALIDATION_ERROR,
         )
 
@@ -128,22 +132,47 @@ class PaymentService:
         )
 
     @classmethod
-    def create_retry_payment(cls, payment, enrolled_course, provider):
-        """Create retry payment."""
-        return Payment.objects.create(
+    def create_retry_payment(cls, payment, enrolled_course, provider, charge_date=None):
+        """
+        Create retry payment.
+
+        charge_date: it can be tomorrow date or parent charge date
+            celery can create retry payment with tomorrow's charge date
+
+        payment: parent payment
+        """
+        logger.debug(
+            "create_retry_payment called with payment: %s; "
+            "enrolled_course: %s; provider: %s; charge_date: %s",
+            payment,
+            enrolled_course,
+            provider,
+            charge_date,
+        )
+        child = Payment.objects.create(
+            parent=payment,
             enrolled_course=enrolled_course,
             status=PaymentStatusEnum.CREATED.value,
             amount=payment.amount,
-            charge_date=payment.charge_date,
+            charge_date=charge_date or payment.charge_date,
             provider=provider,
         )
+        logger.debug("Created new child payment: %s", child)
+        return child
 
     @classmethod
-    def get_pending_payment(cls, enrolled_course, provider):
+    def get_next_payment(cls, enrolled_course, provider):
         """Get pending payment."""
+        logger.debug(
+            "get_next_payment called with enrolled_course: %s, provider: %s",
+            enrolled_course,
+            provider,
+        )
+        logger.debug("Step 1. Filter payment to pay by charge date")
         payment = (
             enrolled_course.payments.filter(
                 ~Q(status=PaymentStatusEnum.SUCCESS.value)
+                & Q(parent__isnull=True)
                 & ~Q(
                     charge_date__in=enrolled_course.payments.filter(
                         status=PaymentStatusEnum.SUCCESS.value
@@ -151,12 +180,81 @@ class PaymentService:
                 )
             ).order_by("charge_date")
         ).first()
+        logger.debug("Step 2. Check payment exists")
         if not payment:
             raise CustomAPIException(
                 status_code=404,
-                detail="To'lash uchun to'lov topilmadi",
+                detail="To'lov topilmadi",
                 error_code=ErrorCodeEnum.NOT_FOUND,
             )
+        logger.debug("Step 3. Create new payment if status is not created")
+        logger.debug("Payment status: %s", payment.status)
         if payment.status != PaymentStatusEnum.CREATED.value:
             payment = cls.create_retry_payment(payment, enrolled_course, provider)
         return payment
+
+    @classmethod
+    def revoke_user_access(cls, enrolled_course):
+        """Revoke user access."""
+        logger.debug(
+            "revoke_user_access called with enrolled_course: %s", enrolled_course
+        )
+        enrolled_course.is_block = True
+        enrolled_course.save(update_fields=["is_block"])
+        logger.debug("User access is revoked.")
+
+    @classmethod
+    def handle_failure_payment(cls, payment, exc_detail):
+        """Handle failure payment."""
+        logger.debug("handle_failure_payment called with payment: %s", payment)
+
+        logger.debug("Step 1. Increase retry count and set status")
+        payment.retry_count += 1
+        payment.save(update_fields=["retry_count"])
+        payment.set_status(PaymentStatusEnum.FAILED.value, exc_detail)
+
+        logger.debug("Step 2. Get parent payment")
+        parent = payment.parent if payment.parent else payment
+
+        logger.debug("Step 3. Check retry count")
+        if parent.retry_count == 3:
+            logger.debug("Retry count is 3. Revoke user access.")
+            cls.revoke_user_access(payment.enrolled_course)
+            return
+        today_date = timezone.now().date()
+        tomorrow_date = today_date + relativedelta(days=1)
+        logger.debug("Step 4. Create retry payment with tomorrow's charge date.")
+        cls.create_retry_payment(
+            payment=parent,
+            enrolled_course=payment.enrolled_course,
+            provider=payment.provider,
+            charge_date=tomorrow_date,
+        )
+        logger.debug("Failure payment is handled.")
+
+    @classmethod
+    def get_valid_card_token(cls, payment):
+        """Get card token."""
+        logger.debug("get_valid_card_token called with payment: %s", payment)
+        parent = payment.parent if payment.parent else payment
+
+        logger.debug("Step 1. Filter valid card token by recent payments status")
+        card_token = CardToken.objects.filter(
+            Q(is_active=True)
+            & Q(status=CardTokenStatusEnum.ACTIVE.value)
+            & Q(payments__enrolled_course__user=payment.enrolled_course.user)
+            & ~Q(
+                id__in=parent.children.filter(
+                    ~Q(status=PaymentStatusEnum.SUCCESS.value)
+                ).values_list("id", flat=True)
+            )
+        ).first()
+        if not card_token:
+            logger.error("Valid card token not found.")
+            raise CustomAPIException(
+                status_code=422,
+                detail="Valid card token not found",
+                error_code=ErrorCodeEnum.VALIDATION_ERROR,
+            )
+        logger.debug("Valid card token found: %s", card_token)
+        return card_token

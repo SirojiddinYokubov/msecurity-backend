@@ -4,6 +4,8 @@ import logging
 from decimal import Decimal
 
 from django.conf import settings
+from django.db.models import Q
+from django.utils import timezone
 from django_filters import rest_framework as filters
 from drf_spectacular.utils import extend_schema, OpenApiParameter, extend_schema_view
 from rest_framework import generics
@@ -47,6 +49,26 @@ class SPromocodeRetrieveView(GeneratePermissions, generics.RetrieveAPIView):
     filter_backends = [filters.DjangoFilterBackend]
     filterset_class = PromocodeFilter
     permission_classes = [check_perm("payments.view_promocode")]
+
+    def get(self, request, *args, **kwargs):
+        # from payments.tasks import my_task
+        #
+        # result = my_task.delay(4, 5)
+        # print(54, result)
+        today_date = timezone.now().date()
+        payments = Payment.objects.filter(
+            ~Q(status=PaymentStatusEnum.SUCCESS.value)
+            & Q(charge_date=today_date)
+            & Q(retry_count__lt=3)
+            & Q(enrolled_course__is_block=False)
+            & Q(enrolled_course__is_active=True)
+            & Q(is_active=True)
+        )
+        print(payments)
+        # from django.core.cache import cache
+        # cache.set("foo", "value", timeout=25)
+        # print(58, cache.get("foo"))
+        return super().get(request, *args, **kwargs)
 
 
 class SAnorbankCallbackPaymentView(generics.CreateAPIView):
@@ -111,7 +133,14 @@ class SAnorbankCallbackPaymentView(generics.CreateAPIView):
                 "To'lov muvaffaqiyatli amalga oshirildi",
             )
             return Response(
-                {"accept_status": "capture", "final_amount": payment.amount}, status=200
+                {"accept_status": "capture", "final_amount": payment.amount}
+            )
+        if (
+            serializer.validated_data["status"]
+            == AnorbankPaymentStatusEnum.WAIT_USER_ACTION.value
+        ):
+            return Response(
+                {"accept_status": "waiting_for_capture", "final_amount": payment.amount}
             )
         logger.error(
             "Anorbank callback failed. payment_id: %s; total_sum: %s",
@@ -173,8 +202,8 @@ class SPaymentCompleteView(generics.CreateAPIView):
                 error_code=ErrorCodeEnum.ALREADY_PAID,
             )
 
-        logger.debug("Step 4. Get pending payment or create a new one")
-        payment = PaymentService.get_pending_payment(enrolled_course, provider)
+        logger.debug("Step 4. Get next payment to pay")
+        payment = PaymentService.get_next_payment(enrolled_course, provider)
 
         logger.debug("Step 5. Process payment")
         return self._process_payment(serializer, payment, provider)
@@ -231,16 +260,18 @@ class SAnorbankCallbackCardTokenView(generics.CreateAPIView):
             )
             return Response(serializer.errors, status=400)
         self.perform_create(serializer)
-        headers = self.get_success_headers(serializer.data)
-        return Response(serializer.data, status=201, headers=headers)
+        return Response(serializer.data)
 
 
 class SCardTokenListView(GeneratePermissions, generics.ListAPIView):
-    """Retrieve promocode by code"""
+    """List card tokens view"""
 
     serializer_class = SCardTokenSerializer
 
     def get_queryset(self):
+        """Get card tokens for the authenticated user"""
         if self.request.user.is_authenticated:
-            return CardToken.objects.filter(users=self.request.user)
+            return CardToken.objects.filter(
+                payments__enrolled_course__user=self.request.user
+            )
         return CardToken.objects.none()

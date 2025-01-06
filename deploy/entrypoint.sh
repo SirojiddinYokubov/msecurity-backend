@@ -24,6 +24,18 @@ echo "Successfully created initial data"
 #python manage.py collectstatic --no-input
 #echo "Successfully collected static files"
 
+echo "SERVICE_TYPE is set to '$SERVICE_TYPE'"
 
-echo "Starting server"
-uvicorn core.asgi:application --host 0.0.0.0 --port $SVC_PORT --timeout-keep-alive 300
+if [ "$SERVICE_TYPE" = "app" ]; then
+  echo "Starting server"
+  uvicorn core.asgi:application --host 0.0.0.0 --port $SVC_PORT --timeout-keep-alive 300
+elif [ "$SERVICE_TYPE" = "celery_beat" ]; then
+  echo "Starting celery beat"
+  celery -A core beat -l info
+elif [ "$SERVICE_TYPE" = "celery_worker" ]; then
+  echo "Starting celery worker"
+  celery -A core worker -E -l info --pool=solo
+else
+  echo "Unknown service type"
+  exit 1
+fi

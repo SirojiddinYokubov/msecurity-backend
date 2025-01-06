@@ -45,7 +45,9 @@ class CourseFilter(filters.FilterSet):
                 return queryset.filter(
                     enrolled_courses__user=self.request.user,
                     enrolled_courses__payments__status=PaymentStatusEnum.SUCCESS.value,
-                )
+                    enrolled_courses__is_block=False,
+                    enrolled_courses__is_active=True,
+                ).distinct()
             raise CustomAPIException(
                 status_code=401,
                 detail="Authentication failed",

@@ -255,7 +255,8 @@ class Lesson(CourseBaseModel):
     )
     is_required = models.BooleanField(
         default=True,
-        help_text="Bunga true qilingan bo'lsa, ushbu dars keyingi dars ochilishi uchun majburiy. Bu faqat uyga vazifa uchun",
+        help_text="Bunga true qilingan bo'lsa, ushbu dars keyingi "
+        "dars ochilishi uchun majburiy. Bu faqat uyga vazifa uchun",
     )
     block_time = models.PositiveIntegerField(
         default=0,
@@ -718,6 +719,7 @@ class EnrolledCourse(BaseModel):
         "Course.price + Plan - Discount - Promocode",
         validators=[MinValueValidator(Decimal("0.01"))],
     )
+    is_block = models.BooleanField(default=False)
 
     class Meta:
         """Metaclass for the EnrollCourse model."""
@@ -758,7 +760,9 @@ class EnrolledCourse(BaseModel):
         return (
             self.installment.parts
             == self.payments.filter(
-                is_active=True, status=PaymentStatusEnum.SUCCESS.value
+                is_active=True,
+                status=PaymentStatusEnum.SUCCESS.value,
+                parent__isnull=True,
             ).count()
         )
 

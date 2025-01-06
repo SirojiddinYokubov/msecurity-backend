@@ -3,7 +3,7 @@
 import uuid
 from decimal import Decimal
 
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from django.db.models import JSONField
 from django.db.models import UniqueConstraint
@@ -92,6 +92,13 @@ class Payment(BaseModel):
         default=uuid.uuid4,
         editable=False,
     )
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.CASCADE,
+        related_name="children",
+        null=True,
+        blank=True,
+    )
     enrolled_course = models.ForeignKey(
         "courses.EnrolledCourse",
         on_delete=models.CASCADE,
@@ -130,6 +137,19 @@ class Payment(BaseModel):
     charge_date = models.DateField(
         help_text="Celery will filter by this field and charge the payment",
     )
+    retry_count = models.PositiveSmallIntegerField(
+        default=0,
+        help_text="Number of retries for the parent payment",
+        validators=[MinValueValidator(0), MaxValueValidator(3)],
+        editable=True,
+    )
+    card_token = models.ForeignKey(
+        "CardToken",
+        on_delete=models.SET_NULL,
+        related_name="payments",
+        null=True,
+        blank=True,
+    )
 
     class Meta:
         """Metaclass for the Payment model"""
@@ -146,16 +166,35 @@ class Payment(BaseModel):
         self.detail = detail
         self.status = status
         self.save(update_fields=["status", "detail"])
+        if self.parent:
+            self.parent.status = status
+            self.parent.detail = detail
+            self.parent.save(update_fields=["status", "detail"])
 
     @property
     def paid_at(self):
-        """Get the paid_at field"""
-        return (
-            self.updated_at if self.status == PaymentStatusEnum.SUCCESS.value else None
-        )
+        """Retrieve the paid_at timestamp based on payment status and hierarchy.
+
+        - If the payment status is SUCCESS:
+            - If it has a parent, return the updated_at of the current instance.
+            - Otherwise, return the updated_at of the successful child if it exists.
+            - Fallback to the updated_at of the current instance if no
+            successful child exists.
+        """
+        if self.status != PaymentStatusEnum.SUCCESS.value:
+            return None
+
+        if self.parent:
+            return self.updated_at
+
+        child = self.children.filter(status=PaymentStatusEnum.SUCCESS.value).first()
+        return child.updated_at if child else self.updated_at
 
     def __str__(self):
-        return f"{self.enrolled_course} - {self.amount} - {self.status}"
+        return (
+            f"ID: {self.id} User: {self.enrolled_course.user}"
+            f" Course: {self.enrolled_course.course}"
+        )
 
 
 class Discount(BaseModel):
@@ -228,10 +267,6 @@ class CardToken(BaseModel):
     status = models.CharField(
         choices=CardTokenStatusEnum.choices(),
         max_length=50,
-    )
-    users = models.ManyToManyField(
-        "users.User",
-        related_name="card_tokens",
     )
     extra_data = JSONField(
         default=dict,

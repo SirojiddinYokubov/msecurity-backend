@@ -12,10 +12,13 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 import logging
 import os
+import random
 from datetime import timedelta
 from pathlib import Path
 
+from celery.schedules import crontab
 from decouple import Config, RepositoryEnv
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -59,6 +62,8 @@ THIRD_PARTY_APPS = [
     "drf_spectacular",
     "rest_framework_simplejwt",
     "corsheaders",
+    "django_celery_beat",
+    "django_celery_results",
 ]
 
 BUILTIN_APPS = [
@@ -195,7 +200,7 @@ REST_FRAMEWORK = {
 }
 
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=60),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=600),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=10),
     "ROTATE_REFRESH_TOKENS": False,
     "BLACKLIST_AFTER_ROTATION": False,
@@ -319,3 +324,36 @@ ANORBANK_TEST_MODE = config("ANORBANK_TEST_MODE", default=True, cast=bool)
 ANORBANK_CALLBACK_BASE_URL = config(
     "ANORBANK_CALLBACK_BASE_URL", default="https://api-dev.msecurity.pro"
 )
+
+
+REDIS_HOST = config("REDIS_HOST", default="localhost")
+REDIS_PORT = config("REDIS_PORT", default=6379)
+REDIS_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/0"
+
+logger.info(f"Using redis | URL: {REDIS_URL}")
+
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": REDIS_URL,
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        },
+    }
+}
+SESSION_ENGINE = "django.contrib.sessions.backends.cache"
+SESSION_CACHE_ALIAS = "default"
+
+CELERY_BEAT_SCHEDULE = {
+    "test_task": {
+        "task": "payments.tasks.test_task",
+        "schedule": crontab(minute="*"),
+        "args": (random.randint(1, 10), random.randint(1, 10)),
+    },
+    # "charge_payments_daily": {
+    #     "task": "payments.tasks.charge_payments_daily",
+    #     # "schedule": crontab(hour="2", minute="0"),
+    #     "schedule": crontab(minute="*"),
+    #     "args": [PaymentProviderEnum.ANORBANK.value],
+    # },
+}

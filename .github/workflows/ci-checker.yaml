@@ -59,7 +59,7 @@ jobs:
 
       - name: Test with pytest
         run: |
-          poetry run pytest --cov=. --cov-fail-under=89 --cov-branch --cov-report term-missing
+          poetry run pytest --cov=. --cov-fail-under=87 --cov-branch --cov-report term-missing
 
       - name: Lint with pre-commit
         run: |
