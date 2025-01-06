@@ -1,5 +1,6 @@
 import pytest
 
+from custom_auth.models import Policy
 from users.models import User
 
 
@@ -7,6 +8,7 @@ from users.models import User
 def user_me_data(request, user_factory, tokens):
     def valid_user():
         user = user_factory.create()
+
         access, _ = tokens(user)
         return 200, access
 
@@ -18,10 +20,21 @@ def user_me_data(request, user_factory, tokens):
     def unauthorized_user():
         return 401, "fake_token"
 
+    def valid_without_role():
+        user = user_factory.create()
+        policy = Policy.objects.get(name="student_policy")
+        user.policies.add(policy)
+        user.role = None
+        user.save()
+
+        access, _ = tokens(user)
+        return 200, access
+
     data = {
         "valid_user": valid_user,
         "inactive_user": inactive_user,
         "unauthorized_user": unauthorized_user,
+        "valid_without_role": valid_without_role,
     }
     return data[request.param]
 
@@ -33,6 +46,7 @@ def user_me_data(request, user_factory, tokens):
         "valid_user",
         "inactive_user",
         "unauthorized_user",
+        "valid_without_role",
     ],
     indirect=True,
 )
