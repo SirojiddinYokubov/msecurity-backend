@@ -10,7 +10,6 @@ services:
       - ../source/.env.${ENVIRONMENT-dev}
     environment:
         - ENVIRONMENT=${ENVIRONMENT-dev}
-        - SERVICE_TYPE=app
     ports:
       - "${SVC_PORT-8000}:${SVC_PORT-8000}"
     depends_on:
@@ -57,7 +56,10 @@ services:
       - ../source/.env.${ENVIRONMENT-dev}
     environment:
       - ENVIRONMENT=${ENVIRONMENT-dev}
-      - SERVICE_TYPE=celery_worker
+    entrypoint: bash -c "
+      poetry install --without dev --no-root
+      && celery -A core worker -E -l info --pool=solo
+      "
     depends_on:
       - app
       - redis
@@ -75,7 +77,10 @@ services:
       - ../source/.env.${ENVIRONMENT-dev}
     environment:
       - ENVIRONMENT=${ENVIRONMENT-dev}
-      - SERVICE_TYPE=celery_beat
+    entrypoint: bash -c "
+      poetry install --without dev --no-root
+      && celery -A core beat -l info
+      "
     depends_on:
       - app
       - redis
