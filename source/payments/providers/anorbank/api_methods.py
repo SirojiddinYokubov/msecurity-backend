@@ -36,11 +36,11 @@ class AnorbankAPI:
             "total_sum": float(payment.amount),
             "currency": "UZS",
             "description": "Msecurity kurs to'lov",
-            "user_data": {
-                "user_id": payment.enrolled_course.user.id,
-                "phone": payment.enrolled_course.user.phone_number or "",
-                "email": payment.enrolled_course.user.email,
-            },
+            # "user_data": {
+            #     "user_id": payment.enrolled_course.user.id,
+            #     "phone": payment.enrolled_course.user.phone_number or "",
+            #     "email": payment.enrolled_course.user.email,
+            # },
             "return_url": "https://edu.msecurity.pro",
             "language": "oz",
             "notify_url": f"{cls.callback_base_url}/api/site/payments/anorbank/callback/payment/",  # pylint: disable=line-too-long

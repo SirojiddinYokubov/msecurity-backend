@@ -121,13 +121,14 @@ class SAnorbankCallbackPaymentView(generics.CreateAPIView):
             total_sum,
             payment.amount,
         )
+
+        logger.debug("Step 4. Set payment status to success")
         if (
             serializer.validated_data["status"]
             == AnorbankPaymentStatusEnum.SUCCEEDED.value
             and total_sum
             and Decimal(total_sum) == payment.amount
         ):
-            logger.debug("Step 4. Set payment status to success")
             payment.set_status(
                 PaymentStatusEnum.SUCCESS.value,
                 "To'lov muvaffaqiyatli amalga oshirildi",
@@ -135,6 +136,8 @@ class SAnorbankCallbackPaymentView(generics.CreateAPIView):
             return Response(
                 {"accept_status": "capture", "final_amount": payment.amount}
             )
+
+        logger.debug("Step 5. Check if payment is waiting for user action")
         if (
             serializer.validated_data["status"]
             == AnorbankPaymentStatusEnum.WAIT_USER_ACTION.value
@@ -147,8 +150,11 @@ class SAnorbankCallbackPaymentView(generics.CreateAPIView):
             payment_id,
             total_sum,
         )
-        logger.debug("Step 4. Set payment status to cancel")
-        payment.set_status(PaymentStatusEnum.CANCEL.value, "To'lov bekor qilindi")
+        logger.debug("Step 6. Set payment status to cancel")
+        payment.set_status(
+            PaymentStatusEnum.CANCEL.value,
+            serializer.validated_data.get("cancel_reason", "To'lov bekor qilindi"),
+        )
         return Response({"accept_status": "cancel", "final_amount": payment.amount})
 
 

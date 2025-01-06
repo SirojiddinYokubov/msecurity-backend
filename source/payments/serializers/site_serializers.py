@@ -39,6 +39,7 @@ class SAnorbankCallbackSerializer(serializers.Serializer):
     risk_level = serializers.IntegerField(required=False)
     payed_time = serializers.DateTimeField(required=False)
     card_type = serializers.CharField(max_length=50, required=False)
+    cancel_reason = serializers.CharField(max_length=255, required=False)
 
     def validate_signature(self, value: str):
         """
