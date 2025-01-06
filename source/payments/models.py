@@ -141,7 +141,7 @@ class Payment(BaseModel):
         default=0,
         help_text="Number of retries for the parent payment",
         validators=[MinValueValidator(0), MaxValueValidator(3)],
-        editable=True,
+        editable=False,
     )
     card_token = models.ForeignKey(
         "CardToken",
