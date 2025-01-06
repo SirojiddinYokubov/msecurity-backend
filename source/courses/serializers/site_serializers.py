@@ -26,6 +26,7 @@ from courses.serializers.base_serializers import (
     UserAvatarSerializer,
     ReviewSerializer,
     PaymentSerializer,
+    MentorSerializer,
 )
 from payments.models import Installment, Plan, Promocode
 from payments.serializers.base_serializers import (
@@ -219,10 +220,6 @@ class SCourseListSerializer(CourseShortSerializer):
 
     progress = serializers.SerializerMethodField()
     mentors = UserAvatarSerializer(many=True)
-    advantages = SCourseAdvantageBlockSerializer(many=True)
-    goals = SCourseGoalBlockSerializer(many=True)
-    about_profession = SCourseAboutProfessionBlockSerializer(many=True)
-    what_learn = SCourseWhatLearnBlockSerializer(many=True)
 
     class Meta(CourseShortSerializer.Meta):
         """Metaclass for Site Course"""
@@ -230,12 +227,9 @@ class SCourseListSerializer(CourseShortSerializer):
         model = CourseShortSerializer.Meta.model
         fields = CourseShortSerializer.Meta.fields + [
             "progress",
-            "lessons_count",
+            "photo",
+            "enrolled_count",
             "mentors",
-            "advantages",
-            "goals",
-            "about_profession",
-            "what_learn",
             "price",
         ]
 
@@ -246,6 +240,28 @@ class SCourseListSerializer(CourseShortSerializer):
         if hasattr(request, "user") and request.user.is_authenticated:
             return instance.get_progress(request.user)
         return 0
+
+
+class SCourseDetailSerializer(SCourseListSerializer):
+    """Serializer for Site Course"""
+
+    mentors = MentorSerializer(many=True)
+    advantages = SCourseAdvantageBlockSerializer(many=True)
+    goals = SCourseGoalBlockSerializer(many=True)
+    about_profession = SCourseAboutProfessionBlockSerializer(many=True)
+    what_learn = SCourseWhatLearnBlockSerializer(many=True)
+
+    class Meta(SCourseListSerializer.Meta):
+        """Metaclass for Site Course"""
+
+        model = SCourseListSerializer.Meta.model
+        fields = SCourseListSerializer.Meta.fields + [
+            "advantages",
+            "goals",
+            "about_profession",
+            "what_learn",
+            "lessons_count",
+        ]
 
 
 class SReviewListSerializer(ReviewSerializer):

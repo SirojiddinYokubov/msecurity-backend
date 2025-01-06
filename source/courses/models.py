@@ -50,7 +50,6 @@ class CourseBaseModel(BaseModel):
     long_description = models.TextField(null=True, blank=True)
     slug = models.SlugField(max_length=255, blank=True, unique=True)
     sort = models.PositiveIntegerField(default=1)
-
     photo = models.ImageField(upload_to=upload_to, null=True, blank=True)
 
     class Meta:
@@ -204,6 +203,15 @@ class Course(CourseBaseModel):
 
     def __str__(self):
         return self.name
+
+    @property
+    @extend_schema_field(OpenApiTypes.INT)
+    def enrolled_count(self):
+        return EnrolledCourse.objects.filter(
+            course=self,
+            is_active=True,
+            is_block=False,
+        ).count()
 
 
 class Module(CourseBaseModel):

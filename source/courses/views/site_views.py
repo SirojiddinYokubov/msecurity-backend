@@ -33,6 +33,7 @@ from courses.serializers.site_serializers import (
     SLessonDetailSerializer,
     SEnrolledCourseListCreateSerializer,
     STopicDetailSerializer,
+    SCourseDetailSerializer,
 )
 from shares.enums import VisibilityEnum, ErrorCodeEnum
 from shares.exceptions import CustomAPIException
@@ -66,6 +67,20 @@ class SCourseListView(generics.ListAPIView):
     serializer_class = SCourseListSerializer
     filter_backends = [filters.DjangoFilterBackend]
     filterset_class = CourseFilter
+
+
+@extend_schema_view(
+    get=extend_schema(responses={200: SCourseDetailSerializer, **COMMON_RESPONSES})
+)
+class SCourseDetailView(GeneratePermissions, generics.RetrieveAPIView):
+    """API view to retrieve a course."""
+
+    queryset = Course.objects.filter(
+        is_active=True, visibility=VisibilityEnum.PUBLIC.value
+    )
+    serializer_class = SCourseDetailSerializer
+    lookup_field = "slug"
+    lookup_url_kwarg = "slug"
 
 
 @extend_schema_view(

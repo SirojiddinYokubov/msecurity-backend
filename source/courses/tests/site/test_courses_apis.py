@@ -152,20 +152,21 @@ def test_course_list_data(course_list_data, api_client):
         )
         assert len(resp_json["results"]) == count
 
-        assert sorted(resp_json["results"][0].keys()) == sorted(
-            [
-                "id",
-                "name",
-                "progress",
-                "slug",
-                "lessons_count",
-                "mentors",
-                "advantages",
-                "goals",
-                "about_profession",
-                "what_learn",
-                "price",
-            ]
-        )
+        expected_keys = {
+            "id",
+            "name",
+            "slug",
+            "progress",
+            "mentors",
+            "enrolled_count",
+            "price",
+            "photo",
+        }
 
         assert resp_json["results"][0]["progress"] == progress
+
+        missing_keys = expected_keys - resp_json["results"][0].keys()
+        unexpected_keys = resp_json["results"][0].keys() - expected_keys
+
+        assert missing_keys == set(), f"Missing keys: {missing_keys}"
+        assert unexpected_keys == set(), f"Unexpected keys: {unexpected_keys}"
