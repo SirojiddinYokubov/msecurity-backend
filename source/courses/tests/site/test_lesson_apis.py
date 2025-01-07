@@ -3,8 +3,11 @@ from unittest import mock
 import pytest
 from django.contrib.auth.models import AnonymousUser
 
-from courses.models import CompletedLesson
-from courses.serializers.site_serializers import SLessonDetailSerializer
+from courses.models import CompletedLesson, VideoBlock
+from courses.serializers.site_serializers import (
+    SLessonDetailSerializer,
+    SVideoBlockSerializer,
+)
 from shares.enums import VisibilityEnum
 from shares.utils import add_permissions
 
@@ -219,3 +222,28 @@ def test_is_completed_without_auth(user_factory, lesson_factory, mocker):
     serializer = SLessonDetailSerializer(lesson, context={"request": request})
     result = serializer.get_is_completed(lesson)
     assert result is False
+
+
+@pytest.mark.django_db
+def test_get_vdocipher_otp(requests_mock, user_factory, lesson_factory, mocker):
+    """Test `get_vdocipher_otp` method authenticated user"""
+    lesson = lesson_factory.create()
+    user = AnonymousUser()
+    video_block = VideoBlock(video_id="test", lesson_id=lesson.id)
+    request = mocker.MagicMock(user=user)
+    serializer = SVideoBlockSerializer(video_block, context={"request": request})
+    result = serializer.get_vdocipher_otp(video_block)
+    assert result == {"otp": None, "playbackInfo": None}
+
+    user = user_factory.create()
+    request.user = user
+    serializer = SVideoBlockSerializer(video_block, context={"request": request})
+    requests_mock.post(
+        f"https://dev.vdocipher.com/api/videos/{video_block.video_id}/otp",
+        json={"otp": "13versASE323uUTyazKpa6tap", "playbackInfo": "UyMWMxMmIzNzA"},
+    )
+    result = serializer.get_vdocipher_otp(video_block)
+    assert result == {
+        "otp": "13versASE323uUTyazKpa6tap",
+        "playbackInfo": "UyMWMxMmIzNzA",
+    }
