@@ -10,6 +10,7 @@ from payments.models import (
     Discount,
     Installment,
     CardToken,
+    Payment,
 )
 
 
@@ -111,4 +112,23 @@ class CardTokenSerializer(serializers.ModelSerializer):
             "exp",
             "cardholder_name",
             "status",
+        ]
+
+
+class PaymentSerializer(serializers.ModelSerializer):
+    """Base serializer for payment model."""
+
+    class Meta:
+        model = Payment
+        fields = [
+            "id",
+            "amount",
+            "detail",
+            "status",
+            "charge_date",
+            "parent",
+            "created_at",
+            "updated_at",
+            "paid_at",
+            "is_immutable",
         ]

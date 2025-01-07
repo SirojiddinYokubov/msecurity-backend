@@ -12,13 +12,13 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 import logging
 import os
-import random
 from datetime import timedelta
 from pathlib import Path
 
 from celery.schedules import crontab
 from decouple import Config, RepositoryEnv
 
+from shares.enums import PaymentProviderEnum
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -193,7 +193,7 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
         "rest_framework.authentication.BasicAuthentication",
     ],
-    "DATETIME_FORMAT": "%Y-%m-%d %H:%M:%S",
+    # "DATETIME_FORMAT": "%Y-%m-%d %H:%M:%S",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "PAGE_SIZE": 10,
@@ -345,15 +345,15 @@ SESSION_ENGINE = "django.contrib.sessions.backends.cache"
 SESSION_CACHE_ALIAS = "default"
 
 CELERY_BEAT_SCHEDULE = {
-    "test_task": {
-        "task": "payments.tasks.test_task",
-        "schedule": crontab(minute="*"),
-        "args": (random.randint(1, 10), random.randint(1, 10)),
-    },
-    # "charge_payments_daily": {
-    #     "task": "payments.tasks.charge_payments_daily",
-    #     # "schedule": crontab(hour="2", minute="0"),
+    # "test_task": {
+    #     "task": "payments.tasks.test_task",
     #     "schedule": crontab(minute="*"),
-    #     "args": [PaymentProviderEnum.ANORBANK.value],
+    #     "args": (random.randint(1, 10), random.randint(1, 10)),
     # },
+    "charge_payments_daily": {
+        "task": "payments.tasks.charge_payments_daily",
+        # "schedule": crontab(hour="2", minute="0"),
+        "schedule": crontab(minute="*"),
+        "args": [PaymentProviderEnum.ANORBANK.value],
+    },
 }

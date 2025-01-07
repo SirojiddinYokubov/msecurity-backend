@@ -5,8 +5,10 @@ from decimal import Decimal
 
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
-from django.db.models import JSONField
+from django.db.models import JSONField, Q
 from django.db.models import UniqueConstraint
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 
 from payments.managers import PromocodeManager
 from payments.providers.anorbank.enums import CardTokenStatusEnum
@@ -157,38 +159,30 @@ class Payment(BaseModel):
         db_table = "payments"
 
     @property
-    def is_paid(self):
-        """Check if the payment is paid"""
-        return self.status == PaymentStatusEnum.SUCCESS.value
+    def is_immutable(self):
+        """Check if the payment is immutable"""
+        parent = self.parent if self.parent else self
+        return Payment.objects.filter(
+            Q(id=parent.id)
+            & Q(
+                Q(status=PaymentStatusEnum.SUCCESS.value)
+                | Q(children__status=PaymentStatusEnum.SUCCESS.value)
+            )
+        ).exists()
 
     def set_status(self, status, detail=None):
         """Set the status of the payment"""
         self.detail = detail
         self.status = status
         self.save(update_fields=["status", "detail"])
-        if self.parent:
-            self.parent.status = status
-            self.parent.detail = detail
-            self.parent.save(update_fields=["status", "detail"])
 
     @property
+    @extend_schema_field(OpenApiTypes.DATETIME)
     def paid_at(self):
-        """Retrieve the paid_at timestamp based on payment status and hierarchy.
-
-        - If the payment status is SUCCESS:
-            - If it has a parent, return the updated_at of the current instance.
-            - Otherwise, return the updated_at of the successful child if it exists.
-            - Fallback to the updated_at of the current instance if no
-            successful child exists.
-        """
-        if self.status != PaymentStatusEnum.SUCCESS.value:
-            return None
-
-        if self.parent:
-            return self.updated_at
-
-        child = self.children.filter(status=PaymentStatusEnum.SUCCESS.value).first()
-        return child.updated_at if child else self.updated_at
+        """get paid time"""
+        return (
+            self.updated_at if self.status == PaymentStatusEnum.SUCCESS.value else None
+        )
 
     def __str__(self):
         return (

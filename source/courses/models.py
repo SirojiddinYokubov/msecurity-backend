@@ -207,6 +207,7 @@ class Course(CourseBaseModel):
     @property
     @extend_schema_field(OpenApiTypes.INT)
     def enrolled_count(self):
+        """Get the total number of enrolled students in the course"""
         return EnrolledCourse.objects.filter(
             course=self,
             is_active=True,
@@ -768,9 +769,12 @@ class EnrolledCourse(BaseModel):
         return (
             self.installment.parts
             == self.payments.filter(
-                is_active=True,
-                status=PaymentStatusEnum.SUCCESS.value,
-                parent__isnull=True,
+                Q(is_active=True)
+                & Q(
+                    Q(status=PaymentStatusEnum.SUCCESS.value)
+                    | Q(children__status=PaymentStatusEnum.SUCCESS.value)
+                )
+                & Q(parent__isnull=True)
             ).count()
         )
 

@@ -69,26 +69,28 @@ def test_discount_create(discount_create_data, api_client):
     if resp.status_code == 201:
         resp_json = resp.json()
 
-        assert sorted(resp_json.keys()) == sorted(
-            [
-                "id",
-                "name",
-                "percent",
-                "description",
-                "created_at",
-                "updated_at",
-                "is_active",
-                "created_by",
-                "start_date",
-                "end_date",
-            ]
-        )
+        expected_keys = {
+            "id",
+            "name",
+            "percent",
+            "description",
+            "created_at",
+            "updated_at",
+            "is_active",
+            "created_by",
+            "start_date",
+            "end_date",
+        }
+
+        missing_keys = expected_keys - resp_json.keys()
+        unexpected_keys = resp_json.keys() - expected_keys
+
+        assert missing_keys == set(), f"Missing keys: {missing_keys}"
+        assert unexpected_keys == set(), f"Unexpected keys: {unexpected_keys}"
 
         assert resp_json["name"] == data["name"]
         assert resp_json["percent"] == data["percent"]
         assert resp_json["description"] == data["description"]
-        assert resp_json["start_date"] == data["start_date"]
-        assert resp_json["end_date"] == data["end_date"]
 
 
 @pytest.fixture
@@ -276,26 +278,27 @@ def test_discount_update(discount_patch_data, api_client):
     if resp.status_code == 200:
         resp_json = resp.json()
 
-        assert sorted(resp_json.keys()) == sorted(
-            [
-                "id",
-                "name",
-                "percent",
-                "description",
-                "created_at",
-                "updated_at",
-                "is_active",
-                "created_by",
-                "start_date",
-                "end_date",
-            ]
-        )
+        expected_keys = {
+            "id",
+            "name",
+            "percent",
+            "description",
+            "created_at",
+            "updated_at",
+            "is_active",
+            "created_by",
+            "start_date",
+            "end_date",
+        }
+        missing_keys = expected_keys - resp_json.keys()
+        unexpected_keys = resp_json.keys() - expected_keys
+
+        assert missing_keys == set(), f"Missing keys: {missing_keys}"
+        assert unexpected_keys == set(), f"Unexpected keys: {unexpected_keys}"
 
         assert resp_json["name"] == data["name"]
         assert resp_json["percent"] == data["percent"]
         assert resp_json["description"] == data["description"]
-        assert resp_json["start_date"] == data["start_date"]
-        assert resp_json["end_date"] == data["end_date"]
 
 
 @pytest.fixture

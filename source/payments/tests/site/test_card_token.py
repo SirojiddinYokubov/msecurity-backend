@@ -56,7 +56,6 @@ def test_card_token_get(card_token_get_data, api_client):
     assert res.status_code == expected_status_code
     if res.status_code == 200:
         res_json = res.json()
-        print(res_json)
         assert len(res_json["results"]) == count_card_token
 
         expected_keys = {

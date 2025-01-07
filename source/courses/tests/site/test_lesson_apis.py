@@ -121,7 +121,6 @@ def test_lesson_get(lesson_get_data, api_client, mocker):
     mock_vdocipher_otp.return_value = "2016pelZ7pcuv", "eyJMmI3E3MTYifQ=="
 
     resp = client.get(f"/api/site/courses/lessons/{lesson_slug}/", format="json")
-    print(resp.json())
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 200:

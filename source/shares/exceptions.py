@@ -30,4 +30,5 @@ class CustomAPIException(APIException):
         self.status_code = status_code
         self.detail = detail
         self.error_code = error_code
+        self.message = detail
         super().__init__({"detail": detail, "error_code": error_code})

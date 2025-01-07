@@ -31,7 +31,7 @@ class GeneratePermissions(generics.GenericAPIView):
 
     def generate_permissions(self, is_retrieve, *args, **kwargs):
         """This function will generate the permissions for the views"""
-        logger.info("generate_permissions called: is_retrieve: %s", is_retrieve)
+        logger.debug("generate_permissions called: is_retrieve: %s", is_retrieve)
         queryset = self.get_queryset()
 
         codename = queryset.model.__name__.lower()

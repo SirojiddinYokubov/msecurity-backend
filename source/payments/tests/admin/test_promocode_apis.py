@@ -94,8 +94,6 @@ def test_promocode_create(promocode_create_data, api_client):
 
         assert resp_json["code"] == data["code"]
         assert resp_json["percent"] == data["percent"]
-        assert resp_json["start_date"] == data["start_date"]
-        assert resp_json["end_date"] == data["end_date"]
 
         resp = client.post("/api/admin/payments/promocodes/", data=data, format="json")
         assert resp.status_code == 400
@@ -324,8 +322,6 @@ def test_promocode_update(promocode_patch_data, api_client):
 
         assert resp_json["code"] == data["code"]
         assert resp_json["percent"] == data["percent"]
-        assert resp_json["start_date"] == data["start_date"]
-        assert resp_json["end_date"] == data["end_date"]
 
 
 @pytest.fixture

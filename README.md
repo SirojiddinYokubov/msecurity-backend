@@ -120,6 +120,10 @@ CREATE DATABASE msecurity_db;
 CREATE USER msecurity_user WITH PASSWORD 'msecurity_pass';
 GRANT ALL PRIVILEGES ON DATABASE msecurity_db TO msecurity_user;
 ALTER USER msecurity_user CREATEDB;
+
+\c msecurity_db postgres
+# You are now connected to database "msecurity_db" as user "postgres".
+GRANT ALL ON SCHEMA public TO msecurity_user;
 ```
 
 ## Email Settings

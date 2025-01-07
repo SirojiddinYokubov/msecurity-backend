@@ -62,7 +62,7 @@ class AnorbankAPI:
             )
             response.raise_for_status()
             res_json = response.json()
-            res_json = cls.check_resp(res_json)
+            cls.check_resp(res_json)
             payment.extra_data["prepare_payment_req"] = req_json
             payment.extra_data["prepare_payment_res"] = res_json
             payment.save(update_fields=["extra_data"])
@@ -110,7 +110,7 @@ class AnorbankAPI:
             )
             response.raise_for_status()
             res_json = response.json()
-            res_json = cls.check_resp(res_json)
+            cls.check_resp(res_json)
             payment.extra_data["payment_by_token_req"] = req_json
             payment.extra_data["payment_by_token_res"] = res_json
             payment.save(update_fields=["extra_data"])
@@ -126,19 +126,16 @@ class AnorbankAPI:
             ) from exc
 
     @classmethod
-    def check_resp(cls, resp: dict) -> dict:
+    def check_resp(cls, resp: dict):
         """Check response from Anorbank API."""
         logger.debug("Anorbank API check_resp: %s", resp)
-        if "error" in resp:
-            error = resp["error"]
-            if isinstance(error, int) and int(error) == 0:
-                return resp
-        logger.error("Invalid response from Anorbank API check_resp: %s", resp)
-        raise CustomAPIException(
-            status_code=422,
-            detail="Invalid response from Anorbank API",
-            error_code=ErrorCodeEnum.VALIDATION_ERROR,
-        )
+        if resp.get("error") != 0:
+            logger.error("Invalid response from Anorbank API check_resp: %s", resp)
+            raise CustomAPIException(
+                status_code=422,
+                detail=f"Invalid response from Anorbank API: {resp}",
+                error_code=ErrorCodeEnum.VALIDATION_ERROR,
+            )
 
     @classmethod
     def validate_card_token(cls, value, payment_id):

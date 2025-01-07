@@ -235,8 +235,10 @@ def test_create_enrolled_course(create_enrolled_course_data, request, api_client
             "installment",
             "payments",
             "is_immutable",
+            "is_paid",
             "amount",
             "discount",
+            "is_block",
         }
 
         missing_keys = expected_keys - res_json.keys()
@@ -249,9 +251,14 @@ def test_create_enrolled_course(create_enrolled_course_data, request, api_client
         payment_expected_keys = {
             "id",
             "amount",
+            "detail",
             "status",
             "charge_date",
-            "detail",
+            "parent",
+            "created_at",
+            "updated_at",
+            "paid_at",
+            "is_immutable",
         }
         missing_keys = payment_expected_keys - res_json["payments"][0].keys()
         unexpected_keys = res_json["payments"][0].keys() - payment_expected_keys

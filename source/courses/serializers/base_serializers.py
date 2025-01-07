@@ -17,7 +17,7 @@ from courses.models import (
     CourseGroup,
     EnrolledCourse,
 )
-from payments.models import Plan, Installment, Payment
+from payments.models import Plan, Installment
 from payments.serializers.base_serializers import PlanShortSerializer
 from users.models import SocialAccount, User
 from users.serializers.base_serializers import UserShortSerializer
@@ -307,11 +307,3 @@ class EnrolledCourseSerializer(serializers.ModelSerializer):
             "installment_id",
         ]
         read_only_fields = ["id", "course", "user", "plan"]
-
-
-class PaymentSerializer(serializers.ModelSerializer):
-    """Base serializer for payment model."""
-
-    class Meta:
-        model = Payment
-        fields = ["id", "amount", "detail", "status", "charge_date"]

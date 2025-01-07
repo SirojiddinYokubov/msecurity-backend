@@ -67,7 +67,6 @@ def test_lesson_complete(lesson_complete_data, api_client):
     resp = client.get(
         f"/api/site/courses/lessons/{lesson_slug}/complete/", format="json"
     )
-    print(resp.json())
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 200:

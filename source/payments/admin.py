@@ -90,6 +90,7 @@ class PaymentAdmin(admin.ModelAdmin):
     search_fields = ("amount", "enrolled_course__id", "parent__id", "id")
     list_display_links = ("id", "enrolled_course")
     model = Payment
+    ordering = ("-created_at", "-updated_at")
 
 
 @admin.register(CardToken)

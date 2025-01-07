@@ -36,7 +36,7 @@ def charge_payments_daily(provider: PaymentProviderEnum):
     payments = Payment.objects.filter(
         ~Q(status=PaymentStatusEnum.SUCCESS.value)
         & Q(charge_date=today_date)
-        & Q(retry_count__lt=3)
+        & Q(retry_count__lte=3)
         & Q(enrolled_course__is_block=False)
         & Q(enrolled_course__is_active=True)
         & Q(is_active=True)
@@ -54,7 +54,7 @@ def charge_payments_daily(provider: PaymentProviderEnum):
             PaymentService.payment_by_token(payment, card_token, provider)
         except CustomAPIException as exc:
             logger.error("Payment: %s charge failed: %s", payment, exc, exc_info=True)
-            PaymentService.handle_failure_payment(payment, exc.detail)
+            PaymentService.handle_failure_payment(payment, exc.message)
             continue
 
     logger.info("Charge payments daily finished at %s", today_datetime)

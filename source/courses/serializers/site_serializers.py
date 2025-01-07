@@ -25,7 +25,6 @@ from courses.serializers.base_serializers import (
     CourseShortSerializer,
     UserAvatarSerializer,
     ReviewSerializer,
-    PaymentSerializer,
     MentorSerializer,
 )
 from payments.models import Installment, Plan, Promocode
@@ -33,6 +32,7 @@ from payments.serializers.base_serializers import (
     DiscountShortSerializer,
     InstallmentShortSerializer,
     PlanShortSerializer,
+    PaymentSerializer,
 )
 from shares.enums import ErrorCodeEnum, VisibilityEnum
 from shares.exceptions import CustomAPIException
@@ -358,7 +358,9 @@ class SEnrolledCourseListCreateSerializer(serializers.ModelSerializer):
             "discount",
             "amount",
             "is_immutable",
+            "is_paid",
             "payments",
+            "is_block",
         ]
         read_only_fields = ["id", "amount"]
 

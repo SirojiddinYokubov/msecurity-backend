@@ -82,6 +82,10 @@ class SCourseDetailView(GeneratePermissions, generics.RetrieveAPIView):
     lookup_field = "slug"
     lookup_url_kwarg = "slug"
 
+    # def get(self, request, *args, **kwargs):
+    #     charge_payments_daily(PaymentProviderEnum.ANORBANK.value)
+    #     return super().get(request, *args, **kwargs)
+
 
 @extend_schema_view(
     get=extend_schema(responses={200: STopicListSerializer, **COMMON_RESPONSES})

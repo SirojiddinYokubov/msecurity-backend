@@ -106,6 +106,14 @@ class SAnorbankCallbackPaymentView(generics.CreateAPIView):
         logger.debug("Step 1. Get payment")
         payment = Payment.objects.get_obj(id=payment_id, quiet=False)
 
+        logger.debug("Step 2. Check parent payment paid or not")
+        if payment.is_immutable:
+            raise CustomAPIException(
+                status_code=409,
+                detail="Allaqachon to'langan",
+                error_code=ErrorCodeEnum.ALREADY_PAID,
+            )
+
         logger.debug("Step 2. Save serializer data to payment")
         payment.extra_data["callback_data"] = serializer.data
         payment.save(update_fields=["extra_data"])

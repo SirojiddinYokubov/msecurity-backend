@@ -52,7 +52,6 @@ def test_promocode_get(promocode_get_data, api_client):
     expected_status_code, access, promocode = promocode_get_data()
     client = api_client(token=access)
     res = client.get(f"/api/site/payments/promocodes/{promocode}/", format="json")
-    print(res.json())
 
     assert res.status_code == expected_status_code
 

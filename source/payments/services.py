@@ -1,7 +1,7 @@
 """ Payment services. """
 
 import logging
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from dateutil.relativedelta import relativedelta
@@ -171,7 +171,10 @@ class PaymentService:
         logger.debug("Step 1. Filter payment to pay by charge date")
         payment = (
             enrolled_course.payments.filter(
-                ~Q(status=PaymentStatusEnum.SUCCESS.value)
+                ~Q(
+                    Q(status=PaymentStatusEnum.SUCCESS.value)
+                    | Q(children__status=PaymentStatusEnum.SUCCESS.value)
+                )
                 & Q(parent__isnull=True)
                 & ~Q(
                     charge_date__in=enrolled_course.payments.filter(
@@ -204,26 +207,29 @@ class PaymentService:
         logger.debug("User access is revoked.")
 
     @classmethod
-    def handle_failure_payment(cls, payment, exc_detail):
+    def handle_failure_payment(cls, payment, exc_message):
         """Handle failure payment."""
         logger.debug("handle_failure_payment called with payment: %s", payment)
 
-        logger.debug("Step 1. Increase retry count and set status")
-        payment.retry_count += 1
-        payment.save(update_fields=["retry_count"])
-        payment.set_status(PaymentStatusEnum.FAILED.value, exc_detail)
-
-        logger.debug("Step 2. Get parent payment")
+        logger.debug("Step 1. Get parent payment")
         parent = payment.parent if payment.parent else payment
+
+        logger.debug("Step 2. Set status to failed")
+        payment.set_status(PaymentStatusEnum.FAILED.value, exc_message)
 
         logger.debug("Step 3. Check retry count")
         if parent.retry_count == 3:
             logger.debug("Retry count is 3. Revoke user access.")
             cls.revoke_user_access(payment.enrolled_course)
             return
+
+        logger.debug("Step 4. Increase retry count and set status")
+        parent.retry_count += 1
+        parent.save(update_fields=["retry_count"])
+
         today_date = timezone.now().date()
         tomorrow_date = today_date + relativedelta(days=1)
-        logger.debug("Step 4. Create retry payment with tomorrow's charge date.")
+        logger.debug("Step 5. Create retry payment with tomorrow's charge date.")
         cls.create_retry_payment(
             payment=parent,
             enrolled_course=payment.enrolled_course,
@@ -234,20 +240,29 @@ class PaymentService:
 
     @classmethod
     def get_valid_card_token(cls, payment):
-        """Get card token."""
+        """Get valid card token."""
         logger.debug("get_valid_card_token called with payment: %s", payment)
-        parent = payment.parent if payment.parent else payment
 
-        logger.debug("Step 1. Filter valid card token by recent payments status")
+        logger.debug(
+            "Step 1. Filter exclude card token ids by 3 days recent payments status"
+        )
+        three_days_ago = timezone.now() - timedelta(days=3)
+        exclude_ids = CardToken.objects.filter(
+            ~Q(payments__status=PaymentStatusEnum.SUCCESS.value)
+            & Q(payments__enrolled_course__user=payment.enrolled_course.user)
+            & (
+                Q(payments__updated_at__gte=three_days_ago)
+                | Q(payments__created_at__gte=three_days_ago)
+            )
+        ).values_list("id", flat=True)
+        logger.debug("Exclude card token ids: %s", exclude_ids)
+
+        logger.debug("Step 2. Filter valid card token by recent payments status")
         card_token = CardToken.objects.filter(
             Q(is_active=True)
             & Q(status=CardTokenStatusEnum.ACTIVE.value)
             & Q(payments__enrolled_course__user=payment.enrolled_course.user)
-            & ~Q(
-                id__in=parent.children.filter(
-                    ~Q(status=PaymentStatusEnum.SUCCESS.value)
-                ).values_list("id", flat=True)
-            )
+            & ~Q(id__in=exclude_ids)
         ).first()
         if not card_token:
             logger.error("Valid card token not found.")
