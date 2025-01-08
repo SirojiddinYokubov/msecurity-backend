@@ -17,6 +17,7 @@ from courses.models import (
     Course,
     Review,
     EnrolledCourse,
+    Category,
 )
 from courses.serializers.admin_serializers import (
     AModuleListSerializer,
@@ -30,6 +31,8 @@ from courses.serializers.admin_serializers import (
     ACourseListSerializer,
     AReviewSerializer,
     AEnrolledCourseSerializer,
+    ACategoryListSerializer,
+    ACategoryDetailSerializer,
 )
 from courses.serializers.base_serializers import (
     LessonShortSerializer,
@@ -358,4 +361,51 @@ class AEnrolledCourseRetrieveUpdateDestroyView(
 
     queryset = EnrolledCourse.objects.all()
     serializer_class = AEnrolledCourseSerializer
+    http_method_names = ["get", "patch", "delete"]
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: ACategoryListSerializer, **COMMON_RESPONSES},
+        description="This will return the list of categories",
+    ),
+    post=extend_schema(
+        responses={201: ACategoryDetailSerializer, **COMMON_RESPONSES},
+        description="This will create a new category",
+    ),
+)
+class ACategoryListCreateView(GeneratePermissions, generics.ListCreateAPIView):
+    """Admin view for listing categories"""
+
+    queryset = Category.objects.all()
+    serializer_class = ACategoryListSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_serializer_class(self):
+        """Return the serializer class for the request"""
+        if self.request.method == "GET":
+            return self.serializer_class
+        return ACategoryDetailSerializer
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: ACategoryDetailSerializer, **COMMON_RESPONSES},
+        description="This will return the category data",
+    ),
+    patch=extend_schema(
+        responses={200: ACategoryDetailSerializer, **COMMON_RESPONSES},
+        description="This will update the category data",
+    ),
+    delete=extend_schema(
+        responses={204: None, **COMMON_RESPONSES},
+        description="This will delete the category",
+    ),
+)
+class ACategoryDetailView(GeneratePermissions, generics.RetrieveUpdateDestroyAPIView):
+    """Admin view for retrieving, updating, and deleting a category"""
+
+    queryset = Category.objects.all()
+    serializer_class = ACategoryDetailSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
     http_method_names = ["get", "patch", "delete"]

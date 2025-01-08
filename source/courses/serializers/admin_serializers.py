@@ -336,3 +336,34 @@ class AEnrolledCourseSerializer(EnrolledCourseSerializer):
             "created_at",
             "updated_at",
         ]
+
+
+class ACategoryListSerializer(CourseBaseSerializer):
+    """Serializer for the admin category list"""
+
+    class Meta(CourseBaseSerializer.Meta):
+        """Metaclass for the admin category list serializer"""
+
+        model = Category
+        fields = CourseBaseSerializer.Meta.fields
+
+
+class ACategoryDetailSerializer(CourseBaseSerializer):
+    """Serializer for the admin module model"""
+
+    class Meta(CourseBaseSerializer.Meta):
+        """Metaclass for the admin module serializer"""
+
+        model = Category
+        fields = CourseBaseSerializer.Meta.fields + [
+            "created_by",
+            "created_at",
+            "updated_at",
+            "is_active",
+        ]
+
+        read_only_fields = (
+            "created_by",
+            "created_at",
+            "updated_at",
+        )

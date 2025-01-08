@@ -21,6 +21,7 @@ from payments.tests.factories.payment_factory import PaymentFactory
 from payments.tests.factories.plan_factory import PlanFactory
 from payments.tests.factories.promocode_factory import PromocodeFactory
 from users.tests.factories.user_factory import UserFactory
+from courses.tests.factories.category_factory import CategoryFactory
 
 fake = Faker()
 register(UserFactory)
@@ -37,6 +38,7 @@ register(PromocodeFactory)
 register(InstallmentFactory)
 register(PaymentFactory)
 register(CardTokenFactory)
+register(CategoryFactory)
 
 
 @pytest.fixture(scope="session")
