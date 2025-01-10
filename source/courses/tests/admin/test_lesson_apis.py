@@ -138,6 +138,7 @@ def test_lesson_add(lesson_add_data, api_client):
             "id",
             "content",
             "sort",
+            "btn_text",
         }
         assert len(resp_json["textblocks"]) == 1
         assert text_blocks_keys.issubset(resp_json["textblocks"][0].keys())

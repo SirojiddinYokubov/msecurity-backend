@@ -172,6 +172,7 @@ def test_lesson_get(lesson_get_data, api_client, mocker):
             "content",
             "sort",
             "duration",
+            "btn_text",
         }
         if "textblocks" in resp_json:
             for block in resp_json["textblocks"]:

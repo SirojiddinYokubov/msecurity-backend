@@ -464,6 +464,7 @@ class TextBlock(BaseLessonBlock):
     """
 
     content = models.TextField()
+    btn_text = models.CharField(max_length=255, blank=True, null=True)
 
     class Meta:
         """Metaclass for the TextBlock model."""

@@ -99,7 +99,7 @@ admin.site.register(Lesson, LessonAdmin)
 class TextBlockAdmin(admin.ModelAdmin):
     """Admin class for the TextBlock."""
 
-    list_display = ("id", "lesson", "content")
+    list_display = ("id", "lesson", "content", "btn_text")
 
 
 admin.site.register(TextBlock, TextBlockAdmin)
