@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import pytest
 
 
@@ -74,3 +76,58 @@ def test_login(api_client, user_login_data):
     else:
         assert "detail" in response.data
         assert response.data["detail"] == "Authentication failed"
+
+
+@pytest.fixture
+def user_logout_data(request, user_factory, tokens):
+    """A fixture to return user login data with different scenarios for site login."""
+    user = user_factory.create()
+    access, refresh = tokens(user)
+
+    def valid_credentials():
+        credentials = {"refresh": refresh}
+        return 200, access, credentials
+
+    def unauthorized_user():
+        credentials = {"refresh": "fake_token"}
+        return 401, "fake_token", credentials
+
+    def missing_refresh_token():
+        credentials = {}
+        return 400, access, credentials
+
+    def expired_refresh_token():
+        from rest_framework_simplejwt.tokens import RefreshToken
+
+        refresh = RefreshToken.for_user(user)
+        refresh.set_exp(lifetime=timedelta(seconds=-1))
+        credentials = {"refresh": str(refresh)}
+        return 401, access, credentials
+
+    data = {
+        "valid_credentials": valid_credentials,
+        "unauthorized_user": unauthorized_user,
+        "missing_refresh_token": missing_refresh_token,
+        "expired_refresh_token": expired_refresh_token,
+    }
+
+    return data[request.param]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "user_logout_data",
+    [
+        "valid_credentials",
+        "unauthorized_user",
+        "missing_refresh_token",
+        "expired_refresh_token",
+    ],
+    indirect=True,
+)
+def test_logout(api_client, user_logout_data):
+    """Test logout API with different scenarios for site login."""
+    expected_status_code, access, data = user_logout_data()
+    client = api_client(token=access)
+    response = client.post("/api/admin/auth/logout/", data)
+    assert response.status_code == expected_status_code

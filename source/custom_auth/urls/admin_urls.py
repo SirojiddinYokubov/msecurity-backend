@@ -1,12 +1,13 @@
 """ URLs for the admin auth app """
 
 from django.urls import path
-from rest_framework_simplejwt.views import TokenRefreshView
+from rest_framework_simplejwt.views import TokenRefreshView, TokenBlacklistView
 
 from custom_auth.views import admin_views
 
 urlpatterns = [
     path("login/", view=admin_views.ALoginView.as_view(), name="admin_login"),
+    path("logout/", TokenBlacklistView.as_view(), name="admin_logout"),
     path(
         "policies/",
         view=admin_views.APolicyListCreateView.as_view(),
