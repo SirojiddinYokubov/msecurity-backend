@@ -353,8 +353,8 @@ CELERY_BEAT_SCHEDULE = {
     # },
     "charge_payments_daily": {
         "task": "payments.tasks.charge_payments_daily",
-        # "schedule": crontab(hour="2", minute="0"),
-        "schedule": crontab(minute="*"),
+        "schedule": crontab(hour="2", minute="0"),
+        # "schedule": crontab(minute="*"),
         "args": [PaymentProviderEnum.ANORBANK.value],
     },
 }
