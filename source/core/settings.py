@@ -259,7 +259,9 @@ CORS_ALLOWED_ORIGINS = [
 CORS_ALLOWED_ORIGIN_REGEXES = [
     r"^https://\w+\.msecurity\.pro$",
     r"^https://\w+\.msecurity\.website$",
+    r"^https://\w+\.msecurity\.uz$",
 ]
+
 
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOW_CREDENTIALS = True

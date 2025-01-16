@@ -1,6 +1,7 @@
 """ Register all models in the admin site """
 
 from django.contrib import admin
+from django.contrib.admin import EmptyFieldListFilter
 
 from payments.models import (
     Plan,
@@ -80,6 +81,7 @@ class PaymentAdmin(admin.ModelAdmin):
         "retry_count",
     ]
     list_filter = (
+        ("parent", EmptyFieldListFilter),
         "created_at",
         "status",
         "charge_date",
