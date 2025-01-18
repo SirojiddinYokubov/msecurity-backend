@@ -60,6 +60,7 @@ class User(AbstractBaseUser, CustomPermissionsMixin, BaseModel):
         "the permissions will be retrieved based on that role.",
         null=True,
         blank=True,
+        editable=False,
     )
 
     objects = UserManager()
@@ -85,24 +86,6 @@ class User(AbstractBaseUser, CustomPermissionsMixin, BaseModel):
     def __str__(self):
         """Returns the user's first name or username."""
         return str(self.first_name) or str(self.username)
-
-    def save(self, *args, **kwargs):
-        """This function will be called when the user is saved."""
-        # self.clean(*args, **kwargs)
-        super().save(*args, **kwargs)
-        if self.roles.exists() and not self.role:
-            # if user has roles and role is not set, set the first role
-            self.role = self.roles.filter(is_active=True).order_by("id").first()
-
-    # def clean(self, *args, **kwargs):
-    #     super().clean()
-    #     print(self.role, self.roles.all())
-    #     if self.role and self.role not in self.roles.all():
-    #         raise CustomAPIException(
-    #             status_code=422,
-    #             detail="Role must be one of the user's roles",
-    #             error_code=ErrorCodeEnum.VALIDATION_ERROR,
-    #         )
 
     @property
     @extend_schema_field(OpenApiTypes.STR)

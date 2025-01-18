@@ -183,6 +183,7 @@ def user_add_data(request, user_factory, tokens):
         "last_name": "user",
         "email": "example@example.com",
         "phone_number": "1234567890",
+        "role_ids": [1, 2],
     }
 
     def valid_user():
@@ -253,6 +254,7 @@ def test_user_add(user_add_data, api_client):
     assert resp.status_code == expected_status_code
     if expected_status_code == 201:
         resp_json = resp.json()
+        print(256, resp_json)
         assert sorted(resp_json.keys()) == sorted(
             [
                 "id",
@@ -276,6 +278,7 @@ def test_user_add(user_add_data, api_client):
                 "role",
                 "created_by",
                 "headline",
+                "role_id",
             ]
         )
 
@@ -287,6 +290,10 @@ def test_user_add(user_add_data, api_client):
         assert resp_json["is_active"] == False
         assert resp_json["is_staff"] == user.is_staff
         assert user.is_superuser is False
+        assert resp_json["roles"] == [
+            {"id": r.id, "name": r.name} for r in user.roles.all()
+        ]
+        assert resp_json["role_id"] == user.role.id
 
 
 @pytest.fixture
@@ -456,7 +463,8 @@ def user_update_data(request, user_factory, tokens):
         "bio": "This is a test user profile for testing",
         "permission_ids": [5, 12],
         "policy_ids": [1, 2, 3],
-        "roles": [1],
+        "roles_ids": [1, 2],
+        "role_id": 1,
     }
 
     def valid_user():
@@ -492,6 +500,14 @@ def user_update_data(request, user_factory, tokens):
         add_permissions(auth_user, ["users.add_user"])
         return 403, access, req_json, user.id
 
+    def valid_role_invalid():
+        req_json["role_id"] = 3
+        return 422, access, req_json, user.id
+
+    def valid_roles_null_set():
+        req_json["role_ids"] = []
+        return 200, access, req_json, user.id
+
     data = {
         "valid_user": valid_user,
         "forbidden_user": forbidden_user,
@@ -502,6 +518,8 @@ def user_update_data(request, user_factory, tokens):
         "empty_firstname": empty_firstname,
         "empty_lastname": empty_lastname,
         "empty_email": empty_email,
+        "valid_role_invalid": valid_role_invalid,
+        "valid_roles_null_set": valid_roles_null_set,
     }
     return data[request.param]
 
@@ -519,6 +537,8 @@ def user_update_data(request, user_factory, tokens):
         "empty_firstname",
         "empty_lastname",
         "empty_email",
+        "valid_role_invalid",
+        "valid_roles_null_set",
     ],
     indirect=True,
 )
@@ -563,3 +583,7 @@ def test_user_update(user_update_data, api_client):
         assert resp_json["is_active"] == True
         assert resp_json["is_staff"] == user.is_staff
         assert user.is_superuser is False
+        assert resp_json["roles"] == [
+            {"id": r.id, "name": r.name} for r in user.roles.all()
+        ]
+        assert resp_json["role"]["id"] == user.role.id

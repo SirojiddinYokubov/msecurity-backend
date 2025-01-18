@@ -8,7 +8,8 @@ from users.models import User
 from users.permissions import check_perm, GeneratePermissions
 from users.serializers.admin_serializers import (
     AUsersMeSerializer,
-    AUserCreateRetrieveUpdateDeleteSerializer,
+    AUserRetrieveUpdateDeleteSerializer,
+    AUserCreateSerializer,
     AUserListSerializer,
 )
 
@@ -33,7 +34,7 @@ class AUsersMeView(generics.RetrieveAPIView):
         description="This will return the list of users",
     ),
     post=extend_schema(
-        responses={201: AUserCreateRetrieveUpdateDeleteSerializer, **COMMON_RESPONSES},
+        responses={201: AUserCreateSerializer, **COMMON_RESPONSES},
         description="This will create a new user",
     ),
 )
@@ -45,17 +46,24 @@ class AUserListCreateView(GeneratePermissions, generics.ListCreateAPIView):
     def get_serializer_class(self):
         """Get the serializer class"""
         if self.request.method == "POST":
-            return AUserCreateRetrieveUpdateDeleteSerializer
+            return AUserCreateSerializer
         return AUserListSerializer
+
+    def perform_create(self, serializer):
+        """Create a new user"""
+        obj = serializer.save()
+        if obj.roles.exists():
+            obj.role = obj.roles.first()
+            obj.save(update_fields=["role"])
 
 
 @extend_schema_view(
     get=extend_schema(
-        responses={200: AUserCreateRetrieveUpdateDeleteSerializer, **COMMON_RESPONSES},
+        responses={200: AUserRetrieveUpdateDeleteSerializer, **COMMON_RESPONSES},
         description="This will return the user data",
     ),
     patch=extend_schema(
-        responses={200: AUserCreateRetrieveUpdateDeleteSerializer, **COMMON_RESPONSES},
+        responses={200: AUserRetrieveUpdateDeleteSerializer, **COMMON_RESPONSES},
         description="This will update the user data",
     ),
     delete=extend_schema(
@@ -70,5 +78,5 @@ class AUserRetrieveUpdateDestroyView(
     """This view will return the user data for the admin user"""
 
     queryset = User.objects.filter(is_superuser=False)
-    serializer_class = AUserCreateRetrieveUpdateDeleteSerializer
+    serializer_class = AUserRetrieveUpdateDeleteSerializer
     http_method_names = ["get", "patch", "delete"]
