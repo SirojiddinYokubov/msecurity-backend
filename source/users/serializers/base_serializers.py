@@ -14,7 +14,7 @@ class UsersMeSerializer(serializers.ModelSerializer):
 
     permissions = serializers.SerializerMethodField()
     roles = serializers.SerializerMethodField()
-    role = RoleShortSerializer(read_only=True)
+    role = RoleShortSerializer(read_only=True, required=False, allow_null=True)
 
     class Meta:
         model = User

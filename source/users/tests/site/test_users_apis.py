@@ -95,6 +95,7 @@ def user_me_patch_data(request, user_factory, tokens):
     }
 
     def valid_user():
+        test_user_patch_data["role_id"] = 1
         access, _ = tokens(auth_user)
         return 200, access, test_user, test_user_patch_data
 
@@ -114,11 +115,17 @@ def user_me_patch_data(request, user_factory, tokens):
         access, _ = tokens(auth_user)
         return 403, access, test_user, test_user_patch_data
 
+    def invalid_role():
+        test_user_patch_data["role_id"] = 3
+        access, _ = tokens(auth_user)
+        return 422, access, test_user, test_user_patch_data
+
     data = {
         "valid_user": valid_user,
         "invalid_token": invalid_token,
         "invalid_max_length_first_name": invalid_max_length_first_name,
         "invalid_max_length_last_name": invalid_max_length_last_name,
+        "invalid_role": invalid_role,
     }
     return data[request.param]
 
@@ -131,6 +138,7 @@ def user_me_patch_data(request, user_factory, tokens):
         "invalid_token",
         "invalid_max_length_first_name",
         "invalid_max_length_last_name",
+        "invalid_role",
     ],
     indirect=True,
 )
@@ -153,6 +161,7 @@ def test_user_me_patch(user_me_patch_data, api_client):
                 "role",
             ]
         )
+        assert resp_json["role"] == {"id": 1, "name": "student"}
 
 
 @pytest.fixture

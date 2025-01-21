@@ -32,10 +32,10 @@ class AUsersMeSerializer(UsersMeSerializer):
 
 
 class AUserRetrieveUpdateDeleteSerializer(serializers.ModelSerializer):
-    """This class will serialize the user data for the admin user list view"""
+    """This class will serialize the user data for the admin user list view..."""
 
     policies = PolicyShortSerializer(many=True, read_only=True)
-    role = RoleShortSerializer(read_only=True)
+    role = RoleShortSerializer(read_only=True, required=False, allow_null=True)
     roles = RoleShortSerializer(many=True, read_only=True)
     permissions = PermissionSerializer(many=True, read_only=True)
     permission_ids = serializers.PrimaryKeyRelatedField(

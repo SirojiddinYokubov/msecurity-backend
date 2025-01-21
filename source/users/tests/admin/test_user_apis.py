@@ -250,7 +250,6 @@ def test_user_add(user_add_data, api_client):
 
     client = api_client(token=access)
     resp = client.post("/api/admin/users/", data=data)
-
     assert resp.status_code == expected_status_code
     if expected_status_code == 201:
         resp_json = resp.json()
