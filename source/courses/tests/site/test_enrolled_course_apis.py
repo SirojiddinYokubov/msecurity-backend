@@ -254,7 +254,7 @@ def test_create_enrolled_course(create_enrolled_course_data, request, api_client
             "detail",
             "status",
             "charge_date",
-            "parent",
+            "children",
             "created_at",
             "updated_at",
             "paid_at",

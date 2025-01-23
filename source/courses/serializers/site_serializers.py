@@ -27,7 +27,7 @@ from courses.serializers.base_serializers import (
     ReviewSerializer,
     MentorSerializer,
 )
-from payments.models import Installment, Plan, Promocode
+from payments.models import Installment, Plan, Promocode, Payment
 from payments.serializers.base_serializers import (
     DiscountShortSerializer,
     InstallmentShortSerializer,
@@ -342,7 +342,7 @@ class SEnrolledCourseListCreateSerializer(serializers.ModelSerializer):
     )
     installment = InstallmentShortSerializer(read_only=True)
     discount = DiscountShortSerializer(read_only=True)
-    payments = PaymentSerializer(many=True, read_only=True)
+    payments = serializers.SerializerMethodField()
 
     class Meta:
         model = EnrolledCourse
@@ -409,3 +409,8 @@ class SEnrolledCourseListCreateSerializer(serializers.ModelSerializer):
                 error_code=ErrorCodeEnum.NOT_FOUND,
             )
         return attrs
+
+    @extend_schema_field(PaymentSerializer(many=True, read_only=True))
+    def get_payments(self, instance):
+        payments = Payment.objects.filter(parent=None, enrolled_course=instance)
+        return PaymentSerializer(payments, many=True, read_only=True).data

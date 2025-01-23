@@ -1,5 +1,6 @@
 """ This module contains the serializers for the payments app """
 
+from drf_spectacular.utils import extend_schema_field
 from drf_writable_nested import WritableNestedModelSerializer
 from rest_framework import serializers
 
@@ -115,8 +116,10 @@ class CardTokenSerializer(serializers.ModelSerializer):
         ]
 
 
-class PaymentSerializer(serializers.ModelSerializer):
-    """Base serializer for payment model."""
+class PaymentChildrenSerializer(serializers.ModelSerializer):
+    """Base serializer for payment model"""
+
+    children = serializers.SerializerMethodField()
 
     class Meta:
         model = Payment
@@ -126,9 +129,35 @@ class PaymentSerializer(serializers.ModelSerializer):
             "detail",
             "status",
             "charge_date",
-            "parent",
+            "children",
             "created_at",
             "updated_at",
             "paid_at",
             "is_immutable",
         ]
+
+
+class PaymentSerializer(serializers.ModelSerializer):
+    """Base serializer for payment model"""
+
+    children = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Payment
+        fields = [
+            "id",
+            "amount",
+            "detail",
+            "status",
+            "charge_date",
+            "children",
+            "created_at",
+            "updated_at",
+            "paid_at",
+            "is_immutable",
+        ]
+
+    @extend_schema_field(PaymentChildrenSerializer(many=True, read_only=True))
+    def get_children(self, obj):
+        children = Payment.objects.filter(parent=obj)
+        return PaymentSerializer(children, many=True, read_only=True).data
