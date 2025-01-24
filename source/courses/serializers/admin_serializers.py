@@ -228,7 +228,7 @@ class ATopicSerializer(TopicShortSerializer):
     """Serializer for topic model for admin"""
 
     class Meta(TopicShortSerializer.Meta):
-        """Meta class for the topic serializer"""
+        """Metaclass for the topic serializer"""
 
         fields = TopicShortSerializer.Meta.fields + ["sort", "is_active"]
 
@@ -241,21 +241,21 @@ class ACourseDetailSerializer(CourseSerializer):
         write_only=True,
         source="mentors",
         many=True,
-        required=True,
+        required=False,
     )
     category_ids = serializers.PrimaryKeyRelatedField(
         queryset=Category.objects.all(),
         write_only=True,
         source="categories",
         many=True,
-        required=True,
+        required=False,
     )
     plan_ids = serializers.PrimaryKeyRelatedField(
         queryset=Plan.objects.all(),
         write_only=True,
         source="plans",
         many=True,
-        required=True,
+        required=False,
     )
     discount_id = serializers.PrimaryKeyRelatedField(
         queryset=Discount.objects.all(),
@@ -277,13 +277,13 @@ class ACourseDetailSerializer(CourseSerializer):
         many=True,
         required=False,
     )
-    module_ids = serializers.PrimaryKeyRelatedField(
-        queryset=Module.objects.all(),
-        write_only=True,
-        source="modules",
-        many=True,
-        required=False,
-    )
+    # module_ids = serializers.PrimaryKeyRelatedField(
+    #     queryset=Module.objects.all(),
+    #     write_only=True,
+    #     source="modules",
+    #     many=True,
+    #     required=False,
+    # )
     review_ids = serializers.PrimaryKeyRelatedField(
         queryset=Review.objects.all(),
         write_only=True,
@@ -292,13 +292,13 @@ class ACourseDetailSerializer(CourseSerializer):
         required=False,
     )
 
-    categories = ACategorySerializer(many=True, read_only=True)
-    plans = APlanDetailSerializer(many=True, read_only=True)
-    discount = ADiscountSerializer(read_only=True)
-    promocodes = APromocodeSerializer(many=True, read_only=True)
-    topics = ATopicSerializer(many=True, read_only=True)
-    reviews = AReviewSerializer(many=True, read_only=True)
-    modules = ModuleShortSerializer(many=True, read_only=True)
+    categories = ACategorySerializer(many=True, read_only=True, required=False)
+    plans = APlanDetailSerializer(many=True, read_only=True, required=False)
+    discount = ADiscountSerializer(read_only=True, required=False)
+    promocodes = APromocodeSerializer(many=True, read_only=True, required=False)
+    topics = ATopicSerializer(many=True, read_only=True, required=False)
+    reviews = AReviewSerializer(many=True, read_only=True, required=False)
+    modules = ModuleShortSerializer(many=True, read_only=True, required=False)
 
     class Meta(CourseSerializer.Meta):
         model = CourseSerializer.Meta.model
@@ -316,7 +316,7 @@ class ACourseDetailSerializer(CourseSerializer):
             "discount_id",
             "promocode_ids",
             "topic_ids",
-            "module_ids",
+            # "module_ids",
             "review_ids",
             "price",
         ]

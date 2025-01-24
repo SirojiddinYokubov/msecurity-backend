@@ -1,5 +1,6 @@
 import pytest
 
+from custom_auth.models import Role
 from shares.utils import add_permissions
 from users.models import User
 
@@ -78,6 +79,7 @@ def test_user_me(user_me_data, api_client):
                 "permissions",
                 "roles",
                 "role",
+                "avatar",
             ]
         )
         user = User.objects.get(id=resp_json["id"])
@@ -100,25 +102,37 @@ def user_list_data(request, user_factory, tokens):
             ["users.list_user"],
         )
         access, _ = tokens(user)
-        return 200, access, user.id
+        return 200, access, user.id, None
+
+    def valid_filter_roles():
+        user_factory.create_batch(2)
+        user = user_factory.create()
+        role = Role.objects.filter(name="mentor").first()
+        user.roles.add(role)
+        add_permissions(
+            user,
+            ["users.list_user"],
+        )
+        access, _ = tokens(user)
+        return 200, access, user.id, role
 
     def impermissible_user():
         user = user_factory.create()
         access, _ = tokens(user)
-        return 403, access, None
+        return 403, access, None, None
 
     def unauthorized_user():
-        return 401, "fake_token", None
+        return 401, "fake_token", None, None
 
     def inactive_user():
         user = user_factory.create(is_active=False)
         access, _ = tokens(user)
-        return 401, access, None
+        return 401, access, None, None
 
     def unverified_user():
         user = user_factory.create(is_verified=False)
         access, _ = tokens(user)
-        return 403, access, None
+        return 403, access, None, None
 
     data = {
         "valid_user": valid_user,
@@ -126,6 +140,7 @@ def user_list_data(request, user_factory, tokens):
         "unauthorized_user": unauthorized_user,
         "inactive_user": inactive_user,
         "unverified_user": unverified_user,
+        "valid_filter_roles": valid_filter_roles,
     }
     return data[request.param]
 
@@ -139,11 +154,12 @@ def user_list_data(request, user_factory, tokens):
         "unauthorized_user",
         "inactive_user",
         "unverified_user",
+        "valid_filter_roles",
     ],
     indirect=True,
 )
 def test_user_list(user_list_data, api_client):
-    expected_status_code, access, user_id = user_list_data()
+    expected_status_code, access, user_id, role = user_list_data()
     client = api_client(token=access)
 
     resp = client.get("/api/admin/users/")
@@ -171,6 +187,12 @@ def test_user_list(user_list_data, api_client):
                 "is_staff",
             ]
         )
+        if role:
+            resp1 = client.get(f"/api/admin/users/?role_name={role.name}")
+            resp1_json = resp1.json()
+            for u in resp1_json["results"]:
+                user = User.objects.get(id=u["id"])
+                assert role in user.roles.all()
 
 
 @pytest.fixture

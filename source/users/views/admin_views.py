@@ -1,9 +1,11 @@
 """ Views for admin users. """
 
+from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics
 
 from shares.schemas import COMMON_RESPONSES
+from users.filters import UserFilter
 from users.models import User
 from users.permissions import check_perm, GeneratePermissions
 from users.serializers.admin_serializers import (
@@ -42,6 +44,8 @@ class AUserListCreateView(GeneratePermissions, generics.ListCreateAPIView):
     """This view will return the list of users for the admin user"""
 
     queryset = User.objects.filter(is_superuser=False)
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = UserFilter
 
     def get_serializer_class(self):
         """Get the serializer class"""

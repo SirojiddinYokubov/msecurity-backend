@@ -69,6 +69,7 @@ def test_user_me(user_me_data, api_client):
                 "permissions",
                 "roles",
                 "role",
+                "avatar",
             ]
         )
         user = User.objects.get(id=resp_json["id"])

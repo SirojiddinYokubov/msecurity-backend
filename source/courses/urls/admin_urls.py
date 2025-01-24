@@ -43,7 +43,7 @@ urlpatterns = [
         name="course_list_admin",
     ),
     path(
-        "courses/<int:pk>/",
+        "<int:pk>/",
         admin_views.ACourseDetailView.as_view(),
         name="course_detail_admin",
     ),

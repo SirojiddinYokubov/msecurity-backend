@@ -199,7 +199,7 @@ def test_course_get(course_get_data, api_client):
     """Test course get"""
     expected_status_code, access, course_pk = course_get_data()
     client = api_client(token=access)
-    resp = client.get(f"/api/admin/courses/courses/{course_pk}/", format="json")
+    resp = client.get(f"/api/admin/courses/{course_pk}/", format="json")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 200:
@@ -272,9 +272,7 @@ def test_course_update(course_patch_data, api_client):
     """Test course update"""
     expected_status_code, access, data, course_pk = course_patch_data()
     client = api_client(token=access)
-    resp = client.patch(
-        f"/api/admin/courses/courses/{course_pk}/", data=data, format="json"
-    )
+    resp = client.patch(f"/api/admin/courses/{course_pk}/", data=data, format="json")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 200:
@@ -348,10 +346,10 @@ def course_delete_data(request, user_factory, course_factory, tokens):
     indirect=True,
 )
 def test_course_delete(course_delete_data, api_client):
-    """Test course delete"""
+    """Test course delete."""
     expected_status_code, access, course_pk = course_delete_data()
     client = api_client(token=access)
-    resp = client.delete(f"/api/admin/courses/courses/{course_pk}/", format="json")
+    resp = client.delete(f"/api/admin/courses/{course_pk}/", format="json")
     assert resp.status_code == expected_status_code
 
     if expected_status_code == 204:

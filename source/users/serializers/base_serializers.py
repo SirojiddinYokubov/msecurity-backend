@@ -28,6 +28,7 @@ class UsersMeSerializer(serializers.ModelSerializer):
             "permissions",
             "roles",
             "role",
+            "avatar",
         ]
 
     @extend_schema_field(build_array_type(build_basic_type(OpenApiTypes.STR)))
