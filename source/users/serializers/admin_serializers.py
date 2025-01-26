@@ -64,6 +64,7 @@ class AUserRetrieveUpdateDeleteSerializer(serializers.ModelSerializer):
         write_only=True,
         source="role",
         required=False,
+        allow_null=True,
     )
 
     class Meta:

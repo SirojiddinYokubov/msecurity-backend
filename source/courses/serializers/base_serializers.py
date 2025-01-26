@@ -288,7 +288,7 @@ class EnrolledCourseSerializer(serializers.ModelSerializer):
     installment_id = serializers.PrimaryKeyRelatedField(
         queryset=Installment.objects.all(),
         write_only=True,
-        required=False,
+        required=True,
         source="installment",
     )
 

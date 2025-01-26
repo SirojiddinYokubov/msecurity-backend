@@ -98,6 +98,7 @@ class SPaymentCompleteSerializer(serializers.Serializer):
         write_only=True,
         required=False,
         source="card_token",
+        allow_null=True,
     )
     detail = serializers.CharField(read_only=True)
     pay_url = serializers.CharField(read_only=True, required=False)

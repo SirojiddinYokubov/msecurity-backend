@@ -262,6 +262,7 @@ class ACourseDetailSerializer(CourseSerializer):
         write_only=True,
         source="discount",
         required=False,
+        allow_null=True,
     )
     promocode_ids = serializers.PrimaryKeyRelatedField(
         queryset=Promocode.objects.all(),

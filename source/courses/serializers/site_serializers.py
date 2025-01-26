@@ -332,12 +332,13 @@ class SEnrolledCourseListCreateSerializer(serializers.ModelSerializer):
         write_only=True,
         required=False,
         source="plan",
+        allow_null=True,
     )
     plan = PlanShortSerializer(read_only=True)
     installment_id = serializers.PrimaryKeyRelatedField(
         queryset=Installment.objects.filter(is_archive=False, is_active=True),
         write_only=True,
-        required=False,
+        required=True,
         source="installment",
     )
     installment = InstallmentShortSerializer(read_only=True)

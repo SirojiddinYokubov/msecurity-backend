@@ -107,7 +107,7 @@ def create_enrolled_course_data(
         return 400, access, req_json
 
     def empty_installment_id():
-        req_json["installment_id"] = None
+        req_json["installment_id"] = ""
         return 400, access, req_json
 
     def invalid_type_installment_id():
