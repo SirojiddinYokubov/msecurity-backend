@@ -239,37 +239,26 @@ def test_update_password(api_client, user_update_password_data):
 
 
 @pytest.fixture
-def user_reset_password_data(request, user_factory, tokens):
+def user_reset_password_data(request, user_factory):
     """A fixture to return user reset password data with different scenarios."""
     user = user_factory.create(email="test@yandex.com")
-    access, _ = tokens(user)
     credentials = {"email": "test@yandex.com"}
 
     def valid_data():
-        return 200, access, credentials, user
+        return 200, credentials, user
 
     def invalid_email_format():
         credentials["email"] = "wrong_email_format"
-        return 400, access, credentials, user
+        return 400, credentials, user
 
     def non_existing_email():
         credentials["email"] = "nsuehesug@gmail.com"
-        return 400, access, credentials, user
-
-    def inactive_user():
-        user.is_active = False
-        user.save()
-        return 401, access, credentials, user
-
-    def unauthorized_user():
-        return 401, "fake_token", credentials, None
+        return 400, credentials, user
 
     data = {
         "valid_data": valid_data,
         "invalid_email_format": invalid_email_format,
         "non_existing_email": non_existing_email,
-        "inactive_user": inactive_user,
-        "unauthorized_user": unauthorized_user,
     }
 
     return data[request.param]
@@ -282,15 +271,13 @@ def user_reset_password_data(request, user_factory, tokens):
         "valid_data",
         "invalid_email_format",
         "non_existing_email",
-        "inactive_user",
-        "unauthorized_user",
     ],
     indirect=True,
 )
 def test_reset_password(api_client, user_reset_password_data, mocker):
-    """Test reset password API with different scenarios."""
-    expected_status_code, access, data, user = user_reset_password_data()
-    client = api_client(token=access)
+    """Test reset password API with different scenarios"""
+    expected_status_code, data, user = user_reset_password_data()
+    client = api_client()
     mock_send_email = mocker.patch("custom_auth.views.site_views.send_email_password")
     mock_generate_password = mocker.patch(
         "custom_auth.views.site_views.generate_random_password",
@@ -313,8 +300,6 @@ def test_reset_password(api_client, user_reset_password_data, mocker):
 
     elif response.status_code == 400:
         assert "email" in response.data
-    elif response.status_code == 401:
-        assert "detail" in response.data
 
 
 @pytest.fixture

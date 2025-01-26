@@ -30,4 +30,14 @@ urlpatterns = [
         "permissions/", admin_views.APermissionsView.as_view(), name="admin_permissions"
     ),
     path("token/refresh/", TokenRefreshView.as_view(), name="admin_token_refresh"),
+    path(
+        "password/users/reset/",
+        view=admin_views.AResetPasswordView.as_view(),
+        name="admin_reset_password",
+    ),
+    path(
+        "password/users/update/",
+        view=admin_views.AUpdatePasswordView.as_view(),
+        name="admin_update_password",
+    ),
 ]

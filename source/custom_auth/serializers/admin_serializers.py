@@ -102,3 +102,46 @@ class APolicyCRUDSerializer(serializers.ModelSerializer):
             )
 
         return value
+
+
+class AUpdatePasswordSerializer(serializers.Serializer):
+    """This serializer is used to update the user's password"""
+
+    current_password = serializers.CharField()
+    new_password = serializers.CharField()
+
+    def validate_current_password(self, value):
+        """Check if the current password is correct"""
+        user = self.context["request"].user
+
+        # Check user password
+        if not user.check_password(value):
+            # If there's no temp password or it's invalid, raise the error
+            raise serializers.ValidationError("The current password is incorrect")
+        return value
+
+    def validate_new_password(self, value):
+        """Check if the new password is different from the current password"""
+
+        if value == self.initial_data["current_password"]:
+            raise serializers.ValidationError(
+                "The new password must be different from the current password"
+            )
+        if len(value) < 12:
+            raise serializers.ValidationError(
+                "The new password must be at least 12 characters long"
+            )
+        return value
+
+    def update(self, instance, validated_data):
+        """Update the user's password"""
+
+        instance.set_password(validated_data["new_password"])
+        instance.save()
+        return instance
+
+
+class AResetPasswordSerializer(serializers.Serializer):
+    """This serializer is used to reset the user's password"""
+
+    email = serializers.EmailField()
