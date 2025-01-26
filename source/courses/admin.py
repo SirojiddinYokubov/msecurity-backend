@@ -18,6 +18,7 @@ from courses.models import (
     CourseWhatLearnBlock,
     Review,
     EnrolledCourse,
+    Category,
 )
 
 
@@ -178,3 +179,14 @@ class ReviewAdmin(admin.ModelAdmin):
     list_display = ["id", "course", "user", "rating", "is_verified", "created_at"]
     list_filter = ["course", "rating", "created_at", "is_verified"]
     search_fields = ["course", "rating", "created_at"]
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    """Admin class for the Category."""
+
+    list_display = ["id", "name", "created_at"]
+    list_filter = ["created_at"]
+    search_fields = ["name"]
+    ordering = ["name"]
+    model = Category

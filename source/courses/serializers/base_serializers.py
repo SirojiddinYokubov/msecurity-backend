@@ -232,6 +232,7 @@ class CourseSerializer(CourseShortSerializer):
             "long_description",
             "photo",
             "duration",
+            "mentors",
         ]
 
 

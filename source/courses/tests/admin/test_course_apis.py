@@ -1,6 +1,8 @@
 import pytest
 
 from courses.models import Category
+from custom_auth.models import Role
+from shares.enums import UserRoleEnum
 from shares.utils import add_permissions
 
 
@@ -60,14 +62,16 @@ def test_course_list(course_list_data, api_client):
             ]
         )
         assert len(resp_json["results"]) == 2
+        expected_keys = {"id", "name", "slug", "photo", "mentors"}
+        missing_keys = expected_keys - resp_json["results"][0].keys()
+        unexpected_keys = resp_json["results"][0].keys() - expected_keys
 
-        assert sorted(resp_json["results"][0].keys()) == sorted(
-            ["id", "name", "slug", "photo", "mentors"]
-        )
+        assert missing_keys == set(), f"Missing keys: {missing_keys}"
+        assert unexpected_keys == set(), f"Unexpected keys: {unexpected_keys}"
 
 
 @pytest.fixture
-def course_add_data(request, user_factory, tokens):
+def course_add_data(request, user_factory, tokens, fake_photo):
     """Fixture for course add data"""
     auth_user = user_factory.create()
 
@@ -79,7 +83,7 @@ def course_add_data(request, user_factory, tokens):
         "name": "Test Course",
         "description": "Short description",
         "long_description": "Long description",
-        "category_ids": [category.pk],
+        "category_ids[0]": category.pk,
         "price": 3_000_000,
     }
 
@@ -97,11 +101,27 @@ def course_add_data(request, user_factory, tokens):
         req_json["name"] = ""
         return 400, access, req_json
 
+    def valid_multiple_mentors():
+        mentor1 = user_factory.create()
+        mentor2 = user_factory.create()
+        role = Role.objects.get_or_create(name=UserRoleEnum.MENTOR.value)[0]
+        for user in [mentor1, mentor2]:
+            user.roles.add(role)
+        req_json["mentor_ids[0]"] = mentor1.pk
+        req_json["mentor_ids[1]"] = mentor2.pk
+        return 201, access, req_json
+
+    def valid_upload_photo():
+        req_json["photo"] = fake_photo
+        return 201, access, req_json
+
     data = {
         "valid_data": valid_data,
         "invalid_token": invalid_token,
         "permission_denied": permission_denied,
         "empty_name": empty_name,
+        "valid_multiple_mentors": valid_multiple_mentors,
+        "valid_upload_photo": valid_upload_photo,
     }
 
     return data[request.param]
@@ -115,14 +135,17 @@ def course_add_data(request, user_factory, tokens):
         "invalid_token",
         "permission_denied",
         "empty_name",
+        "valid_multiple_mentors",
+        "valid_upload_photo",
     ],
     indirect=True,
 )
-def test_course_add(course_add_data, api_client):
+def test_course_add(course_add_data, api_client, request):
     """Test course add"""
     expected_status_code, access, data = course_add_data()
     client = api_client(token=access)
     resp = client.post("/api/admin/courses/", data=data, format="multipart")
+    print(resp.json())
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 201:
@@ -144,11 +167,15 @@ def test_course_add(course_add_data, api_client):
                 "modules",
                 "duration",
                 "price",
+                "mentors",
             ]
         )
         assert resp_json["name"] == data["name"]
         assert resp_json["description"] == data["description"]
         assert resp_json["long_description"] == data["long_description"]
+
+        if request.node.callspec.id == "valid_multiple_mentors":
+            assert len(resp_json["mentors"]) == 2
 
 
 @pytest.fixture
@@ -221,6 +248,7 @@ def test_course_get(course_get_data, api_client):
                 "modules",
                 "duration",
                 "price",
+                "mentors",
             ]
         )
         assert resp_json["id"] == course_pk
@@ -240,7 +268,7 @@ def course_patch_data(request, user_factory, course_factory, tokens):
         "name": "Updated Course",
         "description": "Updated short description",
         "long_description": "Updated long description",
-        "category_ids": [category.pk],
+        "category_ids[0]": category.pk,
     }
 
     def valid_data():
@@ -272,7 +300,9 @@ def test_course_update(course_patch_data, api_client):
     """Test course update"""
     expected_status_code, access, data, course_pk = course_patch_data()
     client = api_client(token=access)
-    resp = client.patch(f"/api/admin/courses/{course_pk}/", data=data, format="json")
+    resp = client.patch(
+        f"/api/admin/courses/{course_pk}/", data=data, format="multipart"
+    )
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 200:
@@ -294,6 +324,7 @@ def test_course_update(course_patch_data, api_client):
                 "modules",
                 "duration",
                 "price",
+                "mentors",
             ]
         )
         assert resp_json["name"] == data["name"]

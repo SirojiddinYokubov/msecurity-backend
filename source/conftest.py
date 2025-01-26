@@ -1,6 +1,10 @@
 """ Pytest configuration file """
 
+from io import BytesIO
+
 import pytest
+from PIL import Image
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from faker import Faker
 from pytest_factoryboy import register
@@ -75,3 +79,17 @@ def tokens():
         return access, refresh
 
     return _tokens
+
+
+@pytest.fixture
+def fake_photo():
+    """This fixture will return a fake photo"""
+    image = Image.new("RGB", (10, 10), color="red")  # Create a 10x10 red image
+    image_file = BytesIO()
+    image.save(image_file, format="JPEG")  # Save the image as a JPEG in memory
+    image_file.seek(0)
+    return SimpleUploadedFile(
+        name="fake_photo.jpg",
+        content=image_file.read(),
+        content_type="image/jpeg",
+    )

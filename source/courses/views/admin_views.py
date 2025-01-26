@@ -242,14 +242,13 @@ class ACourseListCreateView(GeneratePermissions, generics.ListCreateAPIView):
     """Admin view for listing courses."""
 
     queryset = Course.objects.all()
-    serializer_class = ACourseListSerializer
-    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    parser_classes = [DrfNestedParser]
 
     def get_serializer_class(self):
         """Return the serializer class for the request."""
-        if self.request.method == "GET":
-            return self.serializer_class
-        return ACourseDetailSerializer
+        if self.request.method == "POST":
+            return ACourseDetailSerializer
+        return ACourseListSerializer
 
 
 @extend_schema_view(
@@ -271,7 +270,7 @@ class ACourseDetailView(GeneratePermissions, generics.RetrieveUpdateDestroyAPIVi
 
     queryset = Course.objects.all()
     serializer_class = ACourseDetailSerializer
-    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    parser_classes = [DrfNestedParser]
     http_method_names = ["get", "patch", "delete"]
 
 
