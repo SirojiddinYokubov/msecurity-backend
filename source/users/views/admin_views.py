@@ -2,7 +2,9 @@
 
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema, extend_schema_view
+from nested_multipart_parser.drf import DrfNestedParser
 from rest_framework import generics
+from rest_framework.parsers import JSONParser
 
 from shares.schemas import COMMON_RESPONSES
 from users.filters import UserFilter
@@ -84,3 +86,4 @@ class AUserRetrieveUpdateDestroyView(
     queryset = User.objects.filter(is_superuser=False)
     serializer_class = AUserRetrieveUpdateDeleteSerializer
     http_method_names = ["get", "patch", "delete"]
+    parser_classes = [JSONParser, DrfNestedParser]

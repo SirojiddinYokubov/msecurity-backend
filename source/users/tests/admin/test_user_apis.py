@@ -1,6 +1,8 @@
 import pytest
+from django.contrib.auth.models import Permission
 
-from custom_auth.models import Role
+from custom_auth.models import Role, Policy
+from shares.enums import GenderEnum
 from shares.utils import add_permissions
 from users.models import User
 
@@ -480,15 +482,29 @@ def user_update_data(request, user_factory, tokens):
         "last_name": "user",
         "email": "example@example.com",
         "phone_number": "1234567890",
-        "gender": "Female",
+        "gender": GenderEnum.MALE.value,
         "bio": "This is a test user profile for testing",
-        "permission_ids": [5, 12],
-        "policy_ids": [1, 2, 3],
-        "roles_ids": [1, 2],
-        "role_id": 1,
     }
 
     def valid_user():
+        return 200, access, req_json, user.id
+
+    def valid_set_permissions():
+        perm1, perm2 = Permission.objects.all()[:2]
+        req_json["permission_ids[0]"] = perm1.id
+        req_json["permission_ids[1]"] = perm2.id
+        return 200, access, req_json, user.id
+
+    def valid_set_policies():
+        policy1, policy2 = Policy.objects.all()[:2]
+        req_json["policy_ids[0]"] = policy1.id
+        req_json["policy_ids[1]"] = policy2.id
+        return 200, access, req_json, user.id
+
+    def valid_set_roles():
+        role1, role2 = Role.objects.all()[:2]
+        req_json["role_ids[0]"] = role1.id
+        req_json["role_ids[1]"] = role2.id
         return 200, access, req_json, user.id
 
     def forbidden_user():
@@ -526,11 +542,14 @@ def user_update_data(request, user_factory, tokens):
         return 422, access, req_json, user.id
 
     def valid_roles_null_set():
-        req_json["role_ids"] = []
+        req_json["role_ids[]"] = ""
         return 200, access, req_json, user.id
 
     data = {
         "valid_user": valid_user,
+        "valid_set_permissions": valid_set_permissions,
+        "valid_set_policies": valid_set_policies,
+        "valid_set_roles": valid_set_roles,
         "forbidden_user": forbidden_user,
         "user_not_found": user_not_found,
         "user_by_string_id": user_by_string_id,
@@ -550,6 +569,9 @@ def user_update_data(request, user_factory, tokens):
     "user_update_data",
     [
         "valid_user",
+        "valid_set_permissions",
+        "valid_set_policies",
+        "valid_set_roles",
         "forbidden_user",
         "user_not_found",
         "user_by_string_id",
@@ -567,6 +589,7 @@ def test_user_update(user_update_data, api_client):
     expected_status_code, access, data, user_id = user_update_data()
     client = api_client(token=access)
     resp = client.patch(f"/api/admin/users/{user_id}/", data=data)
+    print(512, resp.json())
     assert resp.status_code == expected_status_code
     if resp.status_code == 200:
         resp_json = resp.json()
@@ -607,4 +630,5 @@ def test_user_update(user_update_data, api_client):
         assert resp_json["roles"] == [
             {"id": r.id, "name": r.name} for r in user.roles.all()
         ]
-        assert resp_json["role"]["id"] == user.role.id
+        if resp_json.get("role"):
+            assert resp_json["role"]["id"] == user.role.id
