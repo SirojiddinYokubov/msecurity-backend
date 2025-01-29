@@ -5,7 +5,7 @@ courses based on whether they belong to the current logged-in user.
 
 from django_filters import rest_framework as filters
 
-from courses.models import Course, Topic, Module
+from courses.models import Course, Topic, Module, EnrolledCourse
 from shares.enums import PaymentStatusEnum
 from shares.exceptions import CustomAPIException
 
@@ -103,3 +103,29 @@ class ModuleFilter(filters.FilterSet):
     class Meta:
         model = Module
         fields = ["course_id", "topic_id", "module_id"]
+
+
+class ACourseFilter(filters.FilterSet):
+    """
+    FilterSet for filtering courses by user who enrolled.
+    """
+
+    user_id = filters.NumberFilter(
+        method="filter_by_user",
+        label="Filter by user ID",
+    )
+
+    class Meta:
+        """Metaclass for CourseFilter."""
+
+        model = Course
+        fields = ["user_id"]
+
+    def filter_by_user(self, queryset, name, value):
+        """
+        Filter courses by user ID from the EnrolledCourse model.
+        """
+        enrolled_courses = EnrolledCourse.objects.filter(user_id=value).values_list(
+            "course_id", flat=True
+        )
+        return queryset.filter(id__in=enrolled_courses)

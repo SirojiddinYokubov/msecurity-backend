@@ -8,7 +8,8 @@ from drf_spectacular.utils import extend_schema_view, extend_schema
 from nested_multipart_parser.drf import DrfNestedParser
 from rest_framework import generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
-
+from django_filters import rest_framework as filters
+from courses.filters import ACourseFilter
 from courses.models import (
     Module,
     Topic,
@@ -242,6 +243,8 @@ class ACourseListCreateView(GeneratePermissions, generics.ListCreateAPIView):
     """Admin view for listing courses."""
 
     queryset = Course.objects.all()
+    filter_backends = [filters.DjangoFilterBackend]
+    filterset_class = ACourseFilter
     parser_classes = [DrfNestedParser]
 
     def get_serializer_class(self):

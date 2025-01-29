@@ -7,28 +7,47 @@ from shares.utils import add_permissions
 
 
 @pytest.fixture
-def course_list_data(request, user_factory, course_factory, tokens):
+def course_list_data(
+    request,
+    user_factory,
+    course_factory,
+    enrolled_course_factory,
+    installment_factory,
+    tokens,
+):
     """Fixture for course list data"""
     auth_user = user_factory.create()
 
     add_permissions(auth_user, ["courses.list_course"])
     access, _ = tokens(auth_user)
-    course_factory.create_batch(2)
+    courses = course_factory.create_batch(2)
 
     def valid_data():
-        return 200, access
+        return 200, access, None
 
     def invalid_token():
-        return 401, "fake_token"
+        return 401, "fake_token", None
 
     def permission_denied():
         auth_user.permissions.clear()
-        return 403, access
+        return 403, access, None
+
+    def filter_by_user():
+        installment1 = installment_factory.create(parts=4)
+        installment2 = installment_factory.create(parts=3)
+        enrolled_course_factory.create(
+            course=courses[0], user=auth_user, installment=installment1
+        )
+        enrolled_course_factory.create(
+            course=courses[1], user=auth_user, installment=installment2
+        )
+        return 200, access, auth_user.id
 
     data = {
         "valid_data": valid_data,
         "invalid_token": invalid_token,
         "permission_denied": permission_denied,
+        "filter_by_user": filter_by_user,
     }
     return data[request.param]
 
@@ -40,12 +59,13 @@ def course_list_data(request, user_factory, course_factory, tokens):
         "valid_data",
         "invalid_token",
         "permission_denied",
+        "filter_by_user",
     ],
     indirect=True,
 )
 def test_course_list(course_list_data, api_client):
     """Test course list"""
-    expected_status_code, access = course_list_data()
+    expected_status_code, access, user_id = course_list_data()
     client = api_client(token=access)
     resp = client.get("/api/admin/courses/", format="json")
     assert resp.status_code == expected_status_code
@@ -68,6 +88,13 @@ def test_course_list(course_list_data, api_client):
 
         assert missing_keys == set(), f"Missing keys: {missing_keys}"
         assert unexpected_keys == set(), f"Unexpected keys: {unexpected_keys}"
+
+        if user_id is not None:
+            resp1 = client.get(f"/api/admin/courses/?user_id={user_id}", format="json")
+            assert resp1.status_code == 200
+            assert len(resp1.json()["results"]) == 2
+            resp2 = client.get(f"/api/admin/courses/?user_id=", format="json")
+            assert resp2.json() == resp.json()
 
 
 @pytest.fixture
