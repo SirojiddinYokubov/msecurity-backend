@@ -195,6 +195,8 @@ def test_course_add(course_add_data, api_client, request):
                 "duration",
                 "price",
                 "mentors",
+                "visibility",
+                "is_active",
             ]
         )
         assert resp_json["name"] == data["name"]
@@ -276,6 +278,8 @@ def test_course_get(course_get_data, api_client):
                 "duration",
                 "price",
                 "mentors",
+                "visibility",
+                "is_active",
             ]
         )
         assert resp_json["id"] == course_pk
@@ -352,6 +356,8 @@ def test_course_update(course_patch_data, api_client):
                 "duration",
                 "price",
                 "mentors",
+                "visibility",
+                "is_active",
             ]
         )
         assert resp_json["name"] == data["name"]

@@ -320,6 +320,8 @@ class ACourseDetailSerializer(CourseSerializer):
             # "module_ids",
             "review_ids",
             "price",
+            "visibility",
+            "is_active",
         ]
         extra_kwargs = {
             "slug": {"required": False},
