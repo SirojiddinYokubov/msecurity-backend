@@ -98,6 +98,16 @@ class InstallmentShortSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "parts"]
 
 
+class InstallmentSerializer(InstallmentShortSerializer):
+    """This class will serialize the installment data"""
+
+    class Meta(InstallmentShortSerializer.Meta):
+        """Metaclass to map serializer's fields with the model fields."""
+
+        model = InstallmentShortSerializer.Meta.model
+        fields = InstallmentShortSerializer.Meta.fields
+
+
 class CardTokenSerializer(serializers.ModelSerializer):
     """This class will serialize the card token data"""
 

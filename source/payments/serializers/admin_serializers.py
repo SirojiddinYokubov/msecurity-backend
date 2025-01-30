@@ -10,6 +10,8 @@ from payments.serializers.base_serializers import (
     DiscountSerializer,
     PromocodeShortSerializer,
     PromocodeSerializer,
+    InstallmentShortSerializer,
+    InstallmentSerializer,
 )
 
 
@@ -116,3 +118,31 @@ class APromocodeDetailSerializer(PromocodeSerializer):
             "created_at",
             "updated_at",
         )
+
+
+class AInstallmentListSerializer(InstallmentShortSerializer):
+    """Serializer for the admin installment model"""
+
+    class Meta(InstallmentShortSerializer.Meta):
+        """Metaclass for the admin installment serializer"""
+
+        model = InstallmentShortSerializer.Meta.model
+        fields = InstallmentShortSerializer.Meta.fields
+
+
+class AInstallmentDetailSerializer(InstallmentSerializer):
+    """Serializer for the admin installment model"""
+
+    class Meta(InstallmentSerializer.Meta):
+        """Metaclass for the admin installment serializer"""
+
+        model = InstallmentSerializer.Meta.model
+        fields = InstallmentSerializer.Meta.fields + [
+            "description",
+            "is_archive",
+            "created_by",
+            "created_at",
+            "updated_at",
+            "is_active",
+        ]
+        read_only_fields = ("created_by", "updated_at", "created_at")

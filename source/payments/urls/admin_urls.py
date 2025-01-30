@@ -33,4 +33,14 @@ urlpatterns = [
         view=admin_views.APromocodeRetrieveUpdateDestroyView.as_view(),
         name="admin_promocode_detail",
     ),
+    path(
+        "installments/",
+        view=admin_views.AInstallmentListCreateView.as_view(),
+        name="admin_installment_list",
+    ),
+    path(
+        "installments/<int:pk>/",
+        view=admin_views.AInstallmentRetrieveUpdateDestroyView.as_view(),
+        name="admin_installment_detail",
+    ),
 ]
