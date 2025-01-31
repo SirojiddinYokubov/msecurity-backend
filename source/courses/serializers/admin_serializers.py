@@ -199,7 +199,13 @@ class ACourseListSerializer(CourseShortSerializer):
 
     class Meta(CourseShortSerializer.Meta):
         model = Course
-        fields = CourseShortSerializer.Meta.fields + ["photo", "mentors"]
+        fields = CourseShortSerializer.Meta.fields + [
+            "photo",
+            "mentors",
+            "price",
+            "visibility",
+            "is_active",
+        ]
 
 
 class ACategorySerializer(CourseBaseSerializer):

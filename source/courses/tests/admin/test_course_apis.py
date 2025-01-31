@@ -82,7 +82,16 @@ def test_course_list(course_list_data, api_client):
             ]
         )
         assert len(resp_json["results"]) == 2
-        expected_keys = {"id", "name", "slug", "photo", "mentors"}
+        expected_keys = {
+            "id",
+            "name",
+            "slug",
+            "photo",
+            "mentors",
+            "price",
+            "visibility",
+            "is_active",
+        }
         missing_keys = expected_keys - resp_json["results"][0].keys()
         unexpected_keys = resp_json["results"][0].keys() - expected_keys
 
