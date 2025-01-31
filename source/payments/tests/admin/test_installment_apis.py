@@ -92,7 +92,7 @@ def test_installment_create(installment_create_data, api_client):
 
 @pytest.fixture
 def installment_list_data(request, user_factory, installment_factory, tokens):
-    """Fixture for discount list data"""
+    """Fixture for installment list data"""
     auth_user = user_factory.create()
     add_permissions(auth_user, ["payments.list_installment"])
     access, _ = tokens(auth_user)
@@ -152,7 +152,7 @@ def test_installment_list(installment_list_data, api_client):
 
 @pytest.fixture
 def installment_get_data(request, user_factory, installment_factory, tokens):
-    """Fixture for discount get data"""
+    """Fixture for installment get data"""
     auth_user = user_factory.create()
 
     add_permissions(auth_user, ["payments.view_installment"])
@@ -195,7 +195,7 @@ def installment_get_data(request, user_factory, installment_factory, tokens):
     indirect=True,
 )
 def test_installment_get(installment_get_data, api_client):
-    """Test discount get"""
+    """Test installment get"""
     expected_status_code, access, installment_pk = installment_get_data()
     client = api_client(token=access)
     resp = client.get(

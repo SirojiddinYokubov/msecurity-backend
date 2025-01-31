@@ -13,7 +13,7 @@ from rest_framework.response import Response
 
 from courses.models import EnrolledCourse
 from payments.filters import PromocodeFilter
-from payments.models import Promocode, Payment, CardToken
+from payments.models import Promocode, Payment, CardToken, Installment, Plan
 from payments.providers.anorbank.enums import AnorbankPaymentStatusEnum
 from payments.serializers.base_serializers import PromocodeShortSerializer
 from payments.serializers.site_serializers import (
@@ -21,6 +21,8 @@ from payments.serializers.site_serializers import (
     SAnorbankCallbackSerializer,
     SAnorbankCallbackCardTokenSerializer,
     SCardTokenSerializer,
+    SPlanListSerializer,
+    SInstallmentListSerializer,
 )
 from payments.services import PaymentService
 from shares.enums import ErrorCodeEnum, PaymentStatusEnum
@@ -289,3 +291,19 @@ class SCardTokenListView(GeneratePermissions, generics.ListAPIView):
                 payments__enrolled_course__user=self.request.user
             )
         return CardToken.objects.none()
+
+
+class SInstallmentListView(GeneratePermissions, generics.ListAPIView):
+    serializer_class = SInstallmentListSerializer
+
+    def get_queryset(self):
+        installments = Installment.objects.filter(is_active=True, is_archive=False)
+        return installments
+
+
+class SPlanListView(GeneratePermissions, generics.ListAPIView):
+    serializer_class = SPlanListSerializer
+
+    def get_queryset(self):
+        plans = Plan.objects.filter(is_active=True, is_archive=False)
+        return plans

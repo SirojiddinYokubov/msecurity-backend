@@ -30,4 +30,10 @@ urlpatterns = [
         site_views.SCardTokenListView.as_view(),
         name="site_card_token_list",
     ),
+    path("plans/", site_views.SPlanListView.as_view(), name="site_plan_list"),
+    path(
+        "installments/",
+        site_views.SInstallmentListView.as_view(),
+        name="site_installment_list",
+    ),
 ]

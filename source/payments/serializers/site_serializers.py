@@ -9,7 +9,11 @@ from rest_framework import serializers
 from payments.models import CardToken, Payment
 from payments.providers.anorbank.api_methods import AnorbankAPI
 from payments.providers.anorbank.enums import AnorbankPaymentStatusEnum
-from payments.serializers.base_serializers import CardTokenSerializer
+from payments.serializers.base_serializers import (
+    CardTokenSerializer,
+    PlanShortSerializer,
+    InstallmentShortSerializer,
+)
 from shares.enums import ErrorCodeEnum, PaymentProviderEnum
 from shares.exceptions import CustomAPIException
 
@@ -188,3 +192,23 @@ class SCardTokenSerializer(CardTokenSerializer):
 
         model = CardTokenSerializer.Meta.model
         fields = CardTokenSerializer.Meta.fields
+
+
+class SPlanListSerializer(PlanShortSerializer):
+    """Serializer for plan list"""
+
+    class Meta(PlanShortSerializer.Meta):
+        """Metaclass for the APlanListSerializer"""
+
+        model = PlanShortSerializer.Meta.model
+        fields = PlanShortSerializer.Meta.fields
+
+
+class SInstallmentListSerializer(InstallmentShortSerializer):
+    """Serializer for installment list"""
+
+    class Meta(InstallmentShortSerializer.Meta):
+        """Metaclass for the InstallmentListSerializer"""
+
+        model = InstallmentShortSerializer.Meta.model
+        fields = InstallmentShortSerializer.Meta.fields
