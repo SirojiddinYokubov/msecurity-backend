@@ -406,5 +406,5 @@ def test_module_list(module_list_data, api_client):
         )
         assert len(resp_json["results"]) == 3
         assert sorted(resp_json["results"][0].keys()) == sorted(
-            ["id", "name", "sort", "slug"]
+            ["id", "name", "sort", "slug", "is_active"]
         )

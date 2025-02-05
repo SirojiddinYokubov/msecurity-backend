@@ -150,7 +150,7 @@ def test_discount_list(discount_list_data, api_client):
         assert len(resp_json["results"]) == 2
 
         assert sorted(resp_json["results"][0].keys()) == sorted(
-            ["id", "name", "percent"]
+            ["id", "name", "percent", "is_active"]
         )
 
 

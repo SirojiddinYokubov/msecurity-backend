@@ -88,6 +88,7 @@ def test_course_list(course_list_data, api_client):
             "slug",
             "photo",
             "mentors",
+            "student_count",
             "price",
             "visibility",
             "is_active",

@@ -150,7 +150,16 @@ def test_topic_list_data(topic_list_data, api_client):
         if results:
             for result in results:
                 assert sorted(result.keys()) == sorted(
-                    ["id", "name", "sort", "slug", "photo", "progress", "lessons_count"]
+                    [
+                        "id",
+                        "name",
+                        "sort",
+                        "slug",
+                        "photo",
+                        "progress",
+                        "lessons_count",
+                        "mentors",
+                    ]
                 )
                 assert isinstance(result["lessons_count"], int)
         assert results[0]["progress"] == progress

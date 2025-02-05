@@ -418,6 +418,7 @@ def test_category_list(category_list_data, api_client):
             "long_description",
             "photo",
             "slug",
+            "is_active",
         }
 
         missing_keys = expected_keys - resp_json["results"][0].keys()

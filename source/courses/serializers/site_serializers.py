@@ -128,7 +128,8 @@ class SLessonDetailSerializer(LessonSerializer):
 class STopicListSerializer(TopicShortSerializer):
     """Serializer for Site Topic"""
 
-    mentors = UserShortSerializer(many=True, read_only=True)
+    # mentors = UserShortSerializer(many=True, read_only=True)
+    mentors = serializers.SerializerMethodField(read_only=True)
     progress = serializers.SerializerMethodField(read_only=True)
 
     class Meta(TopicShortSerializer.Meta):
@@ -149,6 +150,11 @@ class STopicListSerializer(TopicShortSerializer):
         if hasattr(request, "user") and request.user.is_authenticated:
             return instance.get_progress(request.user)
         return 0
+
+    @extend_schema_field(UserShortSerializer(many=True, read_only=True))
+    def get_mentors(self, instance):
+        mentors = instance.course.mentors.all()
+        return UserShortSerializer(mentors, many=True, read_only=True).data
 
 
 class STopicDetailSerializer(TopicSerializer):
@@ -258,6 +264,8 @@ class SCourseDetailSerializer(SCourseListSerializer):
         fields = SCourseListSerializer.Meta.fields + [
             "advantages",
             "goals",
+            "description",
+            "long_description",
             "about_profession",
             "what_learn",
             "lessons_count",

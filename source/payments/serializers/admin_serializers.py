@@ -59,7 +59,7 @@ class ADiscountListSerializer(DiscountShortSerializer):
         """Metaclass for the admin discount serializer"""
 
         model = DiscountShortSerializer.Meta.model
-        fields = DiscountShortSerializer.Meta.fields
+        fields = DiscountShortSerializer.Meta.fields + ["is_active"]
 
 
 class ADiscountDetailSerializer(DiscountSerializer):
@@ -94,7 +94,7 @@ class APromocodeListSerializer(PromocodeShortSerializer):
         """Metaclass for the admin promocode serializer"""
 
         model = PromocodeShortSerializer.Meta.model
-        fields = PromocodeShortSerializer.Meta.fields
+        fields = PromocodeShortSerializer.Meta.fields + ["is_active"]
 
 
 class APromocodeDetailSerializer(PromocodeSerializer):

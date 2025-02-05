@@ -156,7 +156,7 @@ def test_promocode_list(promocode_list_data, api_client):
         assert len(resp_json["results"]) == 2
 
         assert sorted(resp_json["results"][0].keys()) == sorted(
-            ["id", "code", "percent"]
+            ["id", "code", "percent", "is_active"]
         )
 
 

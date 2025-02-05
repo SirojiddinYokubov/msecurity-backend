@@ -3,7 +3,8 @@ Serializers for admin-related module operations.
 """
 
 from rest_framework import serializers
-
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from courses.models import (
     Course,
     Category,
@@ -44,7 +45,7 @@ class AModuleListSerializer(ModuleShortSerializer):
         """Metaclass for the admin module list serializer"""
 
         model = ModuleShortSerializer.Meta.model
-        fields = ModuleShortSerializer.Meta.fields
+        fields = ModuleShortSerializer.Meta.fields + ["is_active"]
 
 
 class AModuleDetailSerializer(ModuleSerializer):
@@ -74,7 +75,11 @@ class ALessonListSerializer(LessonShortSerializer):
         """Metaclass for the admin lesson list serializer"""
 
         model = LessonShortSerializer.Meta.model
-        fields = LessonShortSerializer.Meta.fields
+        fields = LessonShortSerializer.Meta.fields + [
+            "is_active",
+            "is_free",
+            "is_practical",
+        ]
 
 
 class ALessonDetailSerializer(LessonSerializer):
@@ -196,16 +201,23 @@ class ACourseListSerializer(CourseShortSerializer):
     """This class will serialize the course data for the admin user list view"""
 
     mentors = UserShortSerializer(many=True)
+    student_count = serializers.SerializerMethodField(read_only=True)
 
     class Meta(CourseShortSerializer.Meta):
         model = Course
         fields = CourseShortSerializer.Meta.fields + [
             "photo",
             "mentors",
+            "student_count",
             "price",
             "visibility",
             "is_active",
         ]
+
+    @extend_schema_field(OpenApiTypes.INT)
+    def get_student_count(self, obj):
+        student_count = obj.enrolled_courses.count()
+        return student_count
 
 
 class ACategorySerializer(CourseBaseSerializer):
@@ -354,7 +366,7 @@ class ACategoryListSerializer(CourseBaseSerializer):
         """Metaclass for the admin category list serializer"""
 
         model = Category
-        fields = CourseBaseSerializer.Meta.fields
+        fields = CourseBaseSerializer.Meta.fields + ["is_active"]
 
 
 class ACategoryDetailSerializer(CourseBaseSerializer):
