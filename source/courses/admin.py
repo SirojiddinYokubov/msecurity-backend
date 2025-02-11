@@ -9,6 +9,7 @@ from courses.models import (
     VideoBlock,
     FileBlock,
     TextBlock,
+    ButtonBlock,
     Topic,
     CourseGroup,
     CompletedLesson,
@@ -71,6 +72,12 @@ class TextBlockInline(admin.TabularInline):
     model = TextBlock
 
 
+class ButtonBlockInline(admin.TabularInline):
+    """Admin inline class for button blocks."""
+
+    model = ButtonBlock
+
+
 admin.site.register(Course, CourseAdmin)
 
 
@@ -79,7 +86,7 @@ class LessonAdmin(admin.ModelAdmin):
 
     list_display = ("id", "name", "module", "level", "created_at")
     list_filter = ("module", "level", "created_at")
-    inlines = [VideoBlockInline, FileBlockInline, TextBlockInline]
+    inlines = [VideoBlockInline, FileBlockInline, TextBlockInline, ButtonBlockInline]
 
     def save_model(self, request, obj, form, change):
         """Save the lesson and associate related blocks."""
@@ -100,7 +107,7 @@ admin.site.register(Lesson, LessonAdmin)
 class TextBlockAdmin(admin.ModelAdmin):
     """Admin class for the TextBlock."""
 
-    list_display = ("id", "lesson", "content", "btn_text")
+    list_display = ("id", "lesson", "content")
 
 
 admin.site.register(TextBlock, TextBlockAdmin)

@@ -458,13 +458,29 @@ class VideoBlock(BaseLessonBlock):
         return vdocipher_otp(self.video_id, user)
 
 
+class ButtonBlock(BaseLessonBlock):
+    """Represents a button block within a lesson."""
+
+    class_name = models.CharField(max_length=255, blank=True, null=True)
+    value = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        """Metaclass for the ButtonBlock model."""
+
+        db_table = "button_blocks"
+        verbose_name = "Button Block"
+        verbose_name_plural = "Button Blocks"
+
+    def __str__(self):
+        return f"{self.lesson.name}: {self.id}"
+
+
 class TextBlock(BaseLessonBlock):
     """
     Represents a text block within a lesson.
     """
 
     content = models.TextField()
-    btn_text = models.CharField(max_length=255, blank=True, null=True)
 
     class Meta:
         """Metaclass for the TextBlock model."""

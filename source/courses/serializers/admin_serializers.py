@@ -11,6 +11,7 @@ from courses.models import (
     Topic,
     Review,
     Module,
+    VideoBlock,
 )
 from courses.serializers.base_serializers import (
     LessonShortSerializer,
@@ -28,6 +29,7 @@ from courses.serializers.base_serializers import (
     ReviewSerializer,
     EnrolledCourseSerializer,
 )
+from courses.serializers.site_serializers import VdoCipherOTPSerializer
 from payments.models import Plan, Discount, Promocode
 from payments.serializers.admin_serializers import (
     APlanDetailSerializer,
@@ -82,12 +84,34 @@ class ALessonListSerializer(LessonShortSerializer):
         ]
 
 
+class AVideoBlockSerializer(serializers.ModelSerializer):
+    """This class will serialize the video block data"""
+
+    vdocipher_otp = serializers.SerializerMethodField(read_only=True)
+
+    class Meta:
+        """Metaclass to map serializer's fields with the model fields."""
+
+        model = VideoBlock
+        fields = ["id", "video_id", "sort", "duration", "vdocipher_otp"]
+
+    @extend_schema_field(VdoCipherOTPSerializer)
+    def get_vdocipher_otp(self, obj):
+        """Method to get the vdocipher otp with proper structure."""
+        request = self.context.get("request")
+        if hasattr(request, "user") and request.user.is_authenticated:
+            otp, playback_info = obj.get_vdocipher_otp(request.user)
+            return {"otp": otp, "playbackInfo": playback_info}
+        return {"otp": None, "playbackInfo": None}
+
+
 class ALessonDetailSerializer(LessonSerializer):
     """Serializer for the admin lesson model"""
 
     module_id = serializers.PrimaryKeyRelatedField(
         queryset=Module.objects.all(), write_only=True, required=True, source="module"
     )
+    videoblocks = AVideoBlockSerializer(many=True, required=False)
 
     class Meta(LessonSerializer.Meta):
         """Metaclass for the admin lesson serializer"""

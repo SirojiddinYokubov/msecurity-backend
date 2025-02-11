@@ -1,7 +1,9 @@
 import pytest
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Permission, AnonymousUser
 from django.core.files.uploadedfile import SimpleUploadedFile
 
+from courses.models import VideoBlock
+from courses.serializers.admin_serializers import AVideoBlockSerializer
 from shares.enums import DifficultyLevelEnum
 
 
@@ -26,6 +28,10 @@ def lesson_add_data(request, user_factory, module_factory, tokens):
         "duration": 5,
         "block_time": 5,
         "textblocks[0].content": "aaa aaaa",
+        "buttonblocks[0].class_name": "class-1 class-2",
+        "buttonblocks[0].value": "test",
+        "buttonblocks[1].class_name": "class-3 class-4",
+        "buttonblocks[1].value": "test1",
         "videoblocks[0].video_id": "test_id1",
         "videoblocks[1].video_id": "test_id2",
         "fileblocks[0].file": SimpleUploadedFile(
@@ -112,6 +118,7 @@ def test_lesson_add(lesson_add_data, api_client):
             "videoblocks",
             "textblocks",
             "fileblocks",
+            "buttonblocks",
             "created_by",
             "created_at",
             "updated_at",
@@ -138,10 +145,18 @@ def test_lesson_add(lesson_add_data, api_client):
             "id",
             "content",
             "sort",
-            "btn_text",
         }
         assert len(resp_json["textblocks"]) == 1
         assert text_blocks_keys.issubset(resp_json["textblocks"][0].keys())
+
+        button_blocks_keys = {
+            "id",
+            "class_name",
+            "value",
+            "sort",
+        }
+        assert len(resp_json["buttonblocks"]) == 2
+        assert button_blocks_keys.issubset(resp_json["buttonblocks"][0].keys())
 
         file_blocks_keys = {
             "id",
@@ -172,6 +187,8 @@ def lesson_patch_data(request, user_factory, lesson_factory, tokens):
         "duration": 10000,
         "block_time": 100,
         "textblocks[0].content": "aaa aaaa",
+        "buttonblocks[0].class_name": "class-1 class-2",
+        "buttonblocks[0].value": "test",
         "videoblocks[0].video_id": "test_id1",
         "videoblocks[1].video_id": "test_id2",
         "fileblocks[0].file": SimpleUploadedFile(
@@ -249,6 +266,7 @@ def test_lesson_update(lesson_patch_data, api_client):
             "videoblocks",
             "textblocks",
             "fileblocks",
+            "buttonblocks",
         }
 
         assert expected_keys.issubset(
@@ -274,6 +292,15 @@ def test_lesson_update(lesson_patch_data, api_client):
         }
         assert len(resp_json["textblocks"]) == 1
         assert text_blocks_keys.issubset(resp_json["textblocks"][0].keys())
+
+        button_blocks_keys = {
+            "id",
+            "class_name",
+            "value",
+            "sort",
+        }
+        assert len(resp_json["buttonblocks"]) == 1
+        assert button_blocks_keys.issubset(resp_json["buttonblocks"][0].keys())
 
         file_blocks_keys = {
             "id",
@@ -404,3 +431,28 @@ def test_lesson_list(lesson_list_data, api_client):
                 "results",
             ]
         )
+
+
+@pytest.mark.django_db
+def test_get_vdocipher_otp(requests_mock, user_factory, lesson_factory, mocker):
+    """Test `get_vdocipher_otp` method authenticated user"""
+    lesson = lesson_factory.create()
+    user = AnonymousUser()
+    video_block = VideoBlock(video_id="test", lesson_id=lesson.id)
+    request = mocker.MagicMock(user=user)
+    serializer = AVideoBlockSerializer(video_block, context={"request": request})
+    result = serializer.get_vdocipher_otp(video_block)
+    assert result == {"otp": None, "playbackInfo": None}
+
+    user = user_factory.create()
+    request.user = user
+    serializer = AVideoBlockSerializer(video_block, context={"request": request})
+    requests_mock.post(
+        f"https://dev.vdocipher.com/api/videos/{video_block.video_id}/otp",
+        json={"otp": "13versASE323uUTyazKpa6tap", "playbackInfo": "UyMWMxMmIzNzA"},
+    )
+    result = serializer.get_vdocipher_otp(video_block)
+    assert result == {
+        "otp": "13versASE323uUTyazKpa6tap",
+        "playbackInfo": "UyMWMxMmIzNzA",
+    }

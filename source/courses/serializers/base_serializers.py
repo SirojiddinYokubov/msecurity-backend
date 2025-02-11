@@ -16,6 +16,7 @@ from courses.models import (
     Review,
     CourseGroup,
     EnrolledCourse,
+    ButtonBlock,
 )
 from payments.models import Plan, Installment
 from payments.serializers.base_serializers import PlanShortSerializer
@@ -82,6 +83,16 @@ class VideoBlockSerializer(serializers.ModelSerializer):
         fields = ["id", "video_id", "sort", "duration"]
 
 
+class ButtonBlockSerializer(serializers.ModelSerializer):
+    """This class will serialize the button block data"""
+
+    class Meta:
+        """Metaclass to map serializer's fields with the model fields."""
+
+        model = ButtonBlock
+        fields = ["id", "class_name", "value", "sort", "duration"]
+
+
 class TextBlockSerializer(serializers.ModelSerializer):
     """This class will serialize the video block data"""
 
@@ -89,7 +100,7 @@ class TextBlockSerializer(serializers.ModelSerializer):
         """Metaclass to map serializer's fields with the model fields.'"""
 
         model = TextBlock
-        fields = ["id", "content", "sort", "btn_text", "duration"]
+        fields = ["id", "content", "sort", "duration"]
 
 
 class FileBlockSerializer(serializers.ModelSerializer):
@@ -109,6 +120,7 @@ class LessonSerializer(WritableNestedModelSerializer, LessonShortSerializer):
 
     videoblocks = VideoBlockSerializer(many=True, required=False)
     textblocks = TextBlockSerializer(many=True, required=False)
+    buttonblocks = ButtonBlockSerializer(many=True, required=False)
     fileblocks = FileBlockSerializer(many=True, required=False)
 
     class Meta(LessonShortSerializer.Meta):
@@ -126,6 +138,7 @@ class LessonSerializer(WritableNestedModelSerializer, LessonShortSerializer):
             "videoblocks",
             "textblocks",
             "fileblocks",
+            "buttonblocks",
         ]
 
 

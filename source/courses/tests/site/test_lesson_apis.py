@@ -142,6 +142,7 @@ def test_lesson_get(lesson_get_data, api_client, mocker):
             "videoblocks",
             "textblocks",
             "fileblocks",
+            "buttonblocks",
             "prev_lesson",
             "next_lesson",
             "is_completed",
@@ -172,11 +173,21 @@ def test_lesson_get(lesson_get_data, api_client, mocker):
             "content",
             "sort",
             "duration",
-            "btn_text",
         }
         if "textblocks" in resp_json:
             for block in resp_json["textblocks"]:
                 assert text_blocks_keys.issubset(block.keys())
+
+        button_blocks_keys = {
+            "id",
+            "class_name",
+            "value",
+            "sort",
+            "duration",
+        }
+        if "buttonblocks" in resp_json:
+            for block in resp_json["buttonblocks"]:
+                assert button_blocks_keys.issubset(block.keys())
 
         file_blocks_keys = {
             "id",
