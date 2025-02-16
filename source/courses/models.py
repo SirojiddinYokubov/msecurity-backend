@@ -449,6 +449,9 @@ class VideoBlock(BaseLessonBlock):
         db_table = "video_blocks"
         verbose_name = "Video Block"
         verbose_name_plural = "Video Blocks"
+        permissions = [
+            ("can_video_preview", "Can view video preview"),
+        ]
 
     def __str__(self):
         return f"{self.lesson.name}: {self.video_id}"

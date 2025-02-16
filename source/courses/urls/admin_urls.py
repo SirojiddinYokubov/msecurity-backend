@@ -93,4 +93,9 @@ urlpatterns = [
         view=admin_views.ACategoryDetailView.as_view(),
         name="category_detail_admin",
     ),
+    path(
+        "video-preview/<str:video_id>/",
+        admin_views.AVideoPreviewView.as_view(),
+        name="video_preview",
+    ),
 ]

@@ -9,6 +9,7 @@ from nested_multipart_parser.drf import DrfNestedParser
 from rest_framework import generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django_filters import rest_framework as filters
+
 from courses.filters import ACourseFilter
 from courses.models import (
     Module,
@@ -19,6 +20,7 @@ from courses.models import (
     Review,
     EnrolledCourse,
     Category,
+    VideoBlock,
 )
 from courses.serializers.admin_serializers import (
     AModuleListSerializer,
@@ -34,13 +36,14 @@ from courses.serializers.admin_serializers import (
     AEnrolledCourseSerializer,
     ACategoryListSerializer,
     ACategoryDetailSerializer,
+    AVideoBlockSerializer,
 )
 from courses.serializers.base_serializers import (
     LessonShortSerializer,
     EnrolledCourseSerializer,
 )
 from shares.schemas import COMMON_RESPONSES
-from users.permissions import GeneratePermissions
+from users.permissions import GeneratePermissions, check_perm
 
 
 @extend_schema_view(
@@ -411,3 +414,19 @@ class ACategoryDetailView(GeneratePermissions, generics.RetrieveUpdateDestroyAPI
     serializer_class = ACategoryDetailSerializer
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     http_method_names = ["get", "patch", "delete"]
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={200: AVideoBlockSerializer, **COMMON_RESPONSES},
+        description="This will return the list of categories",
+    )
+)
+class AVideoPreviewView(GeneratePermissions, generics.RetrieveAPIView):
+    """Admin view for previewing a video"""
+
+    queryset = VideoBlock.objects.all()
+    permission_classes = [check_perm("courses.can_video_preview")]
+    serializer_class = AVideoBlockSerializer
+    lookup_field = "video_id"
+    http_method_names = ["get"]
