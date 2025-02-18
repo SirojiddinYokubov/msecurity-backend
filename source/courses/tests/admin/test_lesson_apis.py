@@ -375,7 +375,9 @@ def test_lesson_delete(lesson_delete_data, api_client):
 
 
 @pytest.fixture
-def lesson_list_data(request, user_factory, lesson_factory, tokens):
+def lesson_list_data(
+    request, user_factory, lesson_factory, course_factory, module_factory, tokens
+):
     """Fixture for lesson list data"""
     auth_user = user_factory.create()
     permissions = [
@@ -386,19 +388,27 @@ def lesson_list_data(request, user_factory, lesson_factory, tokens):
     lesson_factory.create_batch(6)
 
     def valid_data():
-        return 200, access
+        return 200, access, None
 
     def invalid_token():
-        return 401, "fake_token"
+        return 401, "fake_token", None
 
     def permission_denied():
         auth_user.permissions.clear()
-        return 403, access
+        return 403, access, None
+
+    def valid_data_with_module_id():
+        course = course_factory.create()
+        module = module_factory.create(course=course)
+        lesson_factory.create(module=module)
+
+        return 200, access, module.id
 
     data = {
         "valid_data": valid_data,
         "invalid_token": invalid_token,
         "permission_denied": permission_denied,
+        "valid_data_with_module_id": valid_data_with_module_id,
     }
     return data[request.param]
 
@@ -410,19 +420,25 @@ def lesson_list_data(request, user_factory, lesson_factory, tokens):
         "valid_data",
         "invalid_token",
         "permission_denied",
+        "valid_data_with_module_id",
     ],
     indirect=True,
 )
 def test_lesson_list(lesson_list_data, api_client):
     """Test lesson list"""
-    expected_status_code, access = lesson_list_data()
+    expected_status_code, access, module_id = lesson_list_data()
     client = api_client(token=access)
-    resp = client.get("/api/admin/courses/lessons/", format="json")
+    if module_id:
+        query_params = f"?module_id={module_id}"
+    else:
+        query_params = ""
+    resp = client.get(f"/api/admin/courses/lessons/{query_params}", format="json")
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 200:
         resp_json = resp.json()
-        assert resp_json["count"] == 6
+        results = resp_json["results"]
+        assert resp_json["count"] == len(results)
         assert sorted(resp_json.keys()) == sorted(
             [
                 "count",

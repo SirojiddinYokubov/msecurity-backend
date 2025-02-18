@@ -10,7 +10,7 @@ from rest_framework import generics
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django_filters import rest_framework as filters
 
-from courses.filters import ACourseFilter
+from courses.filters import ACourseFilter, ModuleFilter, LessonFilter
 from courses.models import (
     Module,
     Topic,
@@ -61,6 +61,8 @@ class AModuleListCreateView(GeneratePermissions, generics.ListCreateAPIView):
 
     queryset = Module.objects.all()
     parser_classes = [MultiPartParser, FormParser, JSONParser]
+    filter_backends = [filters.DjangoFilterBackend]
+    filterset_class = ModuleFilter
 
     def get_serializer_class(self):
         """Get the serializer class"""
@@ -108,6 +110,8 @@ class ALessonListCreateView(GeneratePermissions, generics.ListCreateAPIView):
 
     queryset = Lesson.objects.all()
     parser_classes = [DrfNestedParser]
+    filter_backends = [filters.DjangoFilterBackend]
+    filterset_class = LessonFilter
 
     def get_serializer_class(self):
         """Get the serializer class"""

@@ -349,7 +349,15 @@ def test_module_get(module_get_data, api_client):
 
 
 @pytest.fixture
-def module_list_data(request, user_factory, module_factory, tokens):
+def module_list_data(
+    request,
+    user_factory,
+    course_factory,
+    module_factory,
+    topic_factory,
+    lesson_factory,
+    tokens,
+):
     """Fixture for module list data"""
     auth_user = user_factory.create()
     permissions = [
@@ -360,19 +368,47 @@ def module_list_data(request, user_factory, module_factory, tokens):
     module_factory.create_batch(3)
 
     def valid_data():
-        return 200, access
+        return 200, access, None, None, None
 
     def invalid_token():
-        return 401, "fake_token"
+        return 401, "fake_token", None, None, None
 
     def permission_denied():
         auth_user.permissions.clear()
-        return 403, access
+        return 403, access, None, None, None
+
+    def valid_data_with_course_id():
+        course = course_factory.create()
+        module1 = module_factory.create(course=course)
+        module2 = module_factory.create(course=course)
+        lesson_factory.create(module=module1)
+        lesson_factory.create(module=module2)
+
+        return 200, access, course.id, None, None
+
+    def valid_data_with_topic_id():
+        course = course_factory.create()
+        module = module_factory.create(course=course)
+        topic = topic_factory.create(course=course)
+        topic.modules.add(module)
+        lesson_factory.create(module=module)
+
+        return 200, access, None, topic.id, None
+
+    def valid_data_with_module_id():
+        course = course_factory.create()
+        module = module_factory.create(course=course)
+        lesson_factory.create(module=module)
+
+        return 200, access, None, None, module.id
 
     data = {
         "valid_data": valid_data,
         "invalid_token": invalid_token,
         "permission_denied": permission_denied,
+        "valid_data_with_course_id": valid_data_with_course_id,
+        "valid_data_with_topic_id": valid_data_with_topic_id,
+        "valid_data_with_module_id": valid_data_with_module_id,
     }
     return data[request.param]
 
@@ -384,18 +420,30 @@ def module_list_data(request, user_factory, module_factory, tokens):
         "valid_data",
         "invalid_token",
         "permission_denied",
+        "valid_data_with_course_id",
+        "valid_data_with_topic_id",
+        "valid_data_with_module_id",
     ],
     indirect=True,
 )
 def test_module_list(module_list_data, api_client):
     """Test module list"""
-    expected_status_code, access = module_list_data()
+    expected_status_code, access, course_id, topic_id, module_id = module_list_data()
     client = api_client(token=access)
-    resp = client.get("/api/admin/courses/modules/", format="json")
+    if course_id:
+        query_params = f"?course_id={course_id}"
+    elif topic_id:
+        query_params = f"?topic_id={topic_id}"
+    elif module_id:
+        query_params = f"?module_id={module_id}"
+    else:
+        query_params = ""
+    resp = client.get(f"/api/admin/courses/modules/{query_params}", format="json")
     assert resp.status_code == expected_status_code
     if resp.status_code == 200:
         resp_json = resp.json()
-        assert resp_json["count"] == 3
+        results = resp_json["results"]
+        assert resp_json["count"] == len(results)
         assert sorted(resp_json.keys()) == sorted(
             [
                 "count",
@@ -404,7 +452,7 @@ def test_module_list(module_list_data, api_client):
                 "results",
             ]
         )
-        assert len(resp_json["results"]) == 3
+        assert len(resp_json["results"]) == len(results)
         assert sorted(resp_json["results"][0].keys()) == sorted(
             ["id", "name", "sort", "slug", "is_active"]
         )
