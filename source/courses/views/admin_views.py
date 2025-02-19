@@ -6,9 +6,10 @@ creation, updating, and deletion.
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema_view, extend_schema
 from nested_multipart_parser.drf import DrfNestedParser
-from rest_framework import generics
+from rest_framework import generics, views, status
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django_filters import rest_framework as filters
+from rest_framework.response import Response
 
 from courses.filters import ACourseFilter, ModuleFilter, LessonFilter
 from courses.models import (
@@ -20,7 +21,6 @@ from courses.models import (
     Review,
     EnrolledCourse,
     Category,
-    VideoBlock,
 )
 from courses.serializers.admin_serializers import (
     AModuleListSerializer,
@@ -36,12 +36,13 @@ from courses.serializers.admin_serializers import (
     AEnrolledCourseSerializer,
     ACategoryListSerializer,
     ACategoryDetailSerializer,
-    AVideoBlockSerializer,
 )
 from courses.serializers.base_serializers import (
     LessonShortSerializer,
     EnrolledCourseSerializer,
 )
+from courses.serializers.site_serializers import VdoCipherOTPSerializer
+from courses.utils import vdocipher_otp
 from shares.schemas import COMMON_RESPONSES
 from users.permissions import GeneratePermissions, check_perm
 
@@ -422,15 +423,21 @@ class ACategoryDetailView(GeneratePermissions, generics.RetrieveUpdateDestroyAPI
 
 @extend_schema_view(
     get=extend_schema(
-        responses={200: AVideoBlockSerializer, **COMMON_RESPONSES},
+        responses={200: VdoCipherOTPSerializer, **COMMON_RESPONSES},
         description="This will return the list of categories",
     )
 )
-class AVideoPreviewView(GeneratePermissions, generics.RetrieveAPIView):
+class AVideoPreviewView(views.APIView):
     """Admin view for previewing a video"""
 
-    queryset = VideoBlock.objects.all()
     permission_classes = [check_perm("courses.can_video_preview")]
-    serializer_class = AVideoBlockSerializer
-    lookup_field = "video_id"
-    http_method_names = ["get"]
+
+    def get(self, request, video_id, *args, **kwargs):
+        otp, playback_info = vdocipher_otp(video_id, request.user)
+        if otp and playback_info:
+            return Response(
+                {"otp": otp, "playbackInfo": playback_info}, status=status.HTTP_200_OK
+            )
+        return Response(
+            {"otp": None, "playbackInfo": None}, status=status.HTTP_404_NOT_FOUND
+        )

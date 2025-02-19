@@ -43,26 +43,48 @@ def video_preview_get_data(request, user_factory, lesson_factory, tokens):
     ],
     indirect=True,
 )
-def test_video_preview_get(video_preview_get_data, api_client, mocker):
+def test_video_preview_get(requests_mock, video_preview_get_data, api_client, mocker):
     expected_status_code, access, video_id = video_preview_get_data()
 
     client = api_client(token=access)
-    mock_vdocipher_otp = mocker.MagicMock(video_id=video_id)
-    mock_vdocipher_otp.return_value = "2016pelZ7pcuv", "eyJMmI3E3MTYifQ=="
-    mocker.patch("courses.models.vdocipher_otp", mock_vdocipher_otp)
+    if expected_status_code == 200:
+        requests_mock.post(
+            f"https://dev.vdocipher.com/api/videos/{video_id}/otp",
+            json={"otp": "13versASE323uUTyazKpa6tap", "playbackInfo": "UyMWMxMmIzNzA"},
+        )
 
-    resp = client.get(f"/api/admin/courses/video-preview/{video_id}/", format="json")
-    assert resp.status_code == expected_status_code
-    if resp.status_code == 200:
-        resp_json = resp.json()
-        expected_keys = {
-            "id",
-            "video_id",
-            "sort",
-            "duration",
-            "vdocipher_otp",
-        }
-        missing_keys = expected_keys - resp_json.keys()
-        unexpected_keys = resp_json.keys() - expected_keys
-        assert missing_keys == set(), f"Missing keys: {missing_keys}"
-        assert unexpected_keys == set(), f"Unexpected keys: {unexpected_keys}"
+        resp = client.get(
+            f"/api/admin/courses/video-preview/{video_id}/", format="json"
+        )
+        assert resp.status_code == expected_status_code
+        if resp.status_code == 200:
+            resp_json = resp.json()
+            expected_keys = {
+                "otp",
+                "playbackInfo",
+            }
+            missing_keys = expected_keys - resp_json.keys()
+            unexpected_keys = resp_json.keys() - expected_keys
+            assert missing_keys == set(), f"Missing keys: {missing_keys}"
+            assert unexpected_keys == set(), f"Unexpected keys: {unexpected_keys}"
+    elif expected_status_code == 404:
+        requests_mock.post(
+            f"https://dev.vdocipher.com/api/videos/{video_id}/otp",
+            json={"otp": None, "playbackInfo": None},
+        )
+
+        resp = client.get(
+            f"/api/admin/courses/video-preview/{video_id}/", format="json"
+        )
+        assert resp.status_code == expected_status_code
+        assert resp.json() == {"otp": None, "playbackInfo": None}
+    else:
+        requests_mock.post(
+            f"https://dev.vdocipher.com/api/videos/{video_id}/otp",
+            json={"otp": "13versASE323uUTyazKpa6tap", "playbackInfo": "UyMWMxMmIzNzA"},
+        )
+
+        resp = client.get(
+            f"/api/admin/courses/video-preview/{video_id}/", format="json"
+        )
+        assert resp.status_code == expected_status_code
