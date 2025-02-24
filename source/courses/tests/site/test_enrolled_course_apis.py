@@ -106,16 +106,8 @@ def create_enrolled_course_data(
         req_json.pop("course_id")
         return 400, access, req_json
 
-    def empty_installment_id():
-        req_json["installment_id"] = ""
-        return 400, access, req_json
-
     def invalid_type_installment_id():
         req_json["installment_id"] = {"id": 1}
-        return 400, access, req_json
-
-    def missing_installment_id():
-        req_json.pop("installment_id")
         return 400, access, req_json
 
     def installment_not_found():
@@ -144,6 +136,19 @@ def create_enrolled_course_data(
         payment.save()
         return 409, access, req_json
 
+    def enroll_free_course_and_installment():
+        course.is_free = True
+        course.price = 0
+        course.save()
+        return 422, access, req_json
+
+    def enroll_free_course():
+        course.is_free = True
+        course.price = 0
+        course.save()
+        req_json["installment_id"] = None
+        return 201, access, req_json
+
     def invalid_token():
         return 401, "fake_token", req_json
 
@@ -170,11 +175,11 @@ def create_enrolled_course_data(
         "invalid_type_course_id": invalid_type_course_id,
         "missing_course_id": missing_course_id,
         "course_not_found": course_not_found,
-        "empty_installment_id": empty_installment_id,
         "invalid_type_installment_id": invalid_type_installment_id,
-        "missing_installment_id": missing_installment_id,
         "installment_not_found": installment_not_found,
         "already_enrolled_course": already_enrolled_course,
+        "enroll_free_course": enroll_free_course,
+        "enroll_free_course_and_installment": enroll_free_course_and_installment,
         "invalid_token": invalid_token,
         "permission_denied": permission_denied,
         "not_authenticated": not_authenticated,
@@ -198,11 +203,12 @@ def create_enrolled_course_data(
         "invalid_plan",
         "empty_course_id",
         "course_not_found",
-        "empty_installment_id",
         "invalid_type_course_id",
         "invalid_type_installment_id",
         "installment_not_found",
         "already_enrolled_course",
+        "enroll_free_course",
+        "enroll_free_course_and_installment",
         "invalid_token",
         "permission_denied",
         "not_authenticated",
@@ -247,6 +253,19 @@ def test_create_enrolled_course(create_enrolled_course_data, request, api_client
         assert missing_keys == set(), f"Missing keys: {missing_keys}"
         assert unexpected_keys == set(), f"Unexpected keys: {unexpected_keys}"
 
+        enrolled_course = EnrolledCourse.objects.get(id=res_json["id"])
+
+        if enrolled_course.course.is_free:
+            payments_count = 0
+        else:
+            payments_count = (
+                enrolled_course.installment.parts if enrolled_course.installment else 1
+            )
+        assert (
+            enrolled_course.payments.count()
+            == payments_count
+            == len(res_json["payments"])
+        )
         # payment keys check
         payment_expected_keys = {
             "id",
@@ -260,46 +279,61 @@ def test_create_enrolled_course(create_enrolled_course_data, request, api_client
             "paid_at",
             "is_immutable",
         }
-        missing_keys = payment_expected_keys - res_json["payments"][0].keys()
-        unexpected_keys = res_json["payments"][0].keys() - payment_expected_keys
+        if payments_count:
+            missing_keys = payment_expected_keys - res_json["payments"][0].keys()
+            unexpected_keys = res_json["payments"][0].keys() - payment_expected_keys
 
-        assert missing_keys == set(), f"Missing keys: {missing_keys}"
-        assert unexpected_keys == set(), f"Unexpected keys: {unexpected_keys}"
+            assert missing_keys == set(), f"Missing keys: {missing_keys}"
+            assert unexpected_keys == set(), f"Unexpected keys: {unexpected_keys}"
 
-        if request.node.callspec.id == "valid_data_with_create":
-            assert Decimal(res_json["amount"]) == Decimal(3_000_000)
-            assert res_json["discount"] is None
-            assert res_json["plan"] is None
-            assert res_json["installment"]["parts"] == 2
-            assert len(res_json["payments"]) == 2
-            assert Decimal(res_json["payments"][0]["amount"]) == Decimal(1_500_000)
+            if request.node.callspec.id == "valid_data_with_create":
+                assert Decimal(res_json["amount"]) == Decimal(3_000_000)
+                assert res_json["discount"] is None
+                assert res_json["plan"] is None
+                assert res_json["installment"]["parts"] == 2
+                assert len(res_json["payments"]) == 2
+                assert Decimal(res_json["payments"][0]["amount"]) == Decimal(1_500_000)
 
-            # check database
-            enrolled_course = EnrolledCourse.objects.get(id=res_json["id"])
-            assert enrolled_course.amount == Decimal(3_000_000)
-            assert enrolled_course.discount is None
-            assert enrolled_course.plan is None
-            assert enrolled_course.installment.parts == 2
-            assert enrolled_course.payments.count() == 2
-            assert enrolled_course.payments.first().amount == Decimal(1_500_000)
+                # check database
+                enrolled_course = EnrolledCourse.objects.get(id=res_json["id"])
+                assert enrolled_course.amount == Decimal(3_000_000)
+                assert enrolled_course.discount is None
+                assert enrolled_course.plan is None
+                assert enrolled_course.installment.parts == 2
+                assert enrolled_course.payments.count() == 2
+                assert enrolled_course.payments.first().amount == Decimal(1_500_000)
 
-        if request.node.callspec.id in [
-            "valid_data_with_update",
-            "already_enrolled_course",
-        ]:
-            assert Decimal(res_json["amount"]) == Decimal(2_673_000)
-            assert res_json["discount"]["percent"] == 10
-            assert res_json["plan"]["percent"] == 10
-            assert res_json["installment"]["parts"] == 3
-            assert len(res_json["payments"]) == 3
-            # 3000000 * 1.1 * 0.9 * 0.9 / 3 = 891000.0
-            assert Decimal(res_json["payments"][0]["amount"]) == Decimal(891_000)
+            if request.node.callspec.id in [
+                "valid_data_with_update",
+                "already_enrolled_course",
+            ]:
+                assert Decimal(res_json["amount"]) == Decimal(2_673_000)
+                assert res_json["discount"]["percent"] == 10
+                assert res_json["plan"]["percent"] == 10
+                assert res_json["installment"]["parts"] == 3
+                assert len(res_json["payments"]) == 3
+                # 3000000 * 1.1 * 0.9 * 0.9 / 3 = 891000.0
+                assert Decimal(res_json["payments"][0]["amount"]) == Decimal(891_000)
 
-            # check database
-            enrolled_course = EnrolledCourse.objects.get(id=res_json["id"])
-            assert enrolled_course.amount == Decimal(2_673_000)
-            assert enrolled_course.discount.percent == 10
-            assert enrolled_course.plan.percent == 10
-            assert enrolled_course.installment.parts == 3
-            assert enrolled_course.payments.count() == 3
-            assert enrolled_course.payments.first().amount == Decimal(891_000)
+                # check database
+                enrolled_course = EnrolledCourse.objects.get(id=res_json["id"])
+                assert enrolled_course.amount == Decimal(2_673_000)
+                assert enrolled_course.discount.percent == 10
+                assert enrolled_course.plan.percent == 10
+                assert enrolled_course.installment.parts == 3
+                assert enrolled_course.payments.count() == 3
+                assert enrolled_course.payments.first().amount == Decimal(891_000)
+
+        if request.node.callspec.id == "enroll_free_course":
+            assert len(res_json["payments"]) == 0
+            assert res_json["is_paid"] == enrolled_course.is_paid == True
+            assert res_json["is_immutable"] == enrolled_course.is_paid == True
+            assert (
+                Decimal(res_json.get("amount", 0))
+                == enrolled_course.amount
+                == Decimal("0.00")
+            )
+            assert res_json["plan"] == enrolled_course.plan is None
+            assert res_json["installment"] == enrolled_course.installment is None
+            assert res_json["is_block"] == enrolled_course.is_block is False
+            assert res_json["course"]["id"] == enrolled_course.course.id

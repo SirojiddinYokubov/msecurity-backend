@@ -42,6 +42,8 @@ from shares.schemas import (
     AlreadyExistsErrorSchema,
     PermissionErrorSchema,
     AuthErrorSchema,
+    ValidationErrorSchema,
+    DRFValidationErrorSchema,
 )
 from users.permissions import GeneratePermissions, check_perm
 
@@ -242,6 +244,16 @@ class SLessonCompleteView(generics.GenericAPIView):
         )
 
 
+@extend_schema(
+    responses={
+        201: SEnrolledCourseListCreateSerializer,
+        400: DRFValidationErrorSchema,
+        401: AuthErrorSchema,
+        403: PermissionErrorSchema,
+        409: AlreadyExistsErrorSchema,
+        422: ValidationErrorSchema,
+    }
+)
 class SEnrolledCourseListCreateView(GeneratePermissions, generics.ListCreateAPIView):
     """Create enrolled course view"""
 

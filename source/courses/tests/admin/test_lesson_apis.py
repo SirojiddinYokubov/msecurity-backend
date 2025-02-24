@@ -25,7 +25,6 @@ def lesson_add_data(request, user_factory, module_factory, tokens):
         "sort": 1,
         "description": "Learn Python basics from scratch.",
         "long_description": "This lesson covers variables, data types, control flow, and basic Python functions.",
-        "duration": 5,
         "block_time": 5,
         "textblocks[0].content": "aaa aaaa",
         "buttonblocks[0].class_name": "class-1 class-2",

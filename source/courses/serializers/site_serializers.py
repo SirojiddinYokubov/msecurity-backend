@@ -226,6 +226,7 @@ class SCourseListSerializer(CourseShortSerializer):
 
     progress = serializers.SerializerMethodField()
     mentors = UserAvatarSerializer(many=True)
+    is_enrolled = serializers.SerializerMethodField(read_only=True)
 
     class Meta(CourseShortSerializer.Meta):
         """Metaclass for Site Course"""
@@ -237,6 +238,7 @@ class SCourseListSerializer(CourseShortSerializer):
             "enrolled_count",
             "mentors",
             "price",
+            "is_enrolled",
         ]
 
     @extend_schema_field(OpenApiTypes.INT)
@@ -246,6 +248,14 @@ class SCourseListSerializer(CourseShortSerializer):
         if hasattr(request, "user") and request.user.is_authenticated:
             return instance.get_progress(request.user)
         return 0
+
+    @extend_schema_field(OpenApiTypes.BOOL)
+    def get_is_enrolled(self, instance):
+        """Method to check if the course is enrolled"""
+        request = self.context.get("request")
+        if hasattr(request, "user") and request.user.is_authenticated:
+            return instance.get_is_enrolled(request.user)
+        return False
 
 
 class SCourseDetailSerializer(SCourseListSerializer):
@@ -346,14 +356,17 @@ class SEnrolledCourseListCreateSerializer(serializers.ModelSerializer):
     installment_id = serializers.PrimaryKeyRelatedField(
         queryset=Installment.objects.filter(is_archive=False, is_active=True),
         write_only=True,
-        required=True,
+        required=False,
         source="installment",
+        allow_null=True,
     )
     installment = InstallmentShortSerializer(read_only=True)
     discount = DiscountShortSerializer(read_only=True)
     payments = serializers.SerializerMethodField()
 
     class Meta:
+        """Metaclass for the EnrolledCourseListCreateSerializer"""
+
         model = EnrolledCourse
         fields = [
             "id",
@@ -371,9 +384,10 @@ class SEnrolledCourseListCreateSerializer(serializers.ModelSerializer):
             "payments",
             "is_block",
         ]
-        read_only_fields = ["id", "amount"]
+        read_only_fields = ["id", "amount", "is_block"]
 
     def create(self, validated_data):
+        """Method to create the enrolled course"""
         course = validated_data.pop("course")
         promocode = validated_data.pop("promocode", None)
         plan = validated_data.pop("plan", None)
@@ -402,6 +416,8 @@ class SEnrolledCourseListCreateSerializer(serializers.ModelSerializer):
         return enrolled_course
 
     def validate(self, attrs):
+        """Method to validate the promocode and plan"""
+        installment = attrs.get("installment")
         promocode = attrs.get("promocode")
         plan = attrs.get("plan")
         course = attrs["course"]
@@ -417,9 +433,17 @@ class SEnrolledCourseListCreateSerializer(serializers.ModelSerializer):
                 detail="Plan topilmadi",
                 error_code=ErrorCodeEnum.NOT_FOUND,
             )
+        if course.is_free and (installment or plan):
+            raise CustomAPIException(
+                status_code=422,
+                detail="Bepul kurs uchun bo'lib to'lash va plan "
+                "tanlashga ruxsat berilmaydi",
+                error_code=ErrorCodeEnum.VALIDATION_ERROR,
+            )
         return attrs
 
     @extend_schema_field(PaymentSerializer(many=True, read_only=True))
     def get_payments(self, instance):
+        """Method to get the payments for the enrolled course"""
         payments = Payment.objects.filter(parent=None, enrolled_course=instance)
         return PaymentSerializer(payments, many=True, read_only=True).data

@@ -38,6 +38,9 @@ class PaymentService:
             plan,
             promocode,
         )
+        if course.is_free:
+            logger.debug("Course is free.")
+            return 0
         amount = course.price
         logger.debug("Course price: %s", amount)
         if plan:
@@ -64,22 +67,30 @@ class PaymentService:
         return amount
 
     @classmethod
-    def generate_installments(cls, enrolled_course, installment):
+    def generate_payments(cls, enrolled_course):
         """
-        Generate installments.
+        Generate payments
         """
         logger.debug(
-            "generate_installments is called. enrolled_course: %s, installment: %s",
-            enrolled_course,
-            installment,
+            "Generate payments is called. enrolled_course: %s", enrolled_course
         )
+        installment = enrolled_course.installment
+        logger.debug("Installment: %s", installment)
 
-        # Delete previous payments
+        logger.info("Step 1. Get parts")
+        parts = installment.parts if installment else 1
+        logger.debug("Parts: %s", parts)
+
+        logger.info("Step 2. Delete previous payments")
         enrolled_course.payments.all().delete()
 
-        amount = enrolled_course.amount / installment.parts
+        logger.info("Step 3. Get amount")
+        amount = enrolled_course.amount / parts
+        logger.debug("Amount: %s", amount)
+
+        logger.info("Step 4. Generate payments")
         charge_date = date.today()
-        for _ in range(installment.parts):
+        for _ in range(parts):
             Payment.objects.create(
                 enrolled_course=enrolled_course,
                 amount=amount,

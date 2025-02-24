@@ -21,7 +21,7 @@ class Installment(BaseModel):
 
     name = models.CharField(max_length=50, blank=True, null=True)
     description = models.TextField(blank=True, null=True)
-    parts = models.PositiveSmallIntegerField()
+    parts = models.PositiveSmallIntegerField(validators=[MinValueValidator(2)])
     is_archive = models.BooleanField(default=False)
 
     class Meta:

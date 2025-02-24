@@ -90,7 +90,7 @@ class ButtonBlockSerializer(serializers.ModelSerializer):
         """Metaclass to map serializer's fields with the model fields."""
 
         model = ButtonBlock
-        fields = ["id", "class_name", "value", "sort", "duration"]
+        fields = ["id", "class_name", "value", "sort"]
 
 
 class TextBlockSerializer(serializers.ModelSerializer):

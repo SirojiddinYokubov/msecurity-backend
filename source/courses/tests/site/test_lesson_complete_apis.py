@@ -6,13 +6,22 @@ from shares.utils import add_permissions
 
 @pytest.fixture
 def lesson_complete_data(
-    request, user_factory, course_factory, module_factory, lesson_factory, tokens
+    request,
+    user_factory,
+    course_factory,
+    module_factory,
+    lesson_factory,
+    tokens,
+    enrolled_course_factory,
 ):
     """Fixture for lesson complete data"""
     auth_user = user_factory.create()
     add_permissions(auth_user, ["courses.add_completedlesson"])
     access, _ = tokens(auth_user)
-    course = course_factory.create()
+    course = course_factory.create(is_free=True, price=0, discount=None)
+    enrolled_course_factory.create(
+        user=auth_user, course=course, plan=None, installment=None
+    )
     module = module_factory.create(course=course)
 
     def valid_data():

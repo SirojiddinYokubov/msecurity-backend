@@ -207,7 +207,7 @@ class SPaymentCompleteView(generics.CreateAPIView):
 
         logger.debug("Step 2. Get enrolled course")
         enrolled_course = EnrolledCourse.objects.get_obj(
-            id=enrolled_course_id, quiet=False
+            id=enrolled_course_id, course__is_free=False, quiet=False
         )
 
         logger.debug("Step 3. Check if the course is paid")

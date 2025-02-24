@@ -8,3 +8,7 @@ class CoursesConfig(AppConfig):
 
     default_auto_field = "django.db.models.BigAutoField"
     name = "courses"
+
+    def ready(self):
+        """Import signals on app ready."""
+        import courses.signals  # pylint: disable=unused-import, import-outside-toplevel

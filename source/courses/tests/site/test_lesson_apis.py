@@ -14,12 +14,23 @@ from shares.utils import add_permissions
 
 @pytest.fixture
 def lesson_get_data(
-    request, user_factory, course_factory, module_factory, lesson_factory, tokens
+    request,
+    user_factory,
+    course_factory,
+    module_factory,
+    lesson_factory,
+    tokens,
+    enrolled_course_factory,
 ):
     """Fixture for lesson detail data"""
     auth_user = user_factory.create()
     add_permissions(auth_user, ["courses.view_lesson"])
-    course = course_factory.create(visibility=VisibilityEnum.PUBLIC.value)
+    course = course_factory.create(
+        visibility=VisibilityEnum.PUBLIC.value, is_free=True, price=0, discount=None
+    )
+    enrolled_course_factory.create(
+        user=auth_user, course=course, plan=None, installment=None
+    )
     module = module_factory.create(course=course)
     access, _ = tokens(auth_user)
 
@@ -178,13 +189,7 @@ def test_lesson_get(lesson_get_data, api_client, mocker):
             for block in resp_json["textblocks"]:
                 assert text_blocks_keys.issubset(block.keys())
 
-        button_blocks_keys = {
-            "id",
-            "class_name",
-            "value",
-            "sort",
-            "duration",
-        }
+        button_blocks_keys = {"id", "class_name", "value", "sort"}
         if "buttonblocks" in resp_json:
             for block in resp_json["buttonblocks"]:
                 assert button_blocks_keys.issubset(block.keys())

@@ -84,6 +84,7 @@ def test_course_get(course_get_data, api_client):
             "lessons_count",
             "long_description",
             "description",
+            "is_enrolled",
         }
 
         missing_keys = expected_keys - resp_json.keys()

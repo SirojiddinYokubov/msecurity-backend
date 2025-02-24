@@ -157,7 +157,7 @@ class Course(CourseBaseModel):
     price = models.DecimalField(
         max_digits=12,
         decimal_places=2,
-        validators=[MinValueValidator(Decimal("0.01"))],
+        validators=[MinValueValidator(Decimal("0"))],
     )
 
     class Meta:
@@ -166,6 +166,40 @@ class Course(CourseBaseModel):
         db_table = "courses"
         verbose_name = "Course"
         verbose_name_plural = "Courses"
+        constraints = [
+            models.CheckConstraint(
+                check=Q(is_free=False) | Q(price=Decimal("0")),
+                name="check_free_course_price",
+                violation_error_message="Price must be 0 for free courses",
+            ),
+            models.CheckConstraint(
+                check=Q(is_free=False) | Q(discount__isnull=True),
+                name="check_free_course_discount",
+                violation_error_message="Discount must be null for free courses",
+            ),
+        ]
+
+    def clean(self):
+        """Clean method for the Course model."""
+
+        if self.is_free:
+            if self.price != Decimal("0"):
+                raise CustomAPIException(
+                    status_code=422,
+                    detail="Bepul kurs uchun narx 0 bo'lishi kerak",
+                    error_code=ErrorCodeEnum.VALIDATION_ERROR,
+                )
+            if self.discount is not None:
+                raise CustomAPIException(
+                    status_code=422,
+                    detail="Bepul kurs uchun chegirma bo'lmasligi kerak",
+                    error_code=ErrorCodeEnum.VALIDATION_ERROR,
+                )
+
+    def save(self, *args, **kwargs):
+        """Override the save method to set the price to 0 if the course is free."""
+        self.clean()
+        super().save(*args, **kwargs)
 
     def get_progress(self, user):
         """
@@ -213,6 +247,16 @@ class Course(CourseBaseModel):
             is_active=True,
             is_block=False,
         ).count()
+
+    def get_is_enrolled(self, user):
+        """Check if the user is enrolled in the course"""
+        qs = EnrolledCourse.objects.filter(
+            course=self, user=user, is_active=True, is_block=False
+        )
+        if qs.exists():
+            enrolled_course = qs.first()
+            return enrolled_course.is_immutable
+        return False
 
 
 class Module(CourseBaseModel):
@@ -291,8 +335,20 @@ class Lesson(CourseBaseModel):
 
         - block_time (1-darsda block time inobatga olinmaydi)
         - prev_lesson (keyingi dars ochilishi uchun majburiy)
-
         """
+        qs = EnrolledCourse.objects.filter(
+            course=self.module.course,
+            user=user,
+            is_active=True,
+            is_block=False,
+        )
+        if not qs.exists() or (qs.first() and not qs.first().is_immutable):
+            raise CustomAPIException(
+                detail="Siz ushbu kursda yozilgan emasligingiz sababli, "
+                "bu darsni o'qishga ruxsat etilmagan",
+                status_code=403,
+                error_code=ErrorCodeEnum.PERMISSION_DENIED,
+            )
 
         if self.prev_lesson is None:
             return True
@@ -336,7 +392,7 @@ class Lesson(CourseBaseModel):
     def duration(self):
         """Get the duration of the lesson"""
         return sum(
-            block.duration
+            getattr(block, "duration", 0)
             for block in (
                 *self.videoblocks.all(),
                 *self.textblocks.all(),
@@ -466,6 +522,7 @@ class ButtonBlock(BaseLessonBlock):
 
     class_name = models.CharField(max_length=255, blank=True, null=True)
     value = models.CharField(max_length=255, blank=True, null=True)
+    duration = None
 
     class Meta:
         """Metaclass for the ButtonBlock model."""
@@ -728,7 +785,12 @@ class EnrolledCourse(BaseModel):
         null=True,
         blank=True,
     )
-    installment = models.ForeignKey("payments.Installment", on_delete=models.PROTECT)
+    installment = models.ForeignKey(
+        "payments.Installment",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
     promocode = models.ForeignKey(
         "payments.Promocode",
         on_delete=models.SET_NULL,
@@ -746,7 +808,7 @@ class EnrolledCourse(BaseModel):
         decimal_places=2,
         help_text="Amount after Plan, Discount, Promocode is applied. "
         "Course.price + Plan - Discount - Promocode",
-        validators=[MinValueValidator(Decimal("0.01"))],
+        validators=[MinValueValidator(Decimal("0"))],
     )
     is_block = models.BooleanField(default=False)
 
@@ -761,7 +823,8 @@ class EnrolledCourse(BaseModel):
             UniqueConstraint(
                 fields=["course", "user", "is_active"],
                 name="%(class)s_unique_course_user_is_active",
-            ),
+                violation_error_message="User already enrolled in the course",
+            )
         ]
 
     def __str__(self):
@@ -776,27 +839,79 @@ class EnrolledCourse(BaseModel):
         We also can open the course for the user if is_immutable is True,
         because the user has completed the payment.
         """
+        if self.course.is_free:
+            return True
         return self.payments.filter(
             is_active=True, status=PaymentStatusEnum.SUCCESS.value
         ).exists()
 
     @property
+    @extend_schema_field(OpenApiTypes.BOOL)
     def is_paid(self):
         """
         This method checks if the user paid all the installments,
         because we create all installment payments at once.
         """
-        return (
-            self.installment.parts
-            == self.payments.filter(
-                Q(is_active=True)
-                & Q(
-                    Q(status=PaymentStatusEnum.SUCCESS.value)
-                    | Q(children__status=PaymentStatusEnum.SUCCESS.value)
-                )
-                & Q(parent__isnull=True)
-            ).count()
+        if self.course.is_free:
+            return True
+
+        payments_parts_count = self.installment.parts if self.installment else 1
+        logger.info("payments_parts_count: %s", payments_parts_count)
+        successful_payments_count = self.payments.filter(
+            Q(is_active=True)
+            & Q(
+                Q(status=PaymentStatusEnum.SUCCESS.value)
+                | Q(children__status=PaymentStatusEnum.SUCCESS.value)
+            )
+            & Q(parent__isnull=True)
+        ).count()
+        logger.info("successful_payments_count: %s", successful_payments_count)
+        return payments_parts_count == successful_payments_count
+
+    def clean(self):
+        """Clean method for the EnrolledCourse model."""
+        logger.info("EnrolledCourse clean method is called. instance: %s", self)
+        logger.debug(
+            "is_free: %s; plan: %s, promocode: %s, "
+            "discount: %s; installment: %s; amount: %s",
+            self.course.is_free,
+            self.plan,
+            self.promocode,
+            self.discount,
+            self.installment,
+            self.amount,
         )
+        if self.course.is_free:
+            if self.plan is not None:
+                raise CustomAPIException(
+                    status_code=422,
+                    detail="Bepul kurs uchun plan bo'lmasligi kerak",
+                    error_code=ErrorCodeEnum.VALIDATION_ERROR,
+                )
+            if self.promocode is not None:
+                raise CustomAPIException(
+                    status_code=422,
+                    detail="Bepul kurs uchun promocode bo'lmasligi kerak",
+                    error_code=ErrorCodeEnum.VALIDATION_ERROR,
+                )
+            if self.discount is not None:
+                raise CustomAPIException(
+                    status_code=422,
+                    detail="Bepul kurs uchun chegirma bo'lmasligi kerak",
+                    error_code=ErrorCodeEnum.VALIDATION_ERROR,
+                )
+            if self.installment is not None:
+                raise CustomAPIException(
+                    status_code=422,
+                    detail="Bepul kurs uchun bo'lib to'lash bo'lmasligi kerak",
+                    error_code=ErrorCodeEnum.VALIDATION_ERROR,
+                )
+            if self.amount != Decimal("0"):
+                raise CustomAPIException(
+                    status_code=422,
+                    detail="Bepul kurs uchun summa 0 bo'lishi kerak",
+                    error_code=ErrorCodeEnum.VALIDATION_ERROR,
+                )
 
     def save(self, *args, **kwargs):
         """Override the save method to calculate the amount."""
@@ -821,4 +936,5 @@ class EnrolledCourse(BaseModel):
                     "amount",
                     "discount",
                 }
+        self.clean()
         super().save(*args, **kwargs)

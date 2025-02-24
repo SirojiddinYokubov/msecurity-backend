@@ -3,6 +3,7 @@ This module defines filters for the Course model, particularly focused on filter
 courses based on whether they belong to the current logged-in user.
 """
 
+from django.db.models import Q
 from django_filters import rest_framework as filters
 
 from courses.models import Course, Topic, Module, EnrolledCourse, Lesson
@@ -43,10 +44,17 @@ class CourseFilter(filters.FilterSet):
         if value:
             if self.request.user.is_authenticated:
                 return queryset.filter(
-                    enrolled_courses__user=self.request.user,
-                    enrolled_courses__payments__status=PaymentStatusEnum.SUCCESS.value,
-                    enrolled_courses__is_block=False,
-                    enrolled_courses__is_active=True,
+                    Q(
+                        enrolled_courses__user=self.request.user,
+                        enrolled_courses__is_block=False,
+                        enrolled_courses__is_active=True,
+                    )
+                    & Q(
+                        Q(
+                            enrolled_courses__payments__status=PaymentStatusEnum.SUCCESS.value
+                        )
+                        | Q(enrolled_courses__course__is_free=True)
+                    )
                 ).distinct()
             raise CustomAPIException(
                 status_code=401,
