@@ -293,7 +293,7 @@ class SCardTokenListView(GeneratePermissions, generics.ListAPIView):
         return CardToken.objects.none()
 
 
-class SInstallmentListView(GeneratePermissions, generics.ListAPIView):
+class SInstallmentListView(generics.ListAPIView):
     serializer_class = SInstallmentListSerializer
 
     def get_queryset(self):
@@ -301,7 +301,7 @@ class SInstallmentListView(GeneratePermissions, generics.ListAPIView):
         return installments
 
 
-class SPlanListView(GeneratePermissions, generics.ListAPIView):
+class SPlanListView(generics.ListAPIView):
     serializer_class = SPlanListSerializer
 
     def get_queryset(self):
