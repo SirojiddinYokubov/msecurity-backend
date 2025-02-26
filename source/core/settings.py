@@ -255,6 +255,11 @@ EMAIL_USE_SSL = True
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://localhost:5000",
+    "https://admin-dev.msecurity.pro",
+    "https://admin.msecurity.pro",
+    "https://edu-dev.msecurity.pro",
+    "https://edu.msecurity.pro",
+    "https://msecurity.pro",
 ]
 CORS_ALLOWED_ORIGIN_REGEXES = [
     r"^https://\w+\.msecurity\.pro$",
