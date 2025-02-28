@@ -12,7 +12,8 @@ from drf_spectacular.utils import extend_schema_field
 
 from payments.managers import PromocodeManager
 from payments.providers.anorbank.enums import CardTokenStatusEnum
-from shares.enums import PaymentProviderEnum, PaymentStatusEnum
+from shares.enums import PaymentProviderEnum, PaymentStatusEnum, ErrorCodeEnum
+from shares.exceptions import CustomAPIException
 from shares.models import BaseModel
 
 
@@ -35,7 +36,22 @@ class Installment(BaseModel):
             ),
         ]
 
+    def clean(self):
+        """Clean method for Installment model"""
+        if self.parts < 2:
+            raise CustomAPIException(
+                status_code=422,
+                detail="Bo'lib to'lash soni kamida 2 bo'lishi kerak",
+                error_code=ErrorCodeEnum.VALIDATION_ERROR,
+            )
+
+    def save(self, *args, **kwargs):
+        """Save method for Installment model"""
+        self.clean()
+        super().save(*args, **kwargs)
+
     def __str__(self):
+        """String representation of the Installment model"""
         return f"{self.name} ({self.parts} parts)"
 
 
@@ -142,7 +158,7 @@ class Payment(BaseModel):
     retry_count = models.PositiveSmallIntegerField(
         default=0,
         help_text="Number of retries for the parent payment",
-        validators=[MinValueValidator(0), MaxValueValidator(3)],
+        validators=[MinValueValidator(0), MaxValueValidator(2)],
         editable=False,
     )
     card_token = models.ForeignKey(
@@ -152,6 +168,7 @@ class Payment(BaseModel):
         null=True,
         blank=True,
     )
+    is_celery_executor = models.BooleanField(default=False)
 
     class Meta:
         """Metaclass for the Payment model"""

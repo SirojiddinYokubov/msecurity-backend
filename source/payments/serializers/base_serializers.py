@@ -169,5 +169,6 @@ class PaymentSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(PaymentChildrenSerializer(many=True, read_only=True))
     def get_children(self, obj):
+        """Get children of the payment"""
         children = Payment.objects.filter(parent=obj)
         return PaymentSerializer(children, many=True, read_only=True).data

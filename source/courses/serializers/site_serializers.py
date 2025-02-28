@@ -153,6 +153,7 @@ class STopicListSerializer(TopicShortSerializer):
 
     @extend_schema_field(UserShortSerializer(many=True, read_only=True))
     def get_mentors(self, instance):
+        """Method to get mentors for the topic"""
         mentors = instance.course.mentors.all()
         return UserShortSerializer(mentors, many=True, read_only=True).data
 

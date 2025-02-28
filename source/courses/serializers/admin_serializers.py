@@ -240,6 +240,7 @@ class ACourseListSerializer(CourseShortSerializer):
 
     @extend_schema_field(OpenApiTypes.INT)
     def get_student_count(self, obj):
+        """Method to get the student count for the course"""
         student_count = obj.enrolled_courses.count()
         return student_count
 

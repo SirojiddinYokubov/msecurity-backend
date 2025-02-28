@@ -839,7 +839,7 @@ class EnrolledCourse(BaseModel):
         We also can open the course for the user if is_immutable is True,
         because the user has completed the payment.
         """
-        if self.course.is_free:
+        if self.course.is_free or self.is_block:
             return True
         return self.payments.filter(
             is_active=True, status=PaymentStatusEnum.SUCCESS.value

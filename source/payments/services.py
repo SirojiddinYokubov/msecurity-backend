@@ -160,12 +160,17 @@ class PaymentService:
             provider,
             charge_date,
         )
+        new_charge_date = charge_date or payment.charge_date
+        today_date = timezone.now().date()
+        if new_charge_date < today_date:
+            logger.debug("Charge date is less than today. Set to today.")
+            new_charge_date = today_date
         child = Payment.objects.create(
             parent=payment,
             enrolled_course=enrolled_course,
             status=PaymentStatusEnum.CREATED.value,
             amount=payment.amount,
-            charge_date=charge_date or payment.charge_date,
+            charge_date=new_charge_date,
             provider=provider,
         )
         logger.debug("Created new child payment: %s", child)
@@ -173,7 +178,10 @@ class PaymentService:
 
     @classmethod
     def get_next_payment(cls, enrolled_course, provider):
-        """Get pending payment."""
+        """
+        Get next payment, if exists.
+        Create new payment if not exists.
+        """
         logger.debug(
             "get_next_payment called with enrolled_course: %s, provider: %s",
             enrolled_course,
@@ -187,12 +195,7 @@ class PaymentService:
                     | Q(children__status=PaymentStatusEnum.SUCCESS.value)
                 )
                 & Q(parent__isnull=True)
-                & ~Q(
-                    charge_date__in=enrolled_course.payments.filter(
-                        status=PaymentStatusEnum.SUCCESS.value
-                    ).values_list("charge_date", flat=True)
-                )
-            ).order_by("charge_date")
+            ).order_by("charge_date", "-created_at")
         ).first()
         logger.debug("Step 2. Check payment exists")
         if not payment:
@@ -229,8 +232,8 @@ class PaymentService:
         payment.set_status(PaymentStatusEnum.FAILED.value, exc_message)
 
         logger.debug("Step 3. Check retry count")
-        if parent.retry_count == 3:
-            logger.debug("Retry count is 3. Revoke user access.")
+        if parent.retry_count == 2:
+            logger.debug("Retry count is 2. Revoke user access.")
             cls.revoke_user_access(payment.enrolled_course)
             return
 
@@ -255,7 +258,8 @@ class PaymentService:
         logger.debug("get_valid_card_token called with payment: %s", payment)
 
         logger.debug(
-            "Step 1. Filter exclude card token ids by 3 days recent payments status"
+            "Step 1. Exclude card token ids by 3 days"
+            "if recent payments status is not success"
         )
         three_days_ago = timezone.now() - timedelta(days=3)
         exclude_ids = CardToken.objects.filter(
@@ -276,7 +280,7 @@ class PaymentService:
             & ~Q(id__in=exclude_ids)
         ).first()
         if not card_token:
-            logger.error("Valid card token not found.")
+            logger.error("Valid card token not found.", exc_info=True)
             raise CustomAPIException(
                 status_code=422,
                 detail="Valid card token not found",

@@ -21,9 +21,9 @@ def enrolled_course_list_data(
 
     course_factory.create_batch(2)
     plan_factory.create_batch(2)
-    enrolled_course_factory.create(installment=installment_factory.create(parts=1))
     enrolled_course_factory.create(installment=installment_factory.create(parts=2))
     enrolled_course_factory.create(installment=installment_factory.create(parts=3))
+    enrolled_course_factory.create(installment=installment_factory.create(parts=4))
 
     def valid_data():
         return 200, access

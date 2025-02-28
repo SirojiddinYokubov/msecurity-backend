@@ -25,7 +25,9 @@ class PlanFeatureAdmin(admin.ModelAdmin):
 class PlanAdmin(admin.ModelAdmin):
     """Admin class for the Plan."""
 
-    list_filter = ("id", "name")
+    list_display = ["id", "name", "percent", "is_current", "is_active", "created_at"]
+    list_display_links = ("id", "name")
+    list_filter = ("is_current", "is_active", "created_at")
 
 
 class DiscountAdmin(admin.ModelAdmin):
@@ -72,13 +74,14 @@ class PaymentAdmin(admin.ModelAdmin):
         "enrolled_course",
         "charge_date",
         "amount",
+        "status",
         "parent",
         "paid_at",
-        "status",
         "provider",
         "created_at",
         "updated_at",
         "retry_count",
+        "is_celery_executor",
     ]
     list_filter = (
         ("parent", EmptyFieldListFilter),
@@ -89,8 +92,14 @@ class PaymentAdmin(admin.ModelAdmin):
         "updated_at",
         "retry_count",
     )
-    search_fields = ("amount", "enrolled_course__id", "parent__id", "id")
-    list_display_links = ("id", "enrolled_course")
+    search_fields = (
+        "amount",
+        "enrolled_course__id",
+        "parent__id",
+        "id",
+        "enrolled_course__course__name",
+    )
+    list_display_links = ("id", "enrolled_course", "is_celery_executor")
     model = Payment
     ordering = ("-created_at", "-updated_at")
 

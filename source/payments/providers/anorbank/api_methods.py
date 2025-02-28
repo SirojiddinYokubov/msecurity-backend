@@ -103,6 +103,11 @@ class AnorbankAPI:
                 req_json,
             )
             response = requests.post(url, json=req_json, timeout=120)
+            """
+            Example Data:
+            {"error": 4, "errMessage": "wrong_payment_status", "data": null}
+            {"error": 13, "errMessage": "payment_blocked", "data": null}
+            """
             logger.debug(
                 "Anorbank API payment_by_token response. Status_code: %s; data: %s",
                 response.status_code,

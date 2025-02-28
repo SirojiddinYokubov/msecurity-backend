@@ -151,7 +151,7 @@ To set up email functionality in the project:
 Open the `.env.local` file you created earlier and update the following variables with your email configuration:
 
 ```
-EMAIL_HOST=`smtp.yandex.com
+EMAIL_HOST=smtp.yandex.com
 EMAIL_HOST_USER=<your_yandex_email>
 EMAIL_HOST_PASSWORD=<your_app_password>
 EMAIL_PORT=587

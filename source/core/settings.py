@@ -201,7 +201,7 @@ REST_FRAMEWORK = {
 }
 
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=600),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=60),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=10),
     "ROTATE_REFRESH_TOKENS": False,
     "BLACKLIST_AFTER_ROTATION": False,
@@ -309,7 +309,6 @@ ALLOWED_HOSTS = [
     "api-qa.msecurity.pro",
     "api-prod.msecurity.pro",
     "msecurity.pro",
-    "*",
 ]
 CSRF_ALLOWED_ORIGINS = [
     "https://api-dev.msecurity.pro",

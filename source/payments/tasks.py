@@ -36,17 +36,19 @@ def charge_payments_daily(provider: PaymentProviderEnum):
     payments = Payment.objects.filter(
         ~Q(status=PaymentStatusEnum.SUCCESS.value)
         & Q(charge_date=today_date)
-        & Q(retry_count__lte=3)
+        & Q(retry_count__lte=2)
         & Q(enrolled_course__is_block=False)
         & Q(enrolled_course__is_active=True)
         & Q(is_active=True)
-    )
+    ).distinct("enrolled_course")
     logger.info("Payments' count to charge: %s", payments.count())
     logger.info("Payments to charge: %s", payments)
 
     logger.info("Step 2. Loop through payments")
     for payment in payments:
         logger.info("Charging payment: %s", payment)
+        payment.is_celery_executor = True
+        payment.save(update_fields=["is_celery_executor"])
         try:
             logger.info("Step 3. Get valid card token")
             card_token = PaymentService.get_valid_card_token(payment)

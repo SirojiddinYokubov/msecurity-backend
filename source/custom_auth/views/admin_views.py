@@ -1,14 +1,11 @@
 """ Views for custom auth """
 
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Permission
 from drf_spectacular.utils import extend_schema, extend_schema_view, inline_serializer
 from rest_framework import generics, serializers
 from rest_framework.parsers import FormParser, JSONParser
 from rest_framework.response import Response
-
-from users.permissions import check_perm
-from django.contrib.auth.hashers import make_password
-from shares.utils import send_email_password, generate_random_password
 
 from custom_auth.models import Role, Policy
 from custom_auth.serializers.admin_serializers import (
@@ -23,8 +20,10 @@ from custom_auth.serializers.admin_serializers import (
 )
 from custom_auth.views import base_views
 from shares.schemas import COMMON_RESPONSES, AlreadyExistsErrorSchema
+from shares.utils import send_email_password, generate_random_password
 from users.models import User
 from users.permissions import GeneratePermissions
+from users.permissions import check_perm
 
 
 class ALoginView(base_views.BaseLoginView):

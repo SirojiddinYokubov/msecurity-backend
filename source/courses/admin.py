@@ -48,8 +48,9 @@ admin.site.register(Module, ModuleAdmin)
 class CourseAdmin(admin.ModelAdmin):
     """Admin class for the course"""
 
-    list_display = ("id", "name", "created_at")
-    list_filter = ("created_at", "name")
+    list_display = ("id", "name", "is_free", "visibility", "price", "created_at")
+    list_display_links = ("id", "name")
+    list_filter = ("created_at", "is_free", "visibility")
     search_fields = ("name",)
     model = Course
 

@@ -61,7 +61,7 @@ class SPromocodeRetrieveView(GeneratePermissions, generics.RetrieveAPIView):
         payments = Payment.objects.filter(
             ~Q(status=PaymentStatusEnum.SUCCESS.value)
             & Q(charge_date=today_date)
-            & Q(retry_count__lt=3)
+            & Q(retry_count__lt=2)
             & Q(enrolled_course__is_block=False)
             & Q(enrolled_course__is_active=True)
             & Q(is_active=True)
@@ -180,20 +180,7 @@ class SPaymentCompleteView(generics.CreateAPIView):
     permission_classes = [check_perm("payments.add_payment")]
 
     def post(self, request, *args, **kwargs):
-        """
-        Example Data:
-         {'shop_transaction_id': 'f3ac6a0b-8c96-42e7-86ad-d201c3be40db',
-         'payment_UUID': 'c6dcc62d-a5a8-4dfa-a0a7-3d54749c55aa',
-         'status': 'succeeded',
-         'signature': '72EFBD2ACA1901F34D7B9F78B2F9CFF6BF451A4B',
-         'hash_key': 'fd3a047d-2f22-46aa-bbf3-b8443f4ecccb',
-         'total_sum': 2000.0, 'transfer_sum': 1960.0,
-         'refunded_sum': 0, 'card_country': 'UZ',
-          'masked_pan': '860057** **** 2246', 'rrn': '023288795878',
-          'risk_level': 0, 'payed_time': '2025-01-04 18:56:00',
-          'card_type': 'uzcard', 'processing_reference':
-          'EIGHT_1735998959723_1690671'}
-        """
+        """Process payment"""
         logger.debug(
             "Payment complete post is called. request data: %s",
             request.data,
@@ -207,7 +194,7 @@ class SPaymentCompleteView(generics.CreateAPIView):
 
         logger.debug("Step 2. Get enrolled course")
         enrolled_course = EnrolledCourse.objects.get_obj(
-            id=enrolled_course_id, course__is_free=False, quiet=False
+            id=enrolled_course_id, user=request.user, course__is_free=False, quiet=False
         )
 
         logger.debug("Step 3. Check if the course is paid")
@@ -294,6 +281,8 @@ class SCardTokenListView(GeneratePermissions, generics.ListAPIView):
 
 
 class SInstallmentListView(generics.ListAPIView):
+    """List installments view"""
+
     serializer_class = SInstallmentListSerializer
 
     def get_queryset(self):
@@ -302,6 +291,8 @@ class SInstallmentListView(generics.ListAPIView):
 
 
 class SPlanListView(generics.ListAPIView):
+    """List plans view"""
+
     serializer_class = SPlanListSerializer
 
     def get_queryset(self):

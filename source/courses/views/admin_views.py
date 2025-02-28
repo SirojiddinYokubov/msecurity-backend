@@ -3,12 +3,12 @@ Admin views for handling module management, including retrieval,
 creation, updating, and deletion.
 """
 
+from django_filters import rest_framework as filters
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import extend_schema_view, extend_schema
 from nested_multipart_parser.drf import DrfNestedParser
 from rest_framework import generics, views, status
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
-from django_filters import rest_framework as filters
 from rest_framework.response import Response
 
 from courses.filters import ACourseFilter, ModuleFilter, LessonFilter
@@ -433,6 +433,7 @@ class AVideoPreviewView(views.APIView):
     permission_classes = [check_perm("courses.can_video_preview")]
 
     def get(self, request, video_id, *args, **kwargs):
+        """Get the video preview"""
         otp, playback_info = vdocipher_otp(video_id, request.user)
         if otp and playback_info:
             return Response(

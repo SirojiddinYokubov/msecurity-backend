@@ -24,5 +24,5 @@ class PlanFactory(factory.django.DjangoModelFactory):
     sort = factory.Faker("random_int")
     description = factory.Faker("text", max_nb_chars=100)
     features = factory.RelatedFactoryList(
-        PlanFeatureFactory, size=fake.random_int(min=1, max=5)
+        PlanFeatureFactory, size=fake.random_int(min=1, max=3)
     )

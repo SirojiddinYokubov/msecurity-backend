@@ -37,11 +37,17 @@ def installment_create_data(request, user_factory, installment_factory, tokens):
         req_json["parts"] = 3
         return 400, access, req_json
 
+    def invalid_parts():
+        req_json["parts"] = 1
+        return 400, access, req_json
+
     data = {
         "valid_data": valid_data,
         "invalid_token": invalid_token,
         "permission_denied": permission_denied,
         "empty_percent": empty_parts,
+        "unique_parts": unique_parts,
+        "invalid_parts": invalid_parts,
     }
     return data[request.param]
 
@@ -54,6 +60,8 @@ def installment_create_data(request, user_factory, installment_factory, tokens):
         "invalid_token",
         "permission_denied",
         "empty_percent",
+        "unique_parts",
+        "invalid_parts",
     ],
     indirect=True,
 )
@@ -62,7 +70,6 @@ def test_installment_create(installment_create_data, api_client):
     expected_status_code, access, data = installment_create_data()
     client = api_client(token=access)
     resp = client.post("/api/admin/payments/installments/", data=data, format="json")
-
     assert resp.status_code == expected_status_code
 
     if resp.status_code == 201:
