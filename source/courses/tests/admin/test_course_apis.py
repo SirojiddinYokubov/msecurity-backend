@@ -92,6 +92,7 @@ def test_course_list(course_list_data, api_client):
             "price",
             "visibility",
             "is_active",
+            "is_free",
         }
         missing_keys = expected_keys - resp_json["results"][0].keys()
         unexpected_keys = resp_json["results"][0].keys() - expected_keys
@@ -152,6 +153,15 @@ def course_add_data(request, user_factory, tokens, fake_photo):
         req_json["photo"] = fake_photo
         return 201, access, req_json
 
+    def valid_is_free():
+        req_json["price"] = 0
+        req_json["is_free"] = True
+        return 201, access, req_json
+
+    def valid_is_free_by_price():
+        req_json["is_free"] = True
+        return 422, access, req_json
+
     data = {
         "valid_data": valid_data,
         "invalid_token": invalid_token,
@@ -159,6 +169,8 @@ def course_add_data(request, user_factory, tokens, fake_photo):
         "empty_name": empty_name,
         "valid_multiple_mentors": valid_multiple_mentors,
         "valid_upload_photo": valid_upload_photo,
+        "valid_is_free": valid_is_free,
+        "valid_is_free_by_price": valid_is_free_by_price,
     }
 
     return data[request.param]
@@ -174,6 +186,8 @@ def course_add_data(request, user_factory, tokens, fake_photo):
         "empty_name",
         "valid_multiple_mentors",
         "valid_upload_photo",
+        "valid_is_free",
+        "valid_is_free_by_price",
     ],
     indirect=True,
 )
@@ -207,6 +221,7 @@ def test_course_add(course_add_data, api_client, request):
                 "mentors",
                 "visibility",
                 "is_active",
+                "is_free",
             ]
         )
         assert resp_json["name"] == data["name"]
@@ -290,6 +305,7 @@ def test_course_get(course_get_data, api_client):
                 "mentors",
                 "visibility",
                 "is_active",
+                "is_free",
             ]
         )
         assert resp_json["id"] == course_pk
@@ -322,10 +338,22 @@ def course_patch_data(request, user_factory, course_factory, tokens):
         auth_user.permissions.clear()
         return 403, access, req_json, course.pk
 
+    def valid_is_free():
+        req_json["price"] = 0
+        req_json["is_free"] = True
+        return 200, access, req_json, course.pk
+
+    def valid_is_free_by_price():
+        req_json["price"] = 100
+        req_json["is_free"] = True
+        return 422, access, req_json, course.pk
+
     data = {
         "valid_data": valid_data,
         "invalid_token": invalid_token,
         "permission_denied": permission_denied,
+        "valid_is_free": valid_is_free,
+        "valid_is_free_by_price": valid_is_free_by_price,
     }
 
     return data[request.param]
@@ -334,7 +362,13 @@ def course_patch_data(request, user_factory, course_factory, tokens):
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     "course_patch_data",
-    ["valid_data", "invalid_token", "permission_denied"],
+    [
+        "valid_data",
+        "invalid_token",
+        "permission_denied",
+        "valid_is_free",
+        "valid_is_free_by_price",
+    ],
     indirect=True,
 )
 def test_course_update(course_patch_data, api_client):
@@ -368,6 +402,7 @@ def test_course_update(course_patch_data, api_client):
                 "mentors",
                 "visibility",
                 "is_active",
+                "is_free",
             ]
         )
         assert resp_json["name"] == data["name"]

@@ -230,7 +230,7 @@ class CourseShortSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Course
-        fields = ["id", "name", "slug"]
+        fields = ["id", "name", "slug", "is_free"]
 
 
 class CourseSerializer(CourseShortSerializer):

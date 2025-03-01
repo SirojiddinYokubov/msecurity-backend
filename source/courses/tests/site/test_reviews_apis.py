@@ -157,7 +157,9 @@ def test_review_stats(review_get_data, api_client):
         course2_data = course_review_data[1]
         assert resp_json["count"] == 2
         assert sorted(results[0].keys()) == sorted(["course", "avg_rating", "count"])
-        assert sorted(results[0]["course"].keys()) == sorted(["id", "name", "slug"])
+        assert sorted(results[0]["course"].keys()) == sorted(
+            ["id", "name", "slug", "is_free"]
+        )
 
         # Filter out the reviews for both courses with their course_id
         for i in [course_data, course2_data]:

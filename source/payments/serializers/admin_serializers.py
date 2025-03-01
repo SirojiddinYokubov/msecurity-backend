@@ -20,7 +20,7 @@ class APlanListSerializer(PlanShortSerializer):
 
     class Meta(PlanShortSerializer.Meta):
         model = PlanShortSerializer.Meta.model
-        fields = PlanShortSerializer.Meta.fields
+        fields = PlanShortSerializer.Meta.fields + ["is_active", "is_current"]
 
 
 class APlanDetailSerializer(PlanSerializer):

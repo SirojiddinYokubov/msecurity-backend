@@ -66,6 +66,8 @@ def test_plan_list(plan_list_data, api_client):
                 "name",
                 "percent",
                 "sort",
+                "is_active",
+                "is_current",
             ]
         )
 

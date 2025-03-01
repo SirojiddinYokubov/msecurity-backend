@@ -162,6 +162,7 @@ def test_course_list_data(course_list_data, api_client):
             "price",
             "photo",
             "is_enrolled",
+            "is_free",
         }
 
         assert resp_json["results"][0]["progress"] == progress
