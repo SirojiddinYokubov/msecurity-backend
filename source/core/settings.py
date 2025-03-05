@@ -79,6 +79,7 @@ BUILTIN_APPS = [
 INSTALLED_APPS = BUILTIN_APPS + LOCAL_APPS + THIRD_PARTY_APPS
 
 MIDDLEWARE = [
+    "core.middlewares.EnforceOriginMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -252,20 +253,22 @@ EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD")
 EMAIL_PORT = config("EMAIL_PORT")
 EMAIL_USE_SSL = True
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://localhost:5000",
-    "https://admin-dev.msecurity.pro",
-    "https://admin.msecurity.pro",
-    "https://edu-dev.msecurity.pro",
-    "https://edu.msecurity.pro",
-    "https://msecurity.pro",
-]
-CORS_ALLOWED_ORIGIN_REGEXES = [
-    r"^https://\w+\.msecurity\.pro$",
-    r"^https://\w+\.msecurity\.website$",
-    r"^https://\w+\.msecurity\.uz$",
-]
+CORS_ALLOWED_ORIGINS = config("ALLOWED_ORIGINS", default="").split(",")
+
+# CORS_ALLOWED_ORIGINS = [
+#     "http://localhost:3000",
+#     "http://localhost:5000",
+#     "https://admin-dev.msecurity.pro",
+#     "https://admin.msecurity.pro",
+#     "https://edu-dev.msecurity.pro",
+#     "https://edu.msecurity.pro",
+#     "https://msecurity.pro",
+# ]
+# CORS_ALLOWED_ORIGIN_REGEXES = [
+#     r"^https://\w+\.msecurity\.pro$",
+#     r"^https://\w+\.msecurity\.website$",
+#     r"^https://\w+\.msecurity\.uz$",
+# ]
 
 
 CORS_ALLOW_ALL_ORIGINS = False
@@ -289,34 +292,40 @@ CORS_ALLOW_HEADERS = [
 ]
 
 # CSRF
-CSRF_TRUSTED_ORIGINS = [
-    "http://127.0.0.1:8000",
-    "http://localhost:3000",
-    "https://api-dev.msecurity.pro",
-    "https://api-qa.msecurity.pro",
-    "https://api-prod.msecurity.pro",
-]
+# CSRF_TRUSTED_ORIGINS = [
+#     "http://127.0.0.1:8000",
+#     "http://localhost:3000",
+#     "https://api-dev.msecurity.pro",
+#     "https://api-qa.msecurity.pro",
+#     "https://api-prod.msecurity.pro",
+# ]
 
-CSRF_COOKIE_SECURE = True
-SESSION_COOKIE_SECURE = True
-SECURE_HSTS_PRELOAD = True
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# CSRF_COOKIE_SECURE = True
+# SESSION_COOKIE_SECURE = True
+# SECURE_HSTS_PRELOAD = True
+# SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# SECURE_SSL_REDIRECT = True
+# SECURE_HSTS_SECONDS = 31536000  # 1 year
+# SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
-ALLOWED_HOSTS = [
-    "127.0.0.1",
-    "localhost",
-    "api-dev.msecurity.pro",
-    "api-qa.msecurity.pro",
-    "api-prod.msecurity.pro",
-    "msecurity.pro",
-]
-CSRF_ALLOWED_ORIGINS = [
-    "https://api-dev.msecurity.pro",
-    "https://api-qa.msecurity.pro",
-    "https://api-prod.msecurity.pro",
-]
+ALLOWED_ORIGINS = config("ALLOWED_ORIGINS", default="").split(",")
 
-CSRF_COOKIE_DOMAIN = ".msecurity.pro"
+ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="").split(",")
+# ALLOWED_HOSTS = [
+#     "127.0.0.1",
+#     "localhost",
+#     "api-dev.msecurity.pro",
+#     "api-qa.msecurity.pro",
+#     "api-prod.msecurity.pro",
+#     "msecurity.pro",
+# ]
+# CSRF_ALLOWED_ORIGINS = [
+#     "https://api-dev.msecurity.pro",
+#     "https://api-qa.msecurity.pro",
+#     "https://api-prod.msecurity.pro",
+# ]
+
+# CSRF_COOKIE_DOMAIN = ".msecurity.pro"
 
 DRF_NESTED_MULTIPART_PARSER = {
     "separator": "mixed-dot",

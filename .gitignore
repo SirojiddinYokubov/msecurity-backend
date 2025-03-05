@@ -163,8 +163,8 @@ cython_debug/
 
 .env.local
 .env.dev
-.env.qa
-.env.prod
+source/.env.qa
+source/.env.prod
 .env.test
 .idea
 source/media

@@ -74,6 +74,7 @@ class ErrorCodeEnum(StrEnum):
     NOT_FOUND = "not_found"
     ALREADY_EXISTS = "already_exists"
     ALREADY_PAID = "already_paid"
+    INVALID_ORIGIN = "invalid_origin"
 
 
 class DifficultyLevelEnum(BaseEnum):

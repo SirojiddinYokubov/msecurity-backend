@@ -24,9 +24,9 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 def is_superuser(user):
     """This function checks the user is superuser or not."""
-    # return user.is_superuser
+    return user.is_superuser
     # return user.is_authenticated
-    return True
+    # return True
 
 
 urlpatterns = [
