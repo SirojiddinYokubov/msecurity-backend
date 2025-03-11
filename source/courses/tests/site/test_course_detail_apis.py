@@ -74,6 +74,7 @@ def test_course_get(course_get_data, api_client):
             "slug",
             "progress",
             "mentors",
+            "lessons",
             "enrolled_count",
             "price",
             "photo",

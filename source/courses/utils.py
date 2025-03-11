@@ -7,7 +7,7 @@ import requests
 from core.settings import config, logger
 
 
-def vdocipher_otp(video_id, user):
+def vdocipher_otp(video_id, user=None):
     """Method to get the vdocipher otp with proper structure."""
 
     logger.debug(
@@ -21,10 +21,14 @@ def vdocipher_otp(video_id, user):
         "Content-Type": "application/json",
     }
 
-    data = {
-        "annotate": '[{"type":"rtext","text":"%s","alpha":0.60,"color":"0xFF0000","size":20,"interval":5000}]'  # pylint: disable=line-too-long
-        % user.username
-    }
+    data = (
+        {}
+        if user is None
+        else {
+            "annotate": '[{"type":"rtext","text":"%s","alpha":0.60,"color":"0xFF0000","size":20,"interval":5000}]'  # pylint: disable=line-too-long
+            % user.username
+        }
+    )
 
     logger.debug(
         "Vdocipher OTP request -> url: %s headers: %s data: %s", url, headers, data

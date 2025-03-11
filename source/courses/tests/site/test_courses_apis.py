@@ -1,6 +1,6 @@
 import pytest
-
-from courses.models import EnrolledCourse, CompletedLesson
+from unittest import mock
+from courses.models import EnrolledCourse, CompletedLesson, VideoBlock
 from shares.enums import VisibilityEnum, PaymentStatusEnum
 from shares.utils import add_permissions
 
@@ -93,6 +93,13 @@ def course_list_data(
     def invalid_token():
         return 401, "fake_token", 0, True, 0, None
 
+    def lessons_is_free():
+        course = course_factory.create()
+        module = module_factory.create(course=course)
+        lesson = lesson_factory.create(module=module, is_free=True)
+        VideoBlock.objects.create(lesson=lesson, video_id="12345")
+        return 200, access, 1, False, 0, None
+
     data = {
         "valid_data": valid_data,
         "invalid_token": invalid_token,
@@ -100,6 +107,7 @@ def course_list_data(
         "valid_data_with_course_id": valid_data_with_course_id,
         "valid_data_with_is_enrolled_without_auth_user": valid_data_with_is_enrolled_without_auth_user,
         "valid_data_2": valid_data_2,
+        "lessons_is_free": lessons_is_free,
     }
     return data[request.param]
 
@@ -113,10 +121,11 @@ def course_list_data(
         "invalid_token",
         "valid_data_with_is_enrolled_without_auth_user",
         "valid_data_with_course_id",
+        "lessons_is_free",
     ],
     indirect=True,
 )
-def test_course_list_data(course_list_data, api_client):
+def test_course_list_data(course_list_data, api_client, mocker):
     """Test module list"""
     expected_status_code, access, count, is_enrolled, progress, course_id = (
         course_list_data()
@@ -135,6 +144,9 @@ def test_course_list_data(course_list_data, api_client):
         url += ""
     if course_id:
         url += f"?course_id={course_id}"
+    mock_vdocipher_otp = mock.MagicMock()
+    mocker.patch("courses.models.vdocipher_otp", mock_vdocipher_otp)
+    mock_vdocipher_otp.return_value = "2016pelZ7pcuv", "eyJMmI3E3MTYifQ=="
 
     resp = client.get(url, format="json")
     assert resp.status_code == expected_status_code
@@ -161,6 +173,7 @@ def test_course_list_data(course_list_data, api_client):
             "enrolled_count",
             "price",
             "photo",
+            "lessons",
             "is_enrolled",
             "is_free",
         }
@@ -172,3 +185,17 @@ def test_course_list_data(course_list_data, api_client):
 
         assert missing_keys == set(), f"Missing keys: {missing_keys}"
         assert unexpected_keys == set(), f"Unexpected keys: {unexpected_keys}"
+
+        video_blocks_keys = {
+            "id",
+            "vdocipher_otp",
+        }
+        lesson_keys = {"id", "name", "sort", "slug", "videoblocks", "is_free"}
+        if "lessons" in resp_json["results"][0]:
+            for block in resp_json["results"][0]["lessons"]:
+                assert lesson_keys.issubset(block.keys())
+
+        if len(resp_json["results"][0]["lessons"]) > 0:
+            if "videoblocks" in resp_json["results"][0]["lessons"][0]:
+                for block in resp_json["results"][0]["lessons"][0]["videoblocks"]:
+                    assert video_blocks_keys.issubset(block.keys())

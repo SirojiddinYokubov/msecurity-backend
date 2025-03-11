@@ -14,6 +14,7 @@ from courses.models import (
     CompletedLesson,
     Course,
     VideoBlock,
+    Lesson,
 )
 from courses.serializers.base_serializers import (
     ModuleShortSerializer,
@@ -220,11 +221,44 @@ class SCourseWhatLearnBlockSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "icon", "description", "sort"]
 
 
+class SVideoBlockLessonIsFreeSerializer(serializers.ModelSerializer):
+    """This class will serialize the video block data"""
+
+    vdocipher_otp = serializers.SerializerMethodField(read_only=True)
+
+    class Meta:
+        """Metaclass to map serializer's fields with the model fields."""
+
+        model = VideoBlock
+        fields = ["id", "vdocipher_otp"]
+
+    @extend_schema_field(VdoCipherOTPSerializer)
+    def get_vdocipher_otp(self, obj):
+        """Method to get the vdocipher otp with proper structure."""
+        otp, playback_info = obj.get_vdocipher_otp()
+        return {"otp": otp, "playbackInfo": playback_info}
+
+
+class SLessonIsFreeSerializer(LessonShortSerializer):
+    """Serializer for Site Lesson"""
+
+    videoblocks = SVideoBlockLessonIsFreeSerializer(
+        many=True, required=False, read_only=True
+    )
+
+    class Meta(LessonShortSerializer.Meta):
+        """Metaclass for Site Lesson"""
+
+        model = LessonShortSerializer.Meta.model
+        fields = LessonShortSerializer.Meta.fields + ["videoblocks", "is_free"]
+
+
 class SCourseListSerializer(CourseShortSerializer):
     """
     Serializer to calculate the completion percentage for the completed lessons.
     """
 
+    lessons = serializers.SerializerMethodField(read_only=True)
     progress = serializers.SerializerMethodField()
     mentors = UserAvatarSerializer(many=True)
     is_enrolled = serializers.SerializerMethodField(read_only=True)
@@ -238,6 +272,7 @@ class SCourseListSerializer(CourseShortSerializer):
             "photo",
             "enrolled_count",
             "mentors",
+            "lessons",
             "price",
             "is_enrolled",
         ]
@@ -257,6 +292,12 @@ class SCourseListSerializer(CourseShortSerializer):
         if hasattr(request, "user") and request.user.is_authenticated:
             return instance.get_is_enrolled(request.user)
         return False
+
+    @extend_schema_field(SLessonIsFreeSerializer)
+    def get_lessons(self, instance):
+        """Method to get lessons for the unauthenticated."""
+        lessons = Lesson.objects.filter(module__in=instance.modules.all(), is_free=True)
+        return SLessonIsFreeSerializer(lessons, many=True, read_only=True).data
 
 
 class SCourseDetailSerializer(SCourseListSerializer):
