@@ -27,3 +27,15 @@ student_policy:
   - courses.add_enrolledcourse
   - courses.list_enrolledcourse
   - payments.add_payment
+  - courses.view_course
+  - courses.list_review
+  - payments.view_promocode
+  - courses.list_course
+course_policy:
+  - courses.view_lesson
+  - courses.add_completedlesson
+  - courses.list_module
+  - courses.add_review
+  - courses.list_topic
+  - courses.view_topic
+  - payments.list_cardtoken

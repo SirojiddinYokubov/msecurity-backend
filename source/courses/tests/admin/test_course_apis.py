@@ -30,6 +30,7 @@ def course_list_data(
 
     def permission_denied():
         auth_user.permissions.clear()
+        auth_user.roles.clear()
         return 403, access, None
 
     def filter_by_user():
@@ -242,18 +243,19 @@ def course_get_data(request, user_factory, course_factory, tokens):
     course = course_factory.create()
 
     def valid_data():
-        return 200, access, course.pk
+        return 200, access, course.pk, auth_user
 
     def not_found():
         course.delete()
-        return 404, access, course.pk
+        return 404, access, course.pk, auth_user
 
     def permission_denied():
         auth_user.permissions.clear()
-        return 403, access, course.pk
+        auth_user.roles.clear()
+        return 403, access, course.pk, auth_user
 
     def fake_token():
-        return 401, "fake_token", course.pk
+        return 401, "fake_token", course.pk, auth_user
 
     data = {
         "valid_data": valid_data,
@@ -278,7 +280,7 @@ def course_get_data(request, user_factory, course_factory, tokens):
 )
 def test_course_get(course_get_data, api_client):
     """Test course get"""
-    expected_status_code, access, course_pk = course_get_data()
+    expected_status_code, access, course_pk, user = course_get_data()
     client = api_client(token=access)
     resp = client.get(f"/api/admin/courses/{course_pk}/", format="json")
     assert resp.status_code == expected_status_code

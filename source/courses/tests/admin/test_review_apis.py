@@ -28,6 +28,7 @@ def review_list_data(request, user_factory, review_factory, course_factory, toke
 
     def permission_denied():
         auth_user.permissions.clear()
+        auth_user.roles.clear()
         return 403, access, None, None
 
     data = {

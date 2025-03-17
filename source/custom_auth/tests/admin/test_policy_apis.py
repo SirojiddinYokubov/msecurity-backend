@@ -66,7 +66,7 @@ def test_policy_add(policy_add_data, api_client):
     expected_status_code, access, data = policy_add_data()
     client = api_client(token=access)
     resp = client.post(f"/api/admin/auth/policies/", data=data, format="json")
-
+    print(69, resp.json())
     assert resp.status_code == expected_status_code
     if resp.status_code == 201:
         resp_json = resp.json()

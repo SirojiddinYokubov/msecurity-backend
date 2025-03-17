@@ -66,6 +66,7 @@ def review_get_data(
 
     def impermissible_user():
         auth_user.permissions.clear()
+        auth_user.roles.clear()
         return 403, access, None
 
     data = {
